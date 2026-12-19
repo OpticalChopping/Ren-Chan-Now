@@ -14,8 +14,8 @@
 | Branch / remote | `main` → `origin/main` |
 | Version | `1.0.1` (`package.json`) |
 | License | MIT ([LICENSE](LICENSE)); third-party notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
-| Base commit | `20dea51` — `chore: initial commit (Ren'Py StageLab 1.0.1)`; pushed to `origin/main` before this handoff |
-| Handoff docs | `AGENTS.md`, `HANDOFF.md` (and a minimal `CLAUDE.md` pointer) added after the base commit; check `git log` / `git status -sb` for push state |
+| Base commit | `20dea51` — `chore: initial commit (Ren'Py StageLab 1.0.1)` |
+| Handoff commit | `b148574` — `docs: add AI handoff guide and repository publishing info`; rebased over the maintainer's README edit `7c7657d` and pushed to `origin/main` (verified 2026-12-19) |
 | Tech stack | React 18, TypeScript 5.9, Vite 6, Zustand, CodeMirror 6, JSZip, IndexedDB; Node local launcher; Vitest + Playwright |
 | Node / Chrome used | Node 24.20 (Node 20+ supported); Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe` (auto-detected by tests) |
 
@@ -78,7 +78,7 @@
 | `npm run docs:check` | **17 Markdown files, 0 problems** (may be 17 after root handoff files; they are not in the docs count) |
 | `npm run sample` | not rerun after last source changes; existing sample is 2,723,268 bytes, includes `STEAM_ACHIEVEMENTS.json`, 20 assets, 50 SVGs |
 | Static GitHub Pages-style subpath | tested earlier with a local server at `/renpy-stagelab/`: editor + `/writer/` loaded, images loaded; only expected `/api/session` 404; **live GitHub Pages not verified** |
-| Git push | Base commit `20dea51` pushed to `origin/main`; remote page HTTP 200 verified. Handoff commit must be pushed by the maintainer/session with GitHub credentials. |
+| Git push | Base commit `20dea51`, maintainer README edit `7c7657d`, and handoff commit `b148574` are all on `origin/main`; remote page HTTP 200 verified. A follow-up docs commit recording this status may be the next local commit; check `git status -sb`. |
 
 ## Known limitations / open items
 
@@ -98,9 +98,11 @@
    `check:renpy` (needs Chrome + launcher); run locally as above.
 4. **APK removed** — do not restore; writing PWA is the only mobile deliverable. `window.StageWriter`
    native bridge remains unused legacy code in `public/writer/app.js`.
-5. **Git state**: the handoff commit (AGENTS/HANDOFF/CLAUDE/README/package metadata/CHANGELOG) may
-   be ahead of `origin/main` until pushed. Check `git status -sb`. No Git identity/token should be
-   changed or exposed by an AI; the maintainer's credential manager handles push.
+5. **Git state**: the handoff commit `b148574` was pushed to `origin/main`. Any follow-up local
+   commits may still need pushing; check `git status -sb`. No Git identity/token should be
+   changed or exposed by an AI; the maintainer's credential manager handles push. The GitHub
+   remote reports its canonical URL as `https://github.com/OpticalChopping/Ren-Chan-Now.git`
+   (lowercase URL still works).
 6. **Environment-specific pitfalls**:
    - On Windows, `npm run build` / Playwright may fail on esbuild temp cleanup unless
      `TEMP`/`TMP` point into the workspace (`.tmp`); use the PowerShell setup in AGENTS.md.
