@@ -4,6 +4,15 @@
 
 > **历史说明**：下文 2026-12-19 之前关于 Android APK 的记录（构建、签名、版本、SHA-256、真机验证、APK 截图 23/24、旧文档与旧测试计数等）均为 APK 移除前的历史事实；APK 已不再构建或分发。旧条目中的文档数 / 截图数 / APK 计数为当时状态，当前状态以顶部记录与 [README.md](README.md) 为准。
 
+## 2026-12-19 · AI 交接文档与 GitHub 发布信息
+
+为让其他 AI / 维护者可以接手，补充了交接资料并更新实际发布地址（无功能、无版本变化，仍为 `1.0.1`）：
+
+- 新增根目录 [AGENTS.md](AGENTS.md)（AI 操作手册：架构地图、硬约束、验证命令、截图规范、禁区、后续流程）、[HANDOFF.md](HANDOFF.md)（2026-12-19 状态快照、验证记录、未完成事项、5 分钟上手步骤）与 [CLAUDE.md](CLAUDE.md)（入口指针）；README 顶部与 `docs/README.md` 增加 AI 协作者入口。
+- GitHub 实际仓库为 **OpticalChopping/Ren-Chan-Now**（`https://github.com/OpticalChopping/Ren-Chan-Now`，分支 `main`）；README 的 GitHub 章节更新为克隆 / 日常提交推送 / Pages / CI 说明（Pages 预计地址 `https://opticalchopping.github.io/Ren-Chan-Now/`，是否已在 GitHub 启用未在本环境验证）；`package.json` 增加 `repository` / `homepage` / `bugs` 元数据。旧的 `renpy-stagelab` 远端名与创建空仓库步骤仅保留在历史沟通中。
+- 交接状态：基础提交 `20dea51`（`chore: initial commit (Ren'Py StageLab 1.0.1)`）已推到 `origin/main`；本次交接提交需由维护者或有 GitHub 凭据的终端推送。GitHub Actions / Pages 的线上运行结果未从本地环境确认。
+- 文档与验证计数不变：文档集 **17 个 Markdown 文件**、截图 **33 张**（01–22、25–33）、单测 **13 文件 / 94 项**、E2E **25 步**、样本 **2,723,268 字节**。本轮仅改文档与元数据；交接前的完整本地验证记录见 [HANDOFF.md](HANDOFF.md)。
+
 ## 2026-12-19 · 移除 Android APK 交付
 
 按用户决定，Android APK 交付已整体移除：**不再构建、签名、下载或分发 APK**。项目继续提供「墨稿」写作 PWA（`/writer/`）、`Writer.bat` 局域网模式与 StageLab 导入 / 导出流程；版本仍为 `1.0.1`（不代表发布了新的 APK / 应用版本）。

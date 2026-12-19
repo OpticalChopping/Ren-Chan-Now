@@ -3,6 +3,8 @@
 > 面向 **Ren'Py 8.x** 的 Web 可视化舞台编辑器 / 导演台。  
 > 本文档集（共 17 个 Markdown 文件）对应代码状态：2026-12-19（含一键启动、日志 / 终端、UI 自定义编辑器与功能按钮、开场 Logo / 四类菜单 / 多套 UI 套件、**Steam 成就编辑器与 Steamworks 清单**、**本机 Ren'Py SDK 开发对接**、墨稿写作 PWA 与导入、25 步 E2E；Android 独立 APK 已移除）。
 
+> **AI 协作者**：请先读仓库根目录 [AGENTS.md](../AGENTS.md)（硬约束 / 架构 / 验证命令 / 截图规范）与 [HANDOFF.md](../HANDOFF.md)（当前状态与待办）。本文档集是产品与技术说明；[README.md](../README.md) 是项目入口。
+
 Ren'Py StageLab 把每一个舞台当作一条多轨演出：背景、立绘、UI 叠加、ADV 对白、插入式 NVL 全文页、BGM、音效、镜头特效与路线选择共享同一条时间轴；在浏览器里实时预览，并导出带中文原生类型注释的 Ren'Py 脚本、Steam 成就对接与完整素材工程。
 
 **想配置 Steam 成就**：顶部第 8 个 **「成就」** 页面统一编辑 Steam API 名称、名称 / 描述、稀有标记、小图标、解锁条件与 App ID，在「Steamworks 清单」核对并下载对照 JSON；生成代码写入 `stage_ui.rpy`。真实 Ren'Py / Steam 同步未在交付环境验证，见 [steam-achievements-guide.md](steam-achievements-guide.md)。

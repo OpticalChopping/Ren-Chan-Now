@@ -1,0 +1,154 @@
+# HANDOFF.md — project handoff snapshot
+
+> Updated: 2026-12-19. This is the dated state snapshot for the next AI/maintainer.
+> Read [AGENTS.md](AGENTS.md) for the operating guide, constraints and commands.
+> Product docs: [README.md](README.md) and [docs/README.md](docs/README.md).
+
+## Snapshot
+
+| Item | Value |
+|---|---|
+| Project | Ren'Py StageLab (README branding: **`Ren酱Now!!!`**) — browser visual stage editor/director for Ren'Py 8.x |
+| Repository | <https://github.com/OpticalChopping/Ren-Chan-Now> (public) |
+| Local folder | `renpy-stagelab/` (remote repo name is `Ren-Chan-Now`) |
+| Branch / remote | `main` → `origin/main` |
+| Version | `1.0.1` (`package.json`) |
+| License | MIT ([LICENSE](LICENSE)); third-party notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
+| Base commit | `20dea51` — `chore: initial commit (Ren'Py StageLab 1.0.1)`; pushed to `origin/main` before this handoff |
+| Handoff docs | `AGENTS.md`, `HANDOFF.md` (and a minimal `CLAUDE.md` pointer) added after the base commit; check `git log` / `git status -sb` for push state |
+| Tech stack | React 18, TypeScript 5.9, Vite 6, Zustand, CodeMirror 6, JSZip, IndexedDB; Node local launcher; Vitest + Playwright |
+| Node / Chrome used | Node 24.20 (Node 20+ supported); Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe` (auto-detected by tests) |
+
+## What is complete
+
+- **8 top-level tabs**: 舞台 / 路线图 / 界面 / 开场菜单 / 成就 / 素材库 / 变量 / 脚本.
+- Stage editor: multi-track timeline (dialogue, NVL, sprites, UI, BGM, SFX, effects, choices,
+  variables), live preview, debug HUD, undo/redo, IndexedDB autosave, import/export project JSON.
+- Route graph, variable manager, asset library, script editor (generated files + manual
+  override/hand-written files), six-language-style Chinese inline comments option.
+- UI editor: 1920×1080 canvas, button placement/size, feature library (achievements, save/load/
+  preferences, custom targets, menus), UI sets, 9-slice SVG backgrounds.
+- Opening logos, four menu screens (main/settings/ingame/pause), conditional UI sets.
+- Steam achievement editor: Steam App ID, API names, name, description, rare flag, icon upload/
+  selection, condition, wall preview, Steamworks checklist, JSON manifest download/copy.
+  Generates `define config.steam_appid`, `achievement.register(..., steam=...)`, interaction
+  callback checks, `achievement.grant` + `achievement.sync`; local persistent + optional Steam sync.
+- Ren'Py SDK link dialog: configure SDK + target project, directory browser, one-way sync into
+  `game/` with backups, protected core files, lint, launch, open-folder, debug log; local-only
+  authenticated API. Fake-SDK verification only (real SDK untested).
+- 7 generated `.rpy` files (+ custom/overridden scripts), ZIP export with README and
+  `STEAM_ACHIEVEMENTS.json`, sample ZIP + extracted demo in `samples/`.
+- Writing PWA 「墨稿」 (`/writer/`, `Writer.bat` LAN mode, `.stagewriter.json` import/export,
+  local data, service worker); APK support **removed** (see below).
+- GitHub housekeeping: `.gitignore`, `.gitattributes`, `.editorconfig`, `.github/workflows/ci.yml`
+  (typecheck/tests/docs/build), `.github/workflows/pages.yml` (build + deploy `dist/` to Pages).
+- Documentation set: 17 Markdown files (README, CHANGELOG, 15 under `docs/`), 33 screenshots
+  (01–22, 25–33). Screenshots 29–31 regenerated with a temporary `V:` drive so no local username
+  path appears. Old APK screenshots 23/24 removed.
+- License: MIT for original code/docs/demo assets (`LICENSE`), `"license": "MIT"` in `package.json`,
+  README 许可证 section, third-party notices with full MIT/ISC/Apache-2.0 texts.
+
+## Recent removals / decisions
+
+- **Android APK removed entirely** (user request, 2026-12-19). Deleted from project worktree:
+  `android/`, `release/`, `docs/android-apk-guide.md`, `scripts/gen_android_icons.py`,
+  `screenshots/23-apk-embedded-home.png`, `screenshots/24-apk-embedded-export.png`, APK scripts in
+  `package.json`, APK download logic/prints in `scripts/serve.mjs`, APK help text in `ModalHost`.
+  An untracked local archive may exist at `../_archive/renpy-stagelab-apk-2026-12-19` (contains the
+  old APK and a signing key). It is **not part of the repository** and must never be committed.
+- **License added**: MIT (Copyright 2026 Ren'Py StageLab contributors). If the maintainer wants a
+  different license or legal name, update `LICENSE`, `package.json`, README and CHANGELOG.
+- **Screenshots sanitized**: 29–31 show `V:\t\stagelab-renpy-link-…` fake paths (no home directory).
+  Regenerating via `npm run check:renpy` without the temporary-drive trick will reintroduce the
+  local temp path; see AGENTS.md `Screenshots / regenerated artifacts`.
+- **Repository renamed on GitHub**: local remote is
+  `https://github.com/OpticalChopping/Ren-Chan-Now.git`. Older instructions/messages may mention
+  `opticalchopping/renpy-stagelab`; the public repo name is `Ren-Chan-Now`.
+
+## Verification record (2026-12-19, local Windows + Chrome)
+
+| Check | Result / notes |
+|---|---|
+| `npm run typecheck` | pass |
+| `npm run build` | pass (Vite; `dist/` ignored; no APK copy anymore) |
+| `npm test` | **13 files / 94 tests pass** |
+| `npm run e2e` | **25 steps pass** (Chrome headless, 1600×1000; writer step 430×900). Requires built `dist/` + local launcher at 4173. E2E overwrites screenshots 01–22, 25–28, 32–33 and downloads `screenshots/e2e-*` artifacts. |
+| `npm run check:server` | pass (needs preview server; terminal API, auth, 409, stop/logs) |
+| `npm run check:renpy` | pass — isolated launcher random port, isolated temp config dir, fake SDK/fake project; API + UI; writes screenshots 29–31. Run with `TEMP`/`TMP` on temporary mapped drive `V:` for path-sanitized screenshots. |
+| `npm run docs:check` | **17 Markdown files, 0 problems** (may be 17 after root handoff files; they are not in the docs count) |
+| `npm run sample` | not rerun after last source changes; existing sample is 2,723,268 bytes, includes `STEAM_ACHIEVEMENTS.json`, 20 assets, 50 SVGs |
+| Static GitHub Pages-style subpath | tested earlier with a local server at `/renpy-stagelab/`: editor + `/writer/` loaded, images loaded; only expected `/api/session` 404; **live GitHub Pages not verified** |
+| Git push | Base commit `20dea51` pushed to `origin/main`; remote page HTTP 200 verified. Handoff commit must be pushed by the maintainer/session with GitHub credentials. |
+
+## Known limitations / open items
+
+1. **Real Ren'Py SDK not installed/verified**: `achievement.*`, `config.steam_appid`,
+   `config.start_interact_callbacks`, `run`/Lint/--error-code/output handling, icons and the
+   generated screens were only checked via unit tests, generated text, fake SDK/project and E2E.
+   Real acceptance checklists: `docs/renpy-sdk-integration-guide.md` §6,
+   `docs/steam-achievements-guide.md` §10, `docs/menus-and-splash-guide.md`.
+2. **Real Steam/Steamworks not verified**: no Steam client/backend. StageLab does not call
+   Steamworks admin APIs, does not upload achievements/icons, and cannot force Steam's "rare"
+   display (Valve computes it from global unlock rates). `STEAM_ACHIEVEMENTS.json` is a checklist,
+   not an official Steamworks import format.
+3. **GitHub Pages / CI**: workflow files exist and are pushed; whether Pages is enabled and what
+   the first Actions runs reported has **not** been verified from this environment. To publish:
+   repo Settings → Pages → Source **GitHub Actions**; expected URL
+   `https://opticalchopping.github.io/Ren-Chan-Now/` (unverified). CI does not run E2E or
+   `check:renpy` (needs Chrome + launcher); run locally as above.
+4. **APK removed** — do not restore; writing PWA is the only mobile deliverable. `window.StageWriter`
+   native bridge remains unused legacy code in `public/writer/app.js`.
+5. **Git state**: the handoff commit (AGENTS/HANDOFF/CLAUDE/README/package metadata/CHANGELOG) may
+   be ahead of `origin/main` until pushed. Check `git status -sb`. No Git identity/token should be
+   changed or exposed by an AI; the maintainer's credential manager handles push.
+6. **Environment-specific pitfalls**:
+   - On Windows, `npm run build` / Playwright may fail on esbuild temp cleanup unless
+     `TEMP`/`TMP` point into the workspace (`.tmp`); use the PowerShell setup in AGENTS.md.
+   - `npm run build` deletes `dist/`; it is not committed. GitHub Pages rebuilds it in CI.
+   - `npm run sample` overwrites `samples/rain-letter-renpy.zip` and its extracted directory and
+     needs a running server at 4173 + Chrome. ZIP byte sizes can vary slightly with the manifest
+     timestamp; update docs counts if regenerated.
+   - `npm run e2e` and `npm run check:renpy` overwrite screenshots; don't publish screenshots with
+     local usernames. E2E artifacts `screenshots/e2e-export.zip` are intentionally ignored;
+     `e2e-steam-achievements.json`, `e2e-log-export.txt`, `e2e-writer-draft.stagewriter.json` are
+     tracked small artifacts.
+   - `.tmp/`, `logs/`, `node_modules/`, `dist/`, `*.tsbuildinfo` are ignored; never commit them.
+7. **License**: `Copyright (c) 2026 Ren'Py StageLab contributors` is generic; maintainer may
+   replace with their legal name. Demo assets are original/procedurally generated; no third-party
+   images/music. Dependencies are documented in `THIRD_PARTY_NOTICES.md`; update it if adding
+   runtime dependencies.
+8. **Product-level known boundaries** (details in README「已知边界与后续方向」):
+   not a Ren'Py runtime; preview is its own implementation; no reverse import of arbitrary
+   `.rpy`; single-entrance animations; camera effects conflict; no full GUI customization;
+   manual cross-stage jumps only; project size limited by browser/IndexedDB; LAN/static mode
+   lacks terminal and SDK APIs.
+
+## Suggested next steps (priority)
+
+1. Verify `git status -sb`; push the handoff commit if ahead (using maintainer credentials).
+2. Check GitHub Actions and enable/verify Pages (Settings → Pages → Source GitHub Actions);
+   confirm the static site loads editor + `/writer/` and that `/api/session` absence is expected.
+3. If a real Ren'Py 8.x SDK is available, run the real-SDK acceptance checklist; if Steam is
+   available, follow `docs/steam-achievements-guide.md` §10. Record results and update the
+   "未验证" statements honestly.
+4. Optional: add a maintainer-selected license holder; consider CI coverage for E2E/check:renpy
+   (needs Chrome and a launcher); consider screenshot path sanitization automation.
+5. Continue from the user's next feature request; preserve the APK removal, local-only security
+   model and documentation/test counts.
+
+## First 5 minutes for a successor
+
+```powershell
+cd renpy-stagelab
+git status -sb; git log --oneline -5; git remote -v
+npm run docs:check
+npm test
+npm run typecheck
+# full E2E: npm run build; npm run preview (other terminal); npm run e2e
+```
+
+Read (in order): `AGENTS.md` → `HANDOFF.md` → `README.md` → `docs/README.md` →
+`docs/architecture.md` → the guide for the area you will change. For code changes start in
+`src/lib/compiler.ts` / `exporter.ts` / `steamAchievements.ts` / `src/store.ts`, then update tests
+and `CHANGELOG.md` + relevant docs. Do not touch `.git/` internals, generated `dist/`, or the
+untracked `_archive` outside the repo.

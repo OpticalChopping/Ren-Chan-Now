@@ -4,6 +4,14 @@
   "version": "1.0.1",
   "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OpticalChopping/Ren-Chan-Now.git"
+  },
+  "homepage": "https://github.com/OpticalChopping/Ren-Chan-Now#readme",
+  "bugs": {
+    "url": "https://github.com/OpticalChopping/Ren-Chan-Now/issues"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

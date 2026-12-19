@@ -2,7 +2,9 @@
 
 > 面向 Ren'Py 8.x 的 **Web 可视化舞台编辑器 / 导演台**：把每一个舞台当作一条多轨演出——背景、立绘、UI 叠加、ADV 对白、插入式 NVL 全文页、BGM、音效、镜头特效与路线选择共享同一条时间轴；另带 **UI 自定义编辑器**（把成就浏览库、存档 / 读档 / 设置、菜单入口或自定义功能做成按钮导入任意舞台）、**开场工作室 Logo + 开始 / 设置 / 游戏进行中 / 暂停四类自定义菜单 + 按条件切换的多套 UI 套件**、**Steam 成就编辑器**（App ID、Steam API 名称、名称 / 描述、稀有标记、图标、解锁条件、成就墙与 Steamworks 清单）、**本机 Ren'Py SDK 开发对接**（配置 SDK 与目标工程后直接同步、Lint、启动游戏），以及 **「墨稿」手机写作 App**（Android 友好 PWA），在手机上积累灵感、写简易剧本后一键导入编辑器。最后导出带中文原生类型注释的 Ren'Py 脚本、Steamworks 成就对照清单与完整素材工程。
 
-![ 舞台编辑界面](screenshots/01-stage-editor.png)
+> **AI 协作者**：先读 [AGENTS.md](AGENTS.md)（硬约束、架构、验证命令、截图规范）与 [HANDOFF.md](HANDOFF.md)（当前状态与待办）；`CLAUDE.md` 只是入口指针。
+
+![舞台编辑界面](screenshots/01-stage-editor.png)
 
 ## 完整文档
 
@@ -44,7 +46,7 @@
 - [Ren'Py 原生能力对照与文档依据](#renpy-原生能力对照与文档依据)
 - [测试与验证](#测试与验证)
 - [项目结构](#项目结构)
-- [上传到 GitHub](#上传到-github)
+- [GitHub 仓库与发布](#github-仓库与发布)
 - [已知边界与后续方向](#已知边界与后续方向)
 - [演示素材与脚本再生成](#演示素材与脚本再生成)
 - [许可证](#许可证)
@@ -432,6 +434,7 @@ renpy-stagelab/
 ├─ .gitattributes / .editorconfig
 ├─ LICENSE                      # 项目原创代码与素材：MIT
 ├─ THIRD_PARTY_NOTICES.md       # 运行时 / 开发依赖的许可证与版权声明
+├─ AGENTS.md / HANDOFF.md / CLAUDE.md  # AI 协作者操作手册、交接快照与入口
 ├─ StageLab.bat                 # Windows 一键启动（Node + 本地启动器 + 自动开浏览器）
 ├─ Writer.bat                   # 局域网模式启动并打开「墨稿」写作 PWA（Android 同 Wi-Fi 使用；禁用终端与 Ren'Py 对接 API）
 ├─ package.json
@@ -498,62 +501,59 @@ renpy-stagelab/
 └─ screenshots/                 # 33 张截图（01–22、25–33；23/24 原 APK 截图已移除）与样例导出
 ```
 
-## 上传到 GitHub
+## GitHub 仓库与发布
 
-仓库已为公开托管做好准备：
+本项目已发布到 GitHub：**[OpticalChopping/Ren-Chan-Now](https://github.com/OpticalChopping/Ren-Chan-Now)**（Public，默认分支 `main`，版本 1.0.1，MIT）。本地目录名仍为 `renpy-stagelab/`；`origin` 指向 `https://github.com/OpticalChopping/Ren-Chan-Now.git`。AI 协作者请先读 [AGENTS.md](AGENTS.md) 与 [HANDOFF.md](HANDOFF.md)。
+
+仓库卫生：
 
 - `.gitignore` 排除 `node_modules/`、`dist/`、`.tmp/`、`logs/`、`*.tsbuildinfo`、本地密钥 / 证书（`*.keystore`、`*.jks`、`*.pem`、`*.key`、`.env*`）、E2E 临时导出包 `screenshots/e2e-export.zip` 与本地测试输出；
 - `.gitattributes` 统一行尾（`.bat` 保持 CRLF，图片 / 音频 / ZIP / 密钥等标记为二进制）；
 - `.github/workflows/ci.yml` 在 push / PR 时运行 `typecheck`、Vitest、文档链接检查与生产构建；
-- `.github/workflows/pages.yml` 在 `main` 更新时构建并部署 GitHub Pages；
+- `.github/workflows/pages.yml` 在 `main` 更新时构建并部署 GitHub Pages（需在仓库 Settings → Pages 将 Source 设为 **GitHub Actions**）；
 - `.editorconfig` 统一编码、缩进与行尾。
 
-> **不要提交**：任何签名密钥 / 证书（`*.keystore`、`*.jks`、`*.pem`、`*.key`）、`.env*`、访问令牌、`logs/`、`node_modules/`、`dist/`。这些已在 `.gitignore` 中；`git status` 中若出现它们，请先停止并检查。
+> **不要提交**：任何签名密钥 / 证书（`*.keystore`、`*.jks`、`*.pem`、`*.key`）、`.env*`、访问令牌、`logs/`、`node_modules/`、`dist/`、`*.tsbuildinfo`。这些已在 `.gitignore` 中；`git status` 中若出现它们，请先停止并检查。`../_archive/renpy-stagelab-apk-2026-12-19` 等本地归档不属于仓库，也不要上传。
 
-### 1. 在 GitHub 创建空仓库
-
-打开 <https://github.com/new>，仓库名建议 `renpy-stagelab`，选择 Public / Private。**不要**勾选 “Add a README file”“Add .gitignore” 或 “Choose a license”，否则首次推送会产生无关的初始提交或冲突；所有文件都从本地推送。
-
-### 2. 用 Git CLI 提交并推送（推荐）
-
-在 `renpy-stagelab/` 目录执行：
+### 日常提交与推送
 
 ```powershell
-# 设置本仓库的提交身份（换成你的 GitHub 名称与邮箱）
-git config user.name "你的名字"
-git config user.email "你的 GitHub 邮箱"
-
-# 如果目录还没有初始化 git（本整理流程已初始化并暂存时可跳过）
-git init -b main
-
+# 在 renpy-stagelab/ 目录
+git status -sb
 git add -A
 git status --short          # 确认没有密钥 / 证书 / node_modules / dist / logs 等
-git commit -m "chore: initial commit (Ren'Py StageLab 1.0.1)"
-git branch -M main
-git remote add origin https://github.com/<你的用户名>/renpy-stagelab.git
-git push -u origin main
+git commit -m "feat: 简述本次改动"
+git push origin main
 ```
 
-- 推荐用 **Git Credential Manager**（Windows 上 Git for Windows 自带）或 **Personal Access Token** 完成 HTTPS 登录；不要把 token 写进远程 URL、README 或任何提交文件。
-- 也可以使用 SSH：`git remote add origin git@github.com:<你的用户名>/renpy-stagelab.git`。
-- 如果安装了 GitHub CLI，可以直接：`gh repo create renpy-stagelab --public --source=. --remote=origin --push`（本工作环境未安装 `gh`）。
-- 不想用命令行时，可用 **GitHub Desktop**：`File → Add local repository` → 选择 `renpy-stagelab` → 提交 → `Publish repository`。不建议在网页端逐个拖拽整个目录，容易遗漏或误传被忽略的大文件。
+首次在其他机器克隆：
 
-### 3. 开启 GitHub Pages（可选，在线试用编辑器）
+```powershell
+git clone https://github.com/OpticalChopping/Ren-Chan-Now.git
+cd Ren-Chan-Now
+npm ci
+npm run build
+npm run preview       # 或双击 StageLab.bat
+```
 
-推送后进入仓库 **Settings → Pages → Build and deployment**，将 **Source** 设为 **GitHub Actions**。`.github/workflows/pages.yml` 会在每次 `main` 更新后执行 `npm ci && npm run build` 并部署 `dist/`，站点地址类似：
+- 认证使用本机 **Git Credential Manager**、Personal Access Token 或 SSH；不要把 token 写进远程 URL、README 或任何提交文件。当前维护者的本地 Git 身份为 `opticalchopping`。
+- 如果 `git push` 报 `Repository not found`，先确认仓库名（`Ren-Chan-Now`）与登录账号，再在本人终端完成 GitHub 登录。
 
-`https://<你的用户名>.github.io/renpy-stagelab/`
+### GitHub Pages
 
-静态站点可以体验舞台编辑、导出、UI / 菜单 / 成就 / 写作 PWA 等浏览器端功能；**没有本地启动器 API**，所以页内终端、本机 Ren'Py SDK 同步 / Lint / 启动与局域网功能不可用，这是预期行为。写作 PWA 位于同站 `/writer/`。
+进入仓库 **Settings → Pages → Build and deployment**，将 **Source** 设为 **GitHub Actions**。`.github/workflows/pages.yml` 会在每次 `main` 更新后执行 `npm ci && npm run build` 并部署 `dist/`，站点地址预计为：
 
-### 4. 持续集成（自动）
+`https://opticalchopping.github.io/Ren-Chan-Now/`
+
+> 该 Pages 站点是否已启用 / 已部署需在 GitHub 上确认；本地环境只验证了构建产物在仓库子路径下的静态加载。静态站点可以体验舞台编辑、导出、UI / 菜单 / 成就 / 写作 PWA 等浏览器端功能；**没有本地启动器 API**，所以页内终端、本机 Ren'Py SDK 同步 / Lint / 启动与局域网功能不可用，这是预期行为（`/api/session` 404 属正常）。写作 PWA 位于同站 `/writer/`。
+
+### 持续集成（自动）
 
 `.github/workflows/ci.yml` 在每次 push / PR 时运行：
 
 `npm ci` → `npm run typecheck` → `npm test` → `npm run docs:check` → `npm run build`
 
-需要 Chrome 和本地启动器 API 的 E2E / Ren'Py 对接自检不在 CI 中运行，按 [docs/testing-and-acceptance.md](docs/testing-and-acceptance.md) 在本地执行。
+需要 Chrome 和本地启动器 API 的 E2E / Ren'Py 对接自检不在 CI 中运行，按 [docs/testing-and-acceptance.md](docs/testing-and-acceptance.md) 与 [AGENTS.md](AGENTS.md) 在本地执行。
 
 ## 已知边界与后续方向
 
@@ -592,7 +592,7 @@ python gen_demo_assets.py
 
 ## 许可证
 
-本项目（）的**原创源代码、文档与原创演示素材**采用 [MIT License](LICENSE)。你可以自由使用、修改、分发与再发布本项目，包括用于商业项目，但需在副本或重要部分中保留版权声明与许可文本。
+本项目的**原创源代码、文档与原创演示素材**采用 [MIT License](LICENSE)。你可以自由使用、修改、分发与再发布本项目，包括用于商业项目，但需在副本或重要部分中保留版权声明与许可文本。
 
 Web 编辑器运行时使用的第三方开源组件（React、CodeMirror、Lucide、JSZip、idb-keyval、zustand、clsx 等）及开发工具仍适用各自许可证；完整清单、版权声明与许可证全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
