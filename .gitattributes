@@ -1,0 +1,21 @@
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.gif binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.opus binary
+*.flac binary
+*.apk binary
+*.zip binary
+*.keystore binary
+*.jks binary
+*.p12 binary

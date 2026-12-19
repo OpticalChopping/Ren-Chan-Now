@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b1921" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="墨稿 · StageLab 剧本写作：在手机上随手积累灵感、写简易剧本，再导出到 Ren'Py StageLab 编辑器变成可编辑的舞台、对白与选项。" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="墨稿" />
+    <title>墨稿 · StageLab 剧本写作</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./icon-192.png" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="stylesheet" href="./writer.css" />
+  </head>
+  <body>
+    <div id="app" class="app" data-route="loading">
+      <div class="boot-screen">
+        <div class="boot-seal">墨</div>
+        <div class="boot-title">墨稿</div>
+        <div class="boot-sub">正在打开你的手稿…</div>
+      </div>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <noscript>
+      <div class="noscript">「墨稿」需要 JavaScript 才能在本机保存与导出你的手稿。请在浏览器设置中启用 JavaScript 后刷新页面。</div>
+    </noscript>
+    <script defer src="./app.js"></script>
+  </body>
+</html>

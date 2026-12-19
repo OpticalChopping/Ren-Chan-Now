@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "generator": "RenPy StageLab",
+  "projectName": "雨停之后",
+  "appId": "480",
+  "generatedAt": "2026-12-19T12:13:07.302Z",
+  "note": "Steamworks 对照清单：StageLab 不调用 Steamworks 管理接口。请按 apiName 在 Steamworks 后台创建成就，保持名称 / 描述 / 图标 / 稀有标记一致；图标建议 256×256 方形 PNG/JPG。rare 为 StageLab 标记，Steam 的稀有展示由 Valve 按全球解锁率判定。",
+  "achievements": [
+    {
+      "apiName": "ACH_FIRST_STEP",
+      "name": "初次见面",
+      "description": "在《雨停之后》的世界里迈出第一步。",
+      "rare": false,
+      "icon": null,
+      "hint": "已达成：开始游戏即可解锁。",
+      "condition": "",
+      "localId": "ach-first-step"
+    },
+    {
+      "apiName": "ACH_AFTER_RAIN",
+      "name": "雨停之后",
+      "description": "完成明里线或雫线，迎来雨停后的清晨。",
+      "rare": true,
+      "icon": "ui/icon-512.png",
+      "hint": "提示：在序章选择任意一条路线并到达尾声。",
+      "condition": "route_akari or route_shizuku",
+      "localId": "ach-after-rain"
+    },
+    {
+      "apiName": "ACH_ROOFTOP_WIND",
+      "name": "天台的风",
+      "description": "和明里一起上了天台。",
+      "rare": false,
+      "icon": null,
+      "hint": "提示：在序章选择「和明里一起上天台」。",
+      "condition": "route_akari",
+      "localId": "ach-rooftop-wind"
+    },
+    {
+      "apiName": "ACH_OLD_SCHOOL",
+      "name": "旧校舍的等待",
+      "description": "在雨夜的旧校舍找到了雫。",
+      "rare": false,
+      "icon": null,
+      "hint": "提示：在序章选择「去旧校舍找雫」。",
+      "condition": "route_shizuku",
+      "localId": "ach-old-school"
+    },
+    {
+      "apiName": "ACH_REMEMBERED_RAIN",
+      "name": "没有忘记的雨",
+      "description": "在屋檐下牵住了她的手。",
+      "rare": true,
+      "icon": null,
+      "hint": "提示：在雨夜舞台提升好感后选择「牵住她的手」。",
+      "condition": "remembered_rain",
+      "localId": "ach-remembered-rain"
+    }
+  ]
+}

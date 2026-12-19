@@ -1,0 +1,47 @@
+{
+  "name": "renpy-stagelab",
+  "private": true,
+  "version": "1.0.1",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "node scripts/serve.mjs",
+    "preview:vite": "vite preview",
+    "launch": "node scripts/serve.mjs --open",
+    "writer": "node scripts/serve.mjs --lan --open --open-writer",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b",
+    "e2e": "node tests/e2e.mjs",
+    "check:renpy": "node scripts/check-renpy-link.mjs",
+    "sample": "node scripts/export-sample.mjs",
+    "docs:check": "node scripts/check-docs.mjs",
+    "check:server": "node scripts/check-server-api.mjs"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.8.1",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/search": "^6.5.11",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.36.8",
+    "@lezer/highlight": "^1.2.1",
+    "clsx": "^2.1.1",
+    "idb-keyval": "^6.2.1",
+    "jszip": "^3.10.1",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^4.5.5"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "playwright-core": "^1.49.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "vitest": "^2.1.8"
+  }
+}

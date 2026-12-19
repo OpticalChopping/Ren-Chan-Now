@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, unit tests, docs and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Documentation links / anchors
+        run: npm run docs:check
+
+      - name: Production build
+        run: npm run build
+
+      # E2E (25 steps) needs Chrome plus the local launcher API; run it manually:
+      #   npm run build
+      #   npm run preview          (in another terminal)
+      #   npm run e2e
+      # Ren'Py SDK link self-check: npm run check:renpy (needs npm run build + Chrome).

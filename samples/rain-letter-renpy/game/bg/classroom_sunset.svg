@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0.15" y2="1">
+    <stop offset="0" stop-color="#17122f"/><stop offset="0.3" stop-color="#4b2864"/>
+    <stop offset="0.56" stop-color="#b54a68"/><stop offset="0.78" stop-color="#ff9366"/>
+    <stop offset="1" stop-color="#ffd39b"/>
+  </linearGradient>
+  <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#211735"/><stop offset="1" stop-color="#3a2143"/></linearGradient>
+  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2139"/><stop offset="0.5" stop-color="#26182b"/><stop offset="1" stop-color="#130d20"/></linearGradient>
+  <linearGradient id="curtain" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4b213e"/><stop offset="0.6" stop-color="#9a4058"/><stop offset="1" stop-color="#e27a67"/></linearGradient>
+  <linearGradient id="board" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#193228"/><stop offset="1" stop-color="#0e2019"/></linearGradient>
+  <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffe4ac" stop-opacity="0.95"/><stop offset="0.25" stop-color="#ffb87d" stop-opacity="0.55"/><stop offset="0.65" stop-color="#ff7f72" stop-opacity="0.18"/><stop offset="1" stop-color="#ff7f72" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ray" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="#ffd9a1" stop-opacity="0.4"/><stop offset="1" stop-color="#ffb478" stop-opacity="0"/></linearGradient>
+  <radialGradient id="vig" cx="0.5" cy="0.48" r="0.75"><stop offset="0.55" stop-color="#08040f" stop-opacity="0"/><stop offset="1" stop-color="#08040f" stop-opacity="0.72"/></radialGradient>
+  <linearGradient id="floorGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb478" stop-opacity="0.38"/><stop offset="1" stop-color="#ffb478" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1920" height="1080" fill="url(#wall)"/>
+<rect x="0" y="0" width="1920" height="120" fill="#160f28"/>
+<rect y="820" width="1920" height="260" fill="url(#floor)"/>
+<rect x="0" y="815" width="1920" height="12" fill="#0e0919"/>
+<rect x="88" y="96" width="1110" height="668" rx="6" fill="#120b22"/>
+<rect x="104" y="112" width="1078" height="634" fill="url(#sky)"/>
+<circle cx="940" cy="590" r="360" fill="url(#sunGlow)"/>
+<circle cx="940" cy="592" r="82" fill="#ffdca0"/>
+<circle cx="940" cy="592" r="64" fill="#fff0c8" opacity="0.55"/>
+<g opacity="0.5">
+  <ellipse cx="340" cy="310" rx="190" ry="26" fill="#712e6a"/><ellipse cx="430" cy="296" rx="130" ry="22" fill="#8d3a70"/>
+  <ellipse cx="650" cy="390" rx="230" ry="24" fill="#b4496d"/><ellipse cx="760" cy="378" rx="120" ry="18" fill="#d05c6e"/>
+  <ellipse cx="1030" cy="465" rx="150" ry="18" fill="#e8796d"/><ellipse cx="210" cy="500" rx="170" ry="20" fill="#a33f68" opacity="0.6"/>
+</g>
+<rect x="110" y="610" width="80" height="180" fill="#2a1938" opacity="0.75"/><rect x="190" y="660" width="62" height="130" fill="#2a1938" opacity="0.65"/><rect x="260" y="590" width="90" height="200" fill="#2a1938" opacity="0.8"/><rect x="355" y="640" width="50" height="150" fill="#2a1938" opacity="0.65"/><rect x="410" y="560" width="106" height="230" fill="#2a1938" opacity="0.82"/><rect x="520" y="630" width="68" height="160" fill="#2a1938" opacity="0.6"/><rect x="600" y="600" width="88" height="190" fill="#2a1938" opacity="0.75"/><rect x="690" y="665" width="62" height="125" fill="#2a1938" opacity="0.6"/><rect x="760" y="575" width="110" height="215" fill="#2a1938" opacity="0.8"/><rect x="880" y="630" width="70" height="160" fill="#2a1938" opacity="0.7"/><rect x="960" y="600" width="120" height="190" fill="#2a1938" opacity="0.78"/><rect x="1090" y="660" width="80" height="130" fill="#2a1938" opacity="0.6"/>
+<circle cx="150" cy="650" r="3" fill="#ffdca0" opacity="0.8"/><circle cx="205" cy="700" r="3" fill="#ffdca0" opacity="0.6"/><circle cx="290" cy="630" r="3" fill="#ffdca0" opacity="0.9"/><circle cx="320" cy="660" r="3" fill="#ffdca0" opacity="0.6"/><circle cx="440" cy="610" r="3" fill="#ffdca0" opacity="0.8"/><circle cx="470" cy="650" r="3" fill="#ffdca0" opacity="0.6"/><circle cx="500" cy="690" r="3" fill="#ffdca0" opacity="0.5"/><circle cx="640" cy="640" r="3" fill="#ffdca0" opacity="0.7"/><circle cx="790" cy="620" r="3" fill="#ffdca0" opacity="0.85"/><circle cx="830" cy="660" r="3" fill="#ffdca0" opacity="0.55"/><circle cx="930" cy="660" r="3" fill="#ffdca0" opacity="0.7"/><circle cx="1010" cy="640" r="3" fill="#ffdca0" opacity="0.8"/><circle cx="1050" cy="690" r="3" fill="#ffdca0" opacity="0.55"/>
+<g fill="#150d27">
+  <rect x="96" y="104" width="20" height="648"/><rect x="452" y="104" width="16" height="648"/>
+  <rect x="820" y="104" width="16" height="648"/><rect x="1170" y="104" width="20" height="648"/>
+  <rect x="96" y="104" width="1094" height="18"/><rect x="96" y="408" width="1094" height="14"/><rect x="96" y="736" width="1094" height="22"/>
+</g>
+<g fill="#ffbd86" opacity="0.35">
+  <rect x="96" y="122" width="1094" height="4"/><rect x="452" y="122" width="16" height="610"/><rect x="820" y="122" width="16" height="610"/>
+</g>
+<polygon points="452,422 820,422 1330,1080 520,1080" fill="url(#ray)" opacity="0.6"/>
+<polygon points="110,422 452,422 640,1080 80,1080" fill="url(#ray)" opacity="0.36"/>
+<polygon points="836,422 1170,422 1900,980 1330,1080" fill="url(#ray)" opacity="0.26"/>
+<ellipse cx="820" cy="880" rx="650" ry="160" fill="url(#floorGlow)" opacity="0.7"/>
+<path d="M60 62 C150 80 192 130 180 250 C168 380 150 500 92 760 L36 760 Z" fill="url(#curtain)" opacity="0.92"/>
+<path d="M122 80 C170 220 130 470 86 700" stroke="#ffb286" stroke-width="5" fill="none" opacity="0.35"/>
+<path d="M180 62 C246 100 252 200 236 340 C222 470 240 600 214 760 L170 760 C196 560 180 340 186 190 Z" fill="url(#curtain)" opacity="0.6"/>
+<path d="M1178 62 C1272 86 1318 188 1298 330 C1282 450 1286 600 1230 760 L1182 760 Z" fill="url(#curtain)" opacity="0.86"/>
+<path d="M1244 92 C1288 270 1262 520 1212 720" stroke="#ffb286" stroke-width="5" fill="none" opacity="0.32"/>
+<rect x="1288" y="168" width="560" height="438" rx="12" fill="#5f4232"/>
+<rect x="1300" y="180" width="536" height="414" rx="6" fill="url(#board)"/>
+<rect x="1300" y="180" width="536" height="6" fill="#fff" opacity="0.06"/>
+<g stroke="#f2ead2" stroke-linecap="round" fill="none" opacity="0.48">
+  <path d="M1350 260 C1410 222 1500 240 1516 286 C1460 318 1378 310 1350 260 Z" stroke-width="4"/>
+  <path d="M1368 425 L1470 425" stroke-width="4"/><path d="M1368 462 L1560 462" stroke-width="4"/><path d="M1368 500 L1502 500" stroke-width="4"/>
+  <path d="M1604 292 C1640 250 1708 250 1744 292" stroke-width="5"/><path d="M1622 334 C1654 364 1700 364 1726 334" stroke-width="5"/>
+  <circle cx="1674" cy="380" r="4" fill="#f2ead2"/>
+  <path d="M1608 500 C1640 476 1692 482 1710 514 C1740 528 1756 552 1770 566" stroke-width="4"/>
+  <path d="M1636 548 C1658 528 1688 530 1702 550" stroke-width="4"/>
+</g>
+<g fill="#e6dcc3" opacity="0.5">
+  <rect x="1430" y="602" width="76" height="8" rx="4"/><rect x="1522" y="602" width="46" height="8" rx="4" fill="#ffd7ad"/><rect x="1364" y="602" width="40" height="8" rx="4"/>
+</g>
+<rect x="1288" y="600" width="560" height="18" rx="4" fill="#70503b"/>
+<circle cx="1712" cy="102" r="42" fill="#160f28" stroke="#d6a874" stroke-width="3" opacity="0.85"/>
+<circle cx="1712" cy="102" r="34" fill="#f0dfbe" opacity="0.9"/>
+<path d="M1712 102 L1712 78 M1712 102 L1732 110" stroke="#3b2a22" stroke-width="4" stroke-linecap="round"/>
+<circle cx="1712" cy="102" r="4" fill="#3b2a22"/>
+<g opacity="0.97"><rect x="40" y="920" width="360" height="54" rx="10" fill="#1b142e"/><rect x="40" y="920" width="360" height="9" rx="4.5" fill="#ffb078" opacity="0.55"/><rect x="70" y="974" width="26" height="106" fill="#120c21"/><rect x="344" y="974" width="26" height="106" fill="#120c21"/><rect x="130" y="1058" width="180" height="24" rx="12" fill="#0f0a1c" opacity="0.9"/><rect x="100" y="992" width="20" height="78" rx="8" fill="#241a3c"/><rect x="316" y="992" width="20" height="78" rx="8" fill="#241a3c"/></g><g opacity="0.97"><rect x="420" y="885" width="370" height="52" rx="10" fill="#1b142e"/><rect x="420" y="885" width="370" height="9" rx="4.5" fill="#ffb078" opacity="0.55"/><rect x="450" y="937" width="26" height="143" fill="#120c21"/><rect x="734" y="937" width="26" height="143" fill="#120c21"/><rect x="510" y="1023" width="180" height="24" rx="12" fill="#0f0a1c" opacity="0.9"/><rect x="480" y="955" width="20" height="78" rx="8" fill="#241a3c"/><rect x="706" y="955" width="20" height="78" rx="8" fill="#241a3c"/></g><g opacity="0.97"><rect x="820" y="918" width="380" height="54" rx="10" fill="#1b142e"/><rect x="820" y="918" width="380" height="9" rx="4.5" fill="#ffb078" opacity="0.55"/><rect x="850" y="972" width="26" height="108" fill="#120c21"/><rect x="1144" y="972" width="26" height="108" fill="#120c21"/><rect x="910" y="1056" width="180" height="24" rx="12" fill="#0f0a1c" opacity="0.9"/><rect x="880" y="990" width="20" height="78" rx="8" fill="#241a3c"/><rect x="1116" y="990" width="20" height="78" rx="8" fill="#241a3c"/></g><g opacity="0.97"><rect x="1240" y="880" width="370" height="52" rx="10" fill="#1b142e"/><rect x="1240" y="880" width="370" height="9" rx="4.5" fill="#ffb078" opacity="0.55"/><rect x="1270" y="932" width="26" height="148" fill="#120c21"/><rect x="1554" y="932" width="26" height="148" fill="#120c21"/><rect x="1330" y="1018" width="180" height="24" rx="12" fill="#0f0a1c" opacity="0.9"/><rect x="1300" y="950" width="20" height="78" rx="8" fill="#241a3c"/><rect x="1526" y="950" width="20" height="78" rx="8" fill="#241a3c"/></g><g opacity="0.97"><rect x="1630" y="930" width="330" height="58" rx="10" fill="#1b142e"/><rect x="1630" y="930" width="330" height="9" rx="4.5" fill="#ffb078" opacity="0.55"/><rect x="1660" y="988" width="26" height="92" fill="#120c21"/><rect x="1904" y="988" width="26" height="92" fill="#120c21"/><rect x="1720" y="1068" width="180" height="24" rx="12" fill="#0f0a1c" opacity="0.9"/><rect x="1690" y="1006" width="20" height="78" rx="8" fill="#241a3c"/><rect x="1876" y="1006" width="20" height="78" rx="8" fill="#241a3c"/></g>
+<rect x="0" y="0" width="1920" height="70" fill="#0c0817" opacity="0.8"/>
+<circle cx="360" cy="420" r="4" fill="#ffe4b0" opacity="0.50"/><circle cx="520" cy="500" r="3" fill="#ffe4b0" opacity="0.40"/><circle cx="610" cy="380" r="2.4" fill="#ffe4b0" opacity="0.45"/><circle cx="720" cy="560" r="5" fill="#ffe4b0" opacity="0.28"/><circle cx="840" cy="460" r="3" fill="#ffe4b0" opacity="0.40"/><circle cx="430" cy="640" r="3" fill="#ffe4b0" opacity="0.32"/><circle cx="540" cy="700" r="2" fill="#ffe4b0" opacity="0.40"/><circle cx="670" cy="670" r="4" fill="#ffe4b0" opacity="0.25"/><circle cx="900" cy="650" r="2.4" fill="#ffe4b0" opacity="0.35"/><circle cx="300" cy="580" r="2.2" fill="#ffe4b0" opacity="0.36"/><circle cx="760" cy="330" r="2.2" fill="#ffe4b0" opacity="0.36"/><circle cx="1020" cy="420" r="3.2" fill="#ffe4b0" opacity="0.30"/>
+<rect width="1920" height="1080" fill="url(#vig)"/>
+</svg>

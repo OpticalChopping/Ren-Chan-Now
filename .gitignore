@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.npm-cache/
+
+# Build output
+dist/
+.tmp/
+*.tsbuildinfo
+
+# Runtime / test output
+logs/
+test-results/
+playwright-report/
+__pycache__/
+*.pyc
+
+# Local secrets — never commit signing keys or credentials
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+
+# Generated E2E archive (contains temporary test files, not the clean sample)
+screenshots/e2e-export.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,387 @@
+{
+  "assets": [
+    {
+      "id": "bg-classroom",
+      "name": "黄昏教室",
+      "kind": "background",
+      "fileName": "bg/classroom_sunset.svg",
+      "mime": "image/svg+xml",
+      "url": "demo/bg/classroom_sunset.svg",
+      "size": 11261,
+      "tags": [
+        "教室",
+        "黄昏",
+        "序章"
+      ],
+      "description": "放学后的教室，夕阳穿过窗框与课桌。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "id": "bg-rooftop",
+      "name": "天台夜色",
+      "kind": "background",
+      "fileName": "bg/rooftop_night.svg",
+      "mime": "image/svg+xml",
+      "url": "demo/bg/rooftop_night.svg",
+      "size": 59509,
+      "tags": [
+        "天台",
+        "夜",
+        "月"
+      ],
+      "description": "月夜下的学校天台，远处是城市灯火。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "id": "bg-rain",
+      "name": "雨夜长街",
+      "kind": "background",
+      "fileName": "bg/rain_street.svg",
+      "mime": "image/svg+xml",
+      "url": "demo/bg/rain_street.svg",
+      "size": 30269,
+      "tags": [
+        "街道",
+        "雨",
+        "夜"
+      ],
+      "description": "霓虹倒映的雨巷，适合悬疑或情绪转折。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "id": "bg-morning",
+      "name": "晨光校门",
+      "kind": "background",
+      "fileName": "bg/morning_gate.svg",
+      "mime": "image/svg+xml",
+      "url": "demo/bg/morning_gate.svg",
+      "size": 13788,
+      "tags": [
+        "校门",
+        "清晨",
+        "尾声"
+      ],
+      "description": "盛开着花树的校门，适合尾声与真结局。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "id": "sprite-shizuku-normal",
+      "name": "雫 · 平静",
+      "kind": "sprite",
+      "fileName": "sprites/shizuku_normal.svg",
+      "mime": "image/svg+xml",
+      "url": "demo/sprites/shizuku_normal.svg",
+      "size": 7546,
+      "tags": [
+        "立绘",
+        "雫",
+        "平静"
+      ],
+      "description": "雫的表情立绘（平静），透明背景。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 800,
+      "height": 1200
+    },
+    {
+      "id": "sprite-shizuku-smile",
+      "name": "雫 · 微笑",
+      "kind": "sprite",
+      "fileName": "sprites/shizuku_smile.svg",
+      "mime": "image/svg+xml",
+      "url": "demo/sprites/shizuku_smile.svg",
+      "size": 7598,
+      "tags": [
+        "立绘",
+        "雫",
+        "微笑"
+      ],
+      "description": "雫的表情立绘（微笑），透明背景。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 800,
+      "height": 1200
+    },
+    {
+      "id": "sprite-shizuku-sad",
+      "name": "雫 · 低落",
+      "kind": "sprite",
+      "fileName": "sprites/shizuku_sad.svg",
+      "mime": "image/svg+xml",
+      "url": "demo/sprites/shizuku_sad.svg",
+      "size": 7650,
+      "tags": [
+        "立绘",
+        "雫",
+        "低落"
+      ],
+      "description": "雫的表情立绘（低落），透明背景。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 800,
+      "height": 1200
+    },
+    {
+      "id": "sprite-akari-normal",
+      "name": "明里 · 平静",
+      "kind": "sprite",
+      "fileName": "sprites/akari_normal.svg",
+      "mime": "image/svg+xml",
+      "url": "demo/sprites/akari_normal.svg",
+      "size": 7108,
+      "tags": [
+        "立绘",
+        "明里",
+        "平静"
+      ],
+      "description": "明里的表情立绘（平静），透明背景。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 800,
+      "height": 1200
+    },
+    {
+      "id": "sprite-akari-smile",
+      "name": "明里 · 微笑",
+      "kind": "sprite",
+      "fileName": "sprites/akari_smile.svg",
+      "mime": "image/svg+xml",
+      "url": "demo/sprites/akari_smile.svg",
+      "size": 7160,
+      "tags": [
+        "立绘",
+        "明里",
+        "微笑"
+      ],
+      "description": "明里的表情立绘（微笑），透明背景。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 800,
+      "height": 1200
+    },
+    {
+      "id": "sprite-akari-surprised",
+      "name": "明里 · 惊讶",
+      "kind": "sprite",
+      "fileName": "sprites/akari_surprised.svg",
+      "mime": "image/svg+xml",
+      "url": "demo/sprites/akari_surprised.svg",
+      "size": 7117,
+      "tags": [
+        "立绘",
+        "明里",
+        "惊讶"
+      ],
+      "description": "明里的表情立绘（惊讶），透明背景。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 800,
+      "height": 1200
+    },
+    {
+      "id": "ui-chapter-card",
+      "name": "章节卡 · 黄昏的序章",
+      "kind": "ui",
+      "fileName": "ui/chapter_card.png",
+      "mime": "image/png",
+      "url": "demo/ui/chapter_card.png",
+      "size": 33114,
+      "tags": [
+        "UI",
+        "章节",
+        "标题"
+      ],
+      "description": "可叠加在舞台上的章节标题卡，PNG 透明背景。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 1120,
+      "height": 420
+    },
+    {
+      "id": "ui-location-tag",
+      "name": "地点标签 · 天台夜风",
+      "kind": "ui",
+      "fileName": "ui/location_tag.png",
+      "mime": "image/png",
+      "url": "demo/ui/location_tag.png",
+      "size": 11610,
+      "tags": [
+        "UI",
+        "地点",
+        "标签"
+      ],
+      "description": "胶囊形地点/时间标签，可用于任何夜戏。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 620,
+      "height": 148
+    },
+    {
+      "id": "ui-rain-tag",
+      "name": "地点标签 · 旧校舍雨夜",
+      "kind": "ui",
+      "fileName": "ui/rain_location_tag.png",
+      "mime": "image/png",
+      "url": "demo/ui/rain_location_tag.png",
+      "size": 12278,
+      "tags": [
+        "UI",
+        "地点",
+        "雨夜"
+      ],
+      "description": "雨夜场景专用地点标签。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 650,
+      "height": 148
+    },
+    {
+      "id": "ui-ending-card",
+      "name": "章节卡 · 终章晨光未央",
+      "kind": "ui",
+      "fileName": "ui/ending_card.png",
+      "mime": "image/png",
+      "url": "demo/ui/ending_card.png",
+      "size": 34099,
+      "tags": [
+        "UI",
+        "章节",
+        "终章"
+      ],
+      "description": "尾声章节标题卡，PNG 透明背景。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "width": 1120,
+      "height": 420
+    },
+    {
+      "id": "bgm-after-school",
+      "name": "放学后",
+      "kind": "bgm",
+      "fileName": "bgm/after_school.wav",
+      "mime": "audio/wav",
+      "url": "demo/bgm/after_school.wav",
+      "size": 1396406,
+      "tags": [
+        "BGM",
+        "钢琴",
+        "日常",
+        "怀旧"
+      ],
+      "description": "温柔怀旧的钢琴琶音循环，适合日常与序章。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "duration": 21.818
+    },
+    {
+      "id": "bgm-night-rain",
+      "name": "夜雨",
+      "kind": "bgm",
+      "fileName": "bgm/night_rain.wav",
+      "mime": "audio/wav",
+      "url": "demo/bgm/night_rain.wav",
+      "size": 1024044,
+      "tags": [
+        "BGM",
+        "雨",
+        "氛围",
+        "夜"
+      ],
+      "description": "雨声与氛围合成器，适合夜晚、独白与情绪戏。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "duration": 16.0
+    },
+    {
+      "id": "sfx-chime",
+      "name": "风铃提示",
+      "kind": "sfx",
+      "fileName": "sfx/chime.wav",
+      "mime": "audio/wav",
+      "url": "demo/sfx/chime.wav",
+      "size": 153644,
+      "tags": [
+        "SFX",
+        "风铃",
+        "提示"
+      ],
+      "description": "明亮的四音风铃，适合选项出现或灵感提示。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "duration": 2.4
+    },
+    {
+      "id": "sfx-thunder",
+      "name": "远雷",
+      "kind": "sfx",
+      "fileName": "sfx/thunder.wav",
+      "mime": "audio/wav",
+      "url": "demo/sfx/thunder.wav",
+      "size": 217644,
+      "tags": [
+        "SFX",
+        "雷",
+        "氛围"
+      ],
+      "description": "低沉滚雷，适合作为雨夜场景的瞬态音效。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "duration": 3.4
+    },
+    {
+      "id": "sfx-heartbeat",
+      "name": "心跳",
+      "kind": "sfx",
+      "fileName": "sfx/heartbeat.wav",
+      "mime": "audio/wav",
+      "url": "demo/sfx/heartbeat.wav",
+      "size": 96044,
+      "tags": [
+        "SFX",
+        "心跳",
+        "紧张"
+      ],
+      "description": "两拍心跳，适合告白或紧张瞬间。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "duration": 1.5
+    },
+    {
+      "id": "sfx-whoosh",
+      "name": "转场风切",
+      "kind": "sfx",
+      "fileName": "sfx/whoosh.wav",
+      "mime": "audio/wav",
+      "url": "demo/sfx/whoosh.wav",
+      "size": 70444,
+      "tags": [
+        "SFX",
+        "转场"
+      ],
+      "description": "快速掠过声，配合闪白或场面切换。",
+      "source": "demo",
+      "createdAt": 1734300000000,
+      "duration": 1.1
+    }
+  ],
+  "durations": {
+    "bgm/after_school.wav": 21.818,
+    "bgm/night_rain.wav": 16.0,
+    "sfx/chime.wav": 2.4,
+    "sfx/thunder.wav": 3.4,
+    "sfx/heartbeat.wav": 1.5,
+    "sfx/whoosh.wav": 1.1
+  }
+}
