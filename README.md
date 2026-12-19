@@ -1,8 +1,8 @@
-# Ren'Py StageLab
+# Ren酱Now!!!
 
 > 面向 Ren'Py 8.x 的 **Web 可视化舞台编辑器 / 导演台**：把每一个舞台当作一条多轨演出——背景、立绘、UI 叠加、ADV 对白、插入式 NVL 全文页、BGM、音效、镜头特效与路线选择共享同一条时间轴；另带 **UI 自定义编辑器**（把成就浏览库、存档 / 读档 / 设置、菜单入口或自定义功能做成按钮导入任意舞台）、**开场工作室 Logo + 开始 / 设置 / 游戏进行中 / 暂停四类自定义菜单 + 按条件切换的多套 UI 套件**、**Steam 成就编辑器**（App ID、Steam API 名称、名称 / 描述、稀有标记、图标、解锁条件、成就墙与 Steamworks 清单）、**本机 Ren'Py SDK 开发对接**（配置 SDK 与目标工程后直接同步、Lint、启动游戏），以及 **「墨稿」手机写作 App**（Android 友好 PWA），在手机上积累灵感、写简易剧本后一键导入编辑器。最后导出带中文原生类型注释的 Ren'Py 脚本、Steamworks 成就对照清单与完整素材工程。
 
-![StageLab 舞台编辑界面](screenshots/01-stage-editor.png)
+![ 舞台编辑界面](screenshots/01-stage-editor.png)
 
 ## 完整文档
 
@@ -592,7 +592,7 @@ python gen_demo_assets.py
 
 ## 许可证
 
-本项目（Ren'Py StageLab）的**原创源代码、文档与原创演示素材**采用 [MIT License](LICENSE)。你可以自由使用、修改、分发与再发布本项目，包括用于商业项目，但需在副本或重要部分中保留版权声明与许可文本。
+本项目（）的**原创源代码、文档与原创演示素材**采用 [MIT License](LICENSE)。你可以自由使用、修改、分发与再发布本项目，包括用于商业项目，但需在副本或重要部分中保留版权声明与许可文本。
 
 Web 编辑器运行时使用的第三方开源组件（React、CodeMirror、Lucide、JSZip、idb-keyval、zustand、clsx 等）及开发工具仍适用各自许可证；完整清单、版权声明与许可证全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
@@ -604,5 +604,5 @@ Web 编辑器运行时使用的第三方开源组件（React、CodeMirror、Luci
 
 ---
 
-**Ren'Py StageLab** · 用导演的方式写视觉小说。  
+**Ren-Chan-Now!** · 用导演的方式写视觉小说。  
 生成脚本中的注释规范：`# [Ren'Py原生功能 | 语句] 作用说明`。  
