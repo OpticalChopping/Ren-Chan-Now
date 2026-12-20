@@ -396,7 +396,7 @@ game/ui/generated/stagelab_button_<按钮 id>_hover.svg   # 悬停背景色
 
 - 单元测试：`tests/ui.test.ts`（比例标签、颜色规范化、尺寸夹紧、SVG 生成、预览样式与命名同步），`tests/compiler.test.ts` 新增成就 / 按钮 screen 与 SVG 资源断言，`tests/validator.test.ts` 新增功能 / 按钮体检断言，`tests/exporter.test.ts` 新增 `stage_ui.rpy` 与生成 SVG 的 ZIP 断言；
 - E2E 第 22 步：打开「界面」页 → 验证参考标准 → 选中示例按钮拖动 / 缩放 / 数值输入 / 预设 / 对齐 → 新建「设置」功能并改名 → 切到「天台」舞台导入按钮并设置尺寸与位置 → 成就列表增删 → 回到序章并在舞台预览点击成就按钮（校验 1/5 解锁）→ 脚本页检查 `stage_ui.rpy` 生成内容；截图见 `screenshots/16-ui-editor.png`、`17-stage-achievements.png`、`18-ui-generated-script.png`；
-- 开场 / 菜单 / 多套 UI 的生成由 `tests/frontend.test.ts`（7 项，含 `key "game_menu"` 关闭键与从暂停菜单打开设置的 `[Hide, Show]` 断言）覆盖，导出断言扩展到 `tests/exporter.test.ts` 第 7 项；Steam 成就的界面 / 数据共享、API 名称、图标、稀有与生成代码由 `tests/steamAchievements.test.ts`（14 项）覆盖；当前单元测试共 13 个文件 / 94 项（含 `tests/renpyLink.test.ts` 5 项）。E2E 第 23 步覆盖「开场菜单」页、第 24 步覆盖「成就」页（详见 [testing-and-acceptance.md](testing-and-acceptance.md)）；
+- 开场 / 菜单 / 多套 UI 的生成由 `tests/frontend.test.ts`（7 项，含 `key "game_menu"` 关闭键与从暂停菜单打开设置的 `[Hide, Show]` 断言）覆盖，导出断言扩展到 `tests/exporter.test.ts` 第 7 项；Steam 成就的界面 / 数据共享、API 名称、图标、稀有与生成代码由 `tests/steamAchievements.test.ts`（14 项）覆盖；字体与排版由 `tests/fonts.test.ts`（8 项）覆盖；当前单元测试共 14 个文件 / 102 项（含 `tests/renpyLink.test.ts` 5 项）。E2E 第 23 步覆盖「开场菜单」页、第 24 步覆盖「成就」页、第 25 / 26 步覆盖右键快捷菜单与字体排版（详见 [testing-and-acceptance.md](testing-and-acceptance.md)）；
 - 1366×768 下检查顶部导航不溢出（加入「界面」后，自动保存在 1440px 以下收起）与页面各栏布局；白天模式下检查 UI 编辑器可读性；
 - **未做**：Ren'Py SDK Lint 与实机点击按钮 / 实际 `Frame("*.svg")` 渲染（本环境没有 Ren'Py SDK）。请把 [samples/rain-letter-renpy.zip](../samples/rain-letter-renpy.zip) 导入 Ren'Py 8.x 后执行 Lint 并逐一点击「成就浏览」按钮。
 

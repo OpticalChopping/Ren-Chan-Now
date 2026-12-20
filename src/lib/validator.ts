@@ -3,6 +3,7 @@ import type { LintIssue, Project, Stage, StageEvent } from '../types';
 import { EFFECT_LABEL } from '../types';
 import { computeStageLength, getAsset, getStage, getVariable, getCharacter, labelOfStage } from './compiler';
 import { evaluateExpression } from './expr';
+import { getFontAsset, getTypography, isSupportedFontAsset } from './fonts';
 import { MENU_ACTIONS_BY_KIND, MENU_KIND_ORDER, isMenuOverlayKind } from './frontend';
 import {
   achievementApiName,
@@ -46,6 +47,9 @@ export function validateProject(project: Project): LintIssue[] {
     } else if (assetFiles.has(a.fileName)) {
       add('warning', 'asset-file-duplicate', `两个素材使用同一导出路径 ${a.fileName}，后导出的将覆盖前者。`);
     }
+    if (a.kind === 'font' && !/\.(ttf|otf)$/i.test(a.fileName || '')) {
+      add('warning', 'font-format', `字体素材「${a.name}」的导出路径不是 .ttf / .otf；Ren'Py 8.x 需要 TrueType / OpenType 字体。`);
+    }
     assetFiles.add(a.fileName);
   }
 
@@ -59,6 +63,22 @@ export function validateProject(project: Project): LintIssue[] {
     charIds.add(c.id);
     if (!c.isNarrator && !c.displayName.trim()) add('warning', 'character-name', `角色 ${c.id} 没有显示名。`);
     if (!/^#[0-9a-fA-F]{3,8}$/.test(c.color)) add('info', 'character-color', `角色 ${c.id} 的颜色「${c.color}」不是标准十六进制颜色。`);
+    if (c.textColor && !/^#[0-9a-fA-F]{3,8}$/.test(c.textColor)) {
+      add('info', 'character-text-color', `角色 ${c.id} 的台词颜色「${c.textColor}」不是标准十六进制颜色。`);
+    }
+    if (c.fontId && !isSupportedFontAsset(getFontAsset(project, c.fontId))) {
+      add('warning', 'character-font', `角色 ${c.id} 引用的字体素材不存在或不是可用的 TTF / OTF 字体；导出时将回退到 ADV / NVL 全局字体。`);
+    }
+  }
+  const typography = getTypography(project);
+  const fontAssignments: Array<[string | null, string]> = [
+    [typography.advFontId, 'ADV'],
+    [typography.nvlFontId, 'NVL'],
+  ];
+  for (const [fontId, label] of fontAssignments) {
+    if (fontId && !isSupportedFontAsset(getFontAsset(project, fontId))) {
+      add('warning', 'typography-font-missing', `${label} 全局字体引用的素材不存在或不是可用的 TTF / OTF 字体；导出时将沿用 Ren'Py 默认字体。`);
+    }
   }
   if (!project.characters.some((c) => c.id === 'narrator')) {
     add('info', 'narrator-missing', '没有名为 narrator 的 ADV 旁白角色；生成脚本仍可使用 Ren\'Py 内置 narrator，但对白选择将缺少旁白项。');

@@ -55,6 +55,7 @@ export function buildExportReadme(project: Project): string {
   lines.push('  stage_frontend.rpy      # 开场工作室 Logo（label splashscreen）+ 开始 / 设置 / 游戏进行中 / 暂停菜单 screen（按 UI 套件分发）');
   lines.push('  ...                     # 你在「脚本」页手写的 .rpy 文件');
   lines.push('  bg/ sprites/ ui/ bgm/ sfx/   # 导出路径与脚本中字符串一一对应');
+  lines.push('  fonts/                       # 可选：你在「字体与排版」中使用的 TTF / OTF 字体素材');
   lines.push('  ui/generated/           # 舞台按钮与菜单按钮自动生成的 9-slice SVG 背景（idle / hover）');
   lines.push('```');
   lines.push('');
@@ -103,6 +104,7 @@ export function buildExportReadme(project: Project): string {
   lines.push('| 舞台背景 | `scene expression "bg/xxx" as stage_bg` + `with fade` | 清空 master 并显示舞台主背景 |');
   lines.push('| 立绘 / UI 叠加 | `show expression "sprites/xxx" as sprite_xxx zorder 20` + ATL 块 | 立绘在 master 层；UI 在 `onlayer ui` 图层（`renpy.add_layer("ui", above="master")`）；每个舞台开头用 `$ renpy.scene("ui")` 清空 UI 图层，避免上一舞台的章节卡/地点标签串场 |');
   lines.push('| ADV 对白 | `akari "台词"` | 使用 `define akari = Character(...)` |');
+  lines.push('| 字体与排版 | `style say_dialogue` / `style say_label`、`style nvl_dialogue` / `style nvl_label` / `style nvl_thought`、`Character(..., what_color=..., who_font=..., what_font=...)` | 在「字体与排版」或角色管理中分配字体素材；ADV 与 NVL 可分别使用不同字体，角色可覆盖字体与台词颜色。字体文件随 ZIP 写入 `game/fonts/`。完整效果仍受目标工程 `gui.rpy` / `screens.rpy` 影响 |');
   lines.push('| NVL 混排 | `nvl show dissolve` → `nvl clear` → `角色_nvl "台词"` → `nvl clear` → `nvl hide dissolve` | 使用 `kind=nvl` 角色，结束后自动回到 ADV |');
   lines.push('| 分支选择 | `menu:` / `menu (nvl=True):`、`"选项" if 条件:`、`jump stage_*` | 选项条件使用 Python 表达式 |');
   lines.push('| BGM / 音效 | `play music "bgm/xxx" fadein ... fadeout ... loop volume ...` / `play sound "sfx/xxx" volume ...` | 停止使用 `stop music/sound fadeout` |');
@@ -141,6 +143,7 @@ export function buildExportReadme(project: Project): string {
   lines.push('- 时间轴是「导演时间」：导出时事件按 start 升序线性化为 Ren\'Py 语句；对白在 Ren\'Py 中始终等待玩家点击，因此对白时长仅用于预览和排布。');
   lines.push('- 同一时间只建议存在一个 camera 特效（shake/zoom/blur）；两个重叠的 camera 变换会互相覆盖。可运行 StageLab 的体检（Lint）检查。');
   lines.push('- 对话文本中的 `[` 已转义为 `[[`，避免被 Ren\'Py 当作变量插值；如需文本标签（如 `{w}`），可直接在台词中输入。');
+  lines.push('- 字体素材需为 TTF / OTF。`stage_characters.rpy` 通过 `style` 语句调整 ADV / NVL 的说话者与对白字体；角色独立字体写入 `who_font` / `what_font`，文本颜色写入 `what_color`。本环境未安装真实 Ren\'Py SDK，字体加载与界面叠加效果需在目标工程中运行 Lint / 实机确认；如目标项目已有同名 `style` 或自定义 `say_*` / `nvl_*` 样式，请核对优先级与继承关系。');
   lines.push('- UI 叠加图位于自定义 `ui` 图层，不受 `scene` 清空 master 图层影响；镜头特效不会缩放/震动 UI 图层。');
   lines.push('- 导出未包含 `options.rpy` / `gui.rpy` / `screens.rpy`，请沿用 Ren\'Py 新建项目自带文件；若你的项目改过分辨率，请确保为 1920×1080 或在 StageLab 中按实际分辨率新建工程。');
   lines.push('- 舞台 UI 按钮不占时间轴事件：`stage_ui.rpy` 由「界面」页的按钮与功能库生成；切换舞台时 `script.rpy` 会先 hide 所有 `stagelab_ui_*` screen 再 show 当前舞台的 screen。多套 UI 时，舞台按钮按套件生成各自的 screen，再由舞台级分发器按 condition use；默认套件作为兜底。保存 / 读档 / 设置按钮依赖 Ren\'Py 自带 GUI 的 `ShowMenu("save" / "load" / "preferences")`；自定义功能需要你在目标项目中提供对应 screen / menu / label。');

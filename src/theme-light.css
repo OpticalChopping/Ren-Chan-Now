@@ -739,3 +739,29 @@
 [data-theme='light'] .terminal-input { color: var(--term-fg); }
 [data-theme='light'] .terminal-foot { background: var(--term-bg); border-top-color: var(--term-line); color: var(--term-muted); }
 [data-theme='light'] .log-badge { border-color: var(--bg); }
+
+/* ---------- right-click context menu / quick edit / typography ---------- */
+[data-theme='light'] .context-menu {
+  background: #fffdf9; border-color: #d6cab9; color: var(--text);
+  box-shadow: 0 22px 55px rgba(70, 45, 20, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+[data-theme='light'] .context-menu-head { border-bottom-color: var(--line-soft); }
+[data-theme='light'] .context-menu-title { color: var(--text); }
+[data-theme='light'] .context-menu-sub { color: var(--muted); }
+[data-theme='light'] .context-menu-heading { color: var(--faint); }
+[data-theme='light'] .context-menu-item { color: var(--text-2); }
+[data-theme='light'] .context-menu-item:hover:not(:disabled),
+[data-theme='light'] .context-menu-item:focus-visible { background: #f4eee5; color: var(--text); }
+[data-theme='light'] .context-menu-item.is-danger { color: #b54a52; }
+[data-theme='light'] .context-menu-item.is-danger .context-menu-icon { color: #b54a52; }
+[data-theme='light'] .context-menu-item.is-danger:hover:not(:disabled),
+[data-theme='light'] .context-menu-item.is-danger:focus-visible { background: rgba(196, 61, 78, 0.08); color: #a62f3b; }
+[data-theme='light'] .context-menu-icon { color: #8a7f70; }
+[data-theme='light'] .context-menu-sep { background: var(--line-soft); }
+[data-theme='light'] .typography-upload-card,
+[data-theme='light'] .typography-char-row,
+[data-theme='light'] .quick-edit-nvl-line { background: rgba(255, 255, 255, 0.45); }
+[data-theme='light'] .typography-char-row.is-nvl { background: rgba(106, 87, 181, 0.06); border-color: rgba(106, 87, 181, 0.18); }
+[data-theme='light'] .typography-char-preview { background: #1a1d28; color: #eef1f8; border-color: rgba(255, 255, 255, 0.07); }
+[data-theme='light'] .typography-char-id code { color: var(--faint); }
+[data-theme='light'] .char-inline-field, [data-theme='light'] .typo-color-control, [data-theme='light'] .typo-font-control { color: var(--muted); }

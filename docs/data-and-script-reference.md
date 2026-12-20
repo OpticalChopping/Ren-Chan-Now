@@ -25,6 +25,7 @@ interface Project {
   uiSets: UiSetDef[];                     // 多套 UI：第一套默认兜底，其余按 condition 依次匹配
   opening: OpeningConfig;                 // 开场工作室 Logo 序列（label splashscreen）
   steam?: SteamSettings;                  // Steam 对接：{ appId: string }；空字符串 = 仅本地成就
+  typography: TypographySettings;         // ADV / NVL 全局字体：{ advFontId, nvlFontId }（字体素材 id 或 null）
   nvlRetro: boolean;
   createdAt: string;  // ISO 8601
   updatedAt: string;  // ISO 8601，每次 mutate 更新（导入时更新）
@@ -42,12 +43,13 @@ interface Project {
 | `features` / `uiButtons` | 「界面」页的功能库与舞台按钮；旧工程 JSON / IndexedDB 缺失时会自动补为空数组。字段见下文「功能与 UI 按钮」 |
 | `uiSets` / `opening` | 「开场菜单」页的多套 UI（四类菜单、菜单按钮、条件）与开场 Logo 序列；旧工程缺失时自动补默认 UI 套件 / 空开场。字段见下文「开场、菜单与多套 UI 套件」 |
 | `steam` | 可选；`{ appId: string }`，Steam App ID（纯数字字符串；空 = 仅本地成就）。旧工程缺失时补 `{ appId: '' }`；`appId` 非法非空由体检 `steam-app-id` 报 error；不影响 `schemaVersion`。字段见下文「Steam 成就与 Steamworks 清单」 |
+| `typography` | `TypographySettings`：`{ advFontId: string | null; nvlFontId: string | null }`。ADV（常规舞台）与 NVL（全屏文字页）分别引用的字体素材 id；`null` = 沿用目标工程 GUI 默认字体。旧工程缺失时归一化为两项 `null`；引用缺失 / 非 TTF·OTF 素材时体检 `typography-font-missing` 警告并回退默认。字段见下文「字体与排版」 |
 | `customFiles` | 手写 `.rpy` 文件数组（不参与自动生成） |
 | `scriptOverrides` | 自动生成文件名到覆盖内容的映射；存在时导出与代码视图使用覆盖内容 |
 | `nvlRetro` | 新建 NVL 事件时的默认复古预览开关；不影响导出脚本 |
 | `createdAt` / `updatedAt` | 字符串时间戳；新建 / 导入 / 每次 `mutate` 更新 |
 
-**工程 JSON 导入要求**（`sanitizeImportedProject`）：根对象、`schemaVersion === 1`、`stages / assets / characters / variables` 为数组、`stages.length > 0`、每个舞台有字符串 `id` 与数组 `events`。缺失的可选字段会补齐默认值（时间戳、图坐标、转场、时长、`customFiles`、`scriptOverrides`、`nvlRetro`、`features`、`uiButtons`、`uiSets`、`opening`、`steam` 等）；功能缺少 `achievements` 时会补为空数组；没有 `uiSets` 时创建默认 UI 套件，没有 `opening` 时为空开场（不添加演示 Logo），旧舞台按钮缺少 / 使用无效 `uiSetId` 时归入默认套件。旧成就缺失 / 空白 `steamApiName` 时按内部 id 推导，`rare` 缺失补 `false`，`iconAssetId` 缺失补 `null`；`Project.steam` 缺失补 `{ appId: '' }`。数据被强制当作 `Project` 使用，**不会逐字段校验事件类型**，所以手工改 JSON 时请对照本文档。
+**工程 JSON 导入要求**（`sanitizeImportedProject`）：根对象、`schemaVersion === 1`、`stages / assets / characters / variables` 为数组、`stages.length > 0`、每个舞台有字符串 `id` 与数组 `events`。缺失的可选字段会补齐默认值（时间戳、图坐标、转场、时长、`customFiles`、`scriptOverrides`、`nvlRetro`、`features`、`uiButtons`、`uiSets`、`opening`、`steam`、`typography` 等）；功能缺少 `achievements` 时会补为空数组；没有 `uiSets` 时创建默认 UI 套件，没有 `opening` 时为空开场（不添加演示 Logo），旧舞台按钮缺少 / 使用无效 `uiSetId` 时归入默认套件。旧成就缺失 / 空白 `steamApiName` 时按内部 id 推导，`rare` 缺失补 `false`，`iconAssetId` 缺失补 `null`；`Project.steam` 缺失补 `{ appId: '' }`；`Project.typography` 缺失补 `{ advFontId: null, nvlFontId: null }`；角色缺失 `textColor` / `fontId` 时分别补 `undefined` / `null`。数据被强制当作 `Project` 使用，**不会逐字段校验事件类型**，所以手工改 JSON 时请对照本文档。
 
 **Ren'Py 开发对接不改变工程 schema**：`schemaVersion` 仍为 `1`，`Project` 字段没有因本机 SDK 同步 / Lint / 启动而变化。SDK 与目标工程路径、`lastSync`、Lint 报告保存在本机 `~/.stagelab/renpy-link.json` / `last-lint.txt`（`STAGELAB_CONFIG_DIR` 可覆盖），不属于工程 JSON 或 IndexedDB，详见 [renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md)。
 
@@ -430,7 +432,7 @@ interface WriterDraft {
 interface Asset {
   id: string;
   name: string;
-  kind: 'background' | 'sprite' | 'ui' | 'bgm' | 'sfx' | 'voice';
+  kind: 'background' | 'sprite' | 'ui' | 'bgm' | 'sfx' | 'voice' | 'font';
   fileName: string;       // 相对于 game/，如 bg/classroom_sunset.png
   mime: string;
   url: string;            // 演示素材：public 路径；上传素材：data URL
@@ -445,10 +447,10 @@ interface Asset {
 }
 ```
 
-- 类型标签：背景 / 立绘 / 界面 / 叠加（UI）/ BGM / 音效 / 语音；类型到导出目录的映射见下表。
-- 上传格式：图片 `png / jpg / jpeg / webp / avif / svg`，音频 `wav / mp3 / ogg / opus / flac`；大小上限 25MB（图片）/ 30MB（音频）。
+- 类型标签：背景 / 立绘 / 界面 / 叠加（UI）/ BGM / 音效 / 语音 / 字体；类型到导出目录的映射见下表。
+- 上传格式：图片 `png / jpg / jpeg / webp / avif / svg`，音频 `wav / mp3 / ogg / opus / flac`，字体 `ttf / otf`；大小上限 25MB（图片）/ 30MB（音频）/ 20MB（字体）。
 - 新建上传素材的 `fileName` = `<目录>/<slugAscii(文件名，去扩展名)>.<ext>`；重名时追加 `_2`、`_3`…；`name` = 原文件名去扩展名；`tags` 初始为 `[类型标签]`；`description` 默认「由用户上传的素材。」；`source: 'upload'`。
-- 自动识别：音频名含 `bgm/music/theme/ost/soundtrack` → BGM；含 `voice/vocal` → 语音；其余 → 音效。图片名（前有空白 / 下划线 / 连字符 / 开头）含 `bg/background/scene/backdrop` → 背景；含 `ui/button/card/tag/frame/panel/icon/overlay` → UI；其余 → 立绘。
+- 自动识别：`.ttf` / `.otf` → 字体。音频名含 `bgm/music/theme/ost/soundtrack` → BGM；含 `voice/vocal` → 语音；其余 → 音效。图片名（前有空白 / 下划线 / 连字符 / 开头）含 `bg/background/scene/backdrop` → 背景；含 `ui/button/card/tag/frame/panel/icon/overlay` → UI；其余 → 立绘。
 
 | kind | 默认上传目录 | 标签 |
 |---|---|---|
@@ -458,10 +460,12 @@ interface Asset {
 | bgm | `bgm/` | BGM |
 | sfx | `sfx/` | 音效 |
 | voice | `voice/` | 语音 |
+| font | `fonts/` | 字体 |
 
 - 演示素材为 `public/demo/` 下的文件，`source: 'demo'`；上传素材以 data URL 保存，随工程 JSON 一起保存。
-- 删除素材会同时清理所有引用它的舞台背景与事件（立绘 / UI / 背景切换 / 音频 play），不会删除角色；可撤销。
+- 删除素材会同时清理所有引用它的舞台背景与事件（立绘 / UI / 背景切换 / 音频 play）；删除字体素材还会清空 `Project.typography` 与角色上的字体引用；不会删除角色；可撤销。
 - 素材 `fileName` 不得以 `/` 开头或包含 `..`；两个素材使用同一 `fileName` 时体检给 warning（后写覆盖前者）。
+- 字体素材不会插入时间轴：在素材库 / 素材抽屉点击或双击字体素材会打开「字体与排版」弹窗；导出时字体文件原样写入 `game/fonts/`，浏览器预览通过 FontFace 使用同一 data URL。
 
 ## 角色（CharacterDef）
 
@@ -469,7 +473,9 @@ interface Asset {
 interface CharacterDef {
   id: string;               // 合法 Python 标识符，唯一
   displayName: string;
-  color: string;            // #rrggbb（体检 info：非标准十六进制）
+  color: string;            // 姓名 / 主题色 → Character(color=)（体检 info：非标准十六进制）
+  textColor?: string;       // 可选：台词正文颜色 → Character(what_color=)
+  fontId?: string | null;   // 可选：字体素材 id → Character(who_font=, what_font=)；留空跟随 ADV / NVL 全局字体
   kind: 'adv' | 'nvl';
   isNarrator?: boolean;
   description?: string;     // 仅编辑器显示
@@ -477,12 +483,33 @@ interface CharacterDef {
 ```
 
 - `kind` 决定生成的 Character 是否带 `kind=nvl`；普通 `say` 与 NVL 行可以选用任意角色，但 NVL 行应使用 NVL 角色。
-- `isNarrator` 时导出不使用 `Character(...)`：`narrator` 使用内置；其他 ADV 旁白导出为 `narrator`；NVL 旁白导出为 `nvl_narrator`。
+- 普通角色导出为 `Character("显示名", color=…, what_color=…?, kind=nvl?, who_font=…?, what_font=…)`；`fontId` 只在引用有效 TTF / OTF 字体素材时输出字体参数，否则回退到 ADV / NVL 全局 `style`。
+- `color` 写入 `Character(color=…)`（说话者姓名 / NVL 行标）；`textColor` 写入 `Character(what_color=…)`，控制台词正文颜色（留空沿用目标工程默认文字色）。
+- `isNarrator` 默认不使用 `Character(...)`：`narrator` 使用内置；其他 ADV 旁白导出为 `narrator`；NVL 旁白导出为 `nvl_narrator`。**若旁白设置了独立字体或台词颜色**，则为它生成 `Character(None, …)`（NVL 旁白带 `kind=nvl`，并写入 `what_color` / `who_font` / `what_font`），以便这些样式真正生效；仅设置 `color` 的旁白仍保持内置定义。
 - **重命名角色 ID**（`renameCharacter`）会同步对白与 NVL 行引用；不会改写选项条件表达式或手写文件中的引用；不能改成非法标识符 / 关键字 / 已有 ID。
 - **删除角色**：引用它的对白回退到 `narrator`，NVL 行回退到 `narrator_nvl`（若存在；否则空字符串，需修复）；可撤销。
 - 新角色：`addCharacter('adv' | 'nvl')` 默认显示名「新角色」，ID 前缀 `character` / `character_nvl`（自动去重），颜色 `#ffbf85` / `#b9a4ff`，非旁白。
 - 空白工程默认 3 个角色：`narrator`（ADV 旁白）、`narrator_nvl`（NVL 旁白）、`me`（ADV）。
 - 演示工程 7 个角色：`narrator`、`narrator_nvl`、`me`、`akari`、`akari_nvl`、`shizuku`、`shizuku_nvl`。
+
+## 字体与排版（TypographySettings）
+
+```ts
+interface TypographySettings {
+  advFontId: string | null; // ADV（常规舞台）说话者 / 对白字体素材 id
+  nvlFontId: string | null; // NVL（全屏文字页）说话者 / 对白 / 内心独白字体素材 id
+}
+```
+
+- **素材**：字体素材 `kind: 'font'`，导出路径 `fonts/<slug>.<ttf|otf>`；`projectFontAssets(project)` 只返回有效 TTF / OTF 字体素材。浏览器用 FontFace API 按素材 id 派生稳定族名 `StageLabFont_<净化 id>_<hash>` 注册；字体缺失或未加载时预览沿用 CSS 默认字体。
+- **生成（`stage_characters.rpy`）**：
+  - `advFontId` 有效时生成 `style say_dialogue:` / `style say_label:` 的 `font "fonts/…"`；
+  - `nvlFontId` 有效时生成 `style nvl_dialogue:` / `style nvl_label:` / `style nvl_thought:` 的 `font "fonts/…"`；
+  - 任何角色（包括旁白）的 `fontId` 优先于全局字体，写入该角色 `Character(who_font=…, what_font=…)`；`textColor` 写入 `what_color=…`；
+  - 无效 / 缺失的字体引用会被忽略，并分别产生 `character-font` / `typography-font-missing` 警告；`font-format` 提示字体素材路径不是 `.ttf` / `.otf`。
+- **预览**：`typography` 分别作用于 ADV 对话框与 NVL 覆盖层的字体；角色 `fontId` 覆盖对应模式字体，`textColor` 作用于台词正文，`color` 作用于姓名 / NVL 行标。缺少字形的字符由浏览器回退字体显示。
+- **导出**：字体素材随所有 `assets` 原样写入 ZIP（`game/fonts/…`），`RENPY_EXPORT_README.md` 的素材清单与映射表包含字体说明；Ren'Py 同步计划也会包含字体素材。NVL 页面标题等 screen 级外观仍由目标工程 GUI / `screens.rpy` 决定。
+- **真实环境**：字体加载、CJK 字形覆盖与目标工程自定义 `say_*` / `nvl_*` 样式的优先级未在真实 Ren'Py 8.x 中验证（本环境无 SDK）。
 
 ## 变量（VariableDef）
 
@@ -749,6 +776,8 @@ interface VariableEvent extends BaseEvent {
 
 起点统一取 `max(0, round(playhead × 10) / 10)`。素材抽屉拖放到画布的图片使用释放点坐标；双击 / 「插入当前舞台」使用默认坐标。
 
+**右键快捷添加**（`insertPresetEffect` / `insertPresetSfx`）：以被右键片段 / 事件的 `start` 为起点（四舍五入到 0.1s）。预制演出效果来自 `QUICK_EFFECT_PRESETS`：闪白 0.45s / 45%、镜头震动 0.45s / 55%、镜头推近 1.4s / 35%、焦点模糊 0.8s / 40%、电影黑边 2.5s / 35%；以 `note` 标记来源。预制音效列出工程中 `kind: 'sfx'` 的素材，创建 `channel: 'sfx'`、`action: 'play'`、音量 0.6、时长取素材时长或 2.0s 的事件；无 SFX 素材时菜单入口改为前往素材库。两者都会选中新事件并写入撤销历史，可在检查器继续微调。
+
 ## 时间与预览语义
 
 ### 舞台长度
@@ -822,10 +851,14 @@ interface VariableEvent extends BaseEvent {
 | `asset-duplicate` | error | 素材 id 重复 |
 | `asset-path` | error | 导出路径为空、以 `/` 开头或包含 `..` |
 | `asset-file-duplicate` | warning | 两个素材导出路径相同 |
+| `font-format` | warning | 字体素材的导出路径不是 `.ttf` / `.otf` |
 | `character-id` | error | 角色 ID 不是合法标识符 / 是保留字 |
 | `character-duplicate` | error | 角色 ID 重复 |
 | `character-name` | warning | 非旁白角色显示名为空 |
 | `character-color` | info | 颜色不是标准十六进制 |
+| `character-text-color` | info | `textColor` 不是标准十六进制 |
+| `character-font` | warning | 角色 `fontId` 引用的素材不存在或不是可用的 TTF / OTF 字体（导出回退全局字体） |
+| `typography-font-missing` | warning | `typography.advFontId` / `nvlFontId` 引用的素材不存在或不是可用的 TTF / OTF 字体（导出沿用默认字体） |
 | `narrator-missing` | info | 没有 id 为 `narrator` 的 ADV 旁白 |
 | `nvl-narrator-missing` | info | 没有 NVL 旁白（`kind: nvl` + `isNarrator`） |
 | `variable-name` | error | 变量名不是合法标识符 / 是保留字 |
@@ -959,7 +992,7 @@ interface VariableEvent extends BaseEvent {
 
 | 常量 | 值 |
 |---|---|
-| `KIND_LABEL` | background 背景、sprite 立绘、ui 界面 / 叠加、bgm BGM、sfx 音效、voice 语音 |
+| `KIND_LABEL` | background 背景、sprite 立绘、ui 界面 / 叠加、bgm BGM、sfx 音效、voice 语音、font 字体 |
 | `CATEGORY_LABEL` | route 路线、affection 好感度、flag 剧情标记、resource 资源 |
 | `EVENT_LABEL` | dialogue 对白、nvl NVL 段落、sprite 立绘 / 叠加图、hide 隐藏图像、background 背景切换、effect 演出特效、audio 音频、choice 分支选择、variable 变量操作 |
 | `EFFECT_LABEL` | flash 闪白、shake 镜头震动、zoom 镜头推拉、blur 模糊、letterbox 电影黑边 |
@@ -976,6 +1009,7 @@ interface ScriptFile { id: string; name: string; content: string; createdAt: num
 - 手写文件在 `customFiles` 中；`name` 可带子目录（如 `extras/e2e_note.rpy`），不能与生成文件同名，不能重复。
 - 代码视图 / 导出使用的最终集合由 `getEffectiveScriptFiles(project, { annotations })` 给出：7 个生成文件（覆盖优先）+ 手写文件（跳过与生成文件同名的项）。
 - `stage_ui.rpy` 包含：合法非空 Steam App ID 的 `define config.steam_appid = <数字>`；每个成就功能的 `init python` 数据（含 `steam / rare / icon`）、`*_rows()`（读取 `achievement.has`）/ `*_progress()` 函数与 `stagelab_feature_*()` screen（图标 56×56 / ★☆、`· 稀有`）；全局 `stagelab_achievement_entries`、`stagelab_achievements_check()`、`achievement.register(..., steam=...)` 与 `config.start_interact_callbacks`（仅当至少一个成就；位于成就 screen 之后、舞台按钮 screen 之前）；每个有效按钮所在舞台的 `stagelab_ui_*()` screen（按钮在 screens 层 `zorder 150`；仅默认套件有按钮时保持旧命名，存在有效非默认套件按钮时每个套件生成 `stagelab_ui_<setSlug>_<舞台>`，舞台级 `stagelab_ui_<舞台>` 变为分发 screen）。没有功能 / 按钮时只含文件头与说明注释（但合法 App ID 仍会生成 define）。
+- `stage_characters.rpy` 包含全部角色定义；启用字体排版时追加 `style say_dialogue / say_label`（ADV）与 `style nvl_dialogue / nvl_label / nvl_thought`（NVL）字体覆盖；角色独立字体 / 台词颜色写入对应 `Character(...)` 的 `who_font / what_font / what_color` 参数（旁白需要自定义时生成 `Character(None, …)`）。关闭注释时仍保留这些语句。
 - `stage_frontend.rpy` 包含：开场 `stagelab_splash_logo_*` screen 与 `label splashscreen`（仅当 `opening.logos` 非空）；每套 UI 的四类菜单内容 screen `stagelab_menu_<kind>_<setSlug>`；入口 `main_menu`（覆盖开始菜单）、`stagelab_menu_settings`、`stagelab_menu_ingame`、`stagelab_menu_pause`（后三者为 modal 浮层，带 `key "game_menu" action Hide("入口 screen")`，按 UI 套件条件分发）。没有默认 UI 套件时不会生成菜单部分（体检报 `ui-set-missing`），开场部分仍按 `opening.logos` 生成。
 - 额外生成资源（不进入脚本文件树）：每个有效舞台按钮与菜单按钮的 idle / hover 9-slice SVG，分别由 `getGeneratedUiAssets(project)` / `getGeneratedFrontendAssets(project)` 返回，路径 `ui/generated/stagelab_button_*_{idle,hover}.svg`；导出 ZIP 时写入 `game/` 下。
 - 输入规则：`scriptOverrides[name]` 一旦存在，自动生成内容被忽略，直到 `resetScriptOverride(name)`（代码视图「恢复自动生成」）；可撤销。

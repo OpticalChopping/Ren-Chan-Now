@@ -254,6 +254,6 @@ interface SteamSettings { appId: string } // 纯数字字符串；空 = 本地�
 - [user-guide.md](user-guide.md)：第 8 个「成就」页操作流程；[ui-editor-guide.md](ui-editor-guide.md)：界面页成就按钮与共享数据
 - [data-and-script-reference.md](data-and-script-reference.md)：`AchievementDef` / `SteamSettings` 字段、校验器、生成内容与清单；[api-reference.md](api-reference.md)：`steamAchievements.ts`、Store、组件与测试
 - [export-and-renpy-guide.md](export-and-renpy-guide.md)：ZIP / 直接同步 / 页面下载、README 与清单、Lint 验收；[renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md)：本机对接与「清单不随同步写入」
-- [architecture.md](architecture.md)：数据流 / 生成器 / 导出器 / 验证；[testing-and-acceptance.md](testing-and-acceptance.md)：13 文件 / 94 项单测、25 步 E2E、截图 32–33 与真实 Steam 验收
+- [architecture.md](architecture.md)：数据流 / 生成器 / 导出器 / 验证；[testing-and-acceptance.md](testing-and-acceptance.md)：14 文件 / 102 项单测、27 步 E2E、截图 32–33（以及右键 / 字体排版的 34–35）与真实 Steam 验收
 - [faq-troubleshooting.md](faq-troubleshooting.md)：常见问题；[renpy-doc-notes.md](renpy-doc-notes.md)：`achievement` 模块与 Steamworks 笔记
 - Ren'Py 官方文档：<https://www.renpy.org/doc/html/>（查看 Achievements / Achievement 模块与 Steam Support 相关章节）；Steamworks 成就文档：<https://partner.steamgames.com/doc/features/achievements>

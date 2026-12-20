@@ -13,6 +13,7 @@ import {
   Plus,
   Search,
   Trash2,
+  Type,
   Upload,
   UserRound,
   Volume2,
@@ -22,9 +23,10 @@ import type { Asset, AssetKind } from '../types';
 import { KIND_LABEL } from '../types';
 import { createAssetFromFile, isImageKind } from '../lib/assets';
 import { resolveAssetUrl } from '../lib/exporter';
+import { fontFamilyForId } from '../lib/fonts';
 import { Field, Select, TextArea, TextInput } from './common';
 
-const ORDERED_KINDS: AssetKind[] = ['background', 'sprite', 'ui', 'bgm', 'sfx', 'voice'];
+const ORDERED_KINDS: AssetKind[] = ['background', 'sprite', 'ui', 'bgm', 'sfx', 'voice', 'font'];
 
 const KIND_ICON: Record<AssetKind, React.ReactNode> = {
   background: <ImageIcon size={13} />,
@@ -33,6 +35,7 @@ const KIND_ICON: Record<AssetKind, React.ReactNode> = {
   bgm: <Music2 size={13} />,
   sfx: <AudioLines size={13} />,
   voice: <Mic size={13} />,
+  font: <Type size={13} />,
 };
 
 const FOLDER_LABEL: Record<AssetKind, string> = {
@@ -42,6 +45,7 @@ const FOLDER_LABEL: Record<AssetKind, string> = {
   bgm: 'bgm/',
   sfx: 'sfx/',
   voice: 'voice/',
+  font: 'fonts/',
 };
 
 function fmtBytes(n?: number): string {
@@ -82,6 +86,16 @@ function AudioArt({ asset, size = 'card' }: { asset: Asset; size?: 'card' | 'det
   );
 }
 
+function FontArt({ asset, size = 'card' }: { asset: Asset; size?: 'card' | 'detail' }) {
+  const family = `"${fontFamilyForId(asset.id)}", var(--font-display), serif`;
+  return (
+    <div className={clsx('font-art', `is-${size}`)}>
+      <div className="font-art-glyph" style={{ fontFamily: family }}>Aa</div>
+      <div className="font-art-kind">字体</div>
+    </div>
+  );
+}
+
 function AssetCard({
   asset,
   selected,
@@ -96,6 +110,7 @@ function AssetCard({
   onTogglePlay: (e: React.MouseEvent) => void;
 }) {
   const image = isImageKind(asset.kind);
+  const isFont = asset.kind === 'font';
   const transparent = asset.kind === 'sprite' || asset.kind === 'ui';
   return (
     <button
@@ -104,16 +119,18 @@ function AssetCard({
       onClick={onSelect}
       title={`${asset.name} · ${asset.fileName}`}
     >
-      <div className={clsx('asset-card-thumb', transparent && 'is-checker', !image && 'is-audio')}>
+      <div className={clsx('asset-card-thumb', transparent && 'is-checker', !image && (isFont ? 'is-font' : 'is-audio'))}>
         {image ? (
           <img src={resolveAssetUrl(asset.url)} alt={asset.name} className={asset.kind === 'background' ? 'is-cover' : 'is-contain'} loading="lazy" />
+        ) : isFont ? (
+          <FontArt asset={asset} />
         ) : (
           <AudioArt asset={asset} />
         )}
         <div className="asset-card-badges">
           <span className={`asset-kind-badge kind-${asset.kind}`}>{KIND_ICON[asset.kind]} {KIND_LABEL[asset.kind]}</span>
         </div>
-        {!image && (
+        {!image && !isFont && (
           <span
             className={clsx('asset-play-btn', playing && 'is-playing')}
             role="button"
@@ -130,13 +147,13 @@ function AssetCard({
             {playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
           </span>
         )}
-        {asset.duration && !image && <span className="asset-duration-badge">{fmtDuration(asset.duration)}</span>}
+        {asset.duration && !image && !isFont && <span className="asset-duration-badge">{fmtDuration(asset.duration)}</span>}
         {asset.source === 'upload' && <span className="asset-upload-badge">上传</span>}
       </div>
       <div className="asset-card-body">
         <div className="asset-card-name">{asset.name}</div>
         <div className="asset-card-meta">
-          {asset.width && asset.height ? `${asset.width}×${asset.height}` : fmtDuration(asset.duration)}
+          {asset.width && asset.height ? `${asset.width}×${asset.height}` : isFont ? KIND_LABEL[asset.kind] : fmtDuration(asset.duration)}
           <span className="asset-card-sep">·</span>
           <span className="asset-card-path">{asset.fileName.split('/').pop()}</span>
         </div>
@@ -278,7 +295,12 @@ export function AssetLibrary() {
     insertAssetAt(asset.id, { start: playhead });
   };
 
-  const accept = uploadKind === 'auto' || isImageKind(uploadKind as AssetKind) ? 'image/*,audio/*,.svg' : 'audio/*';
+  const accept =
+    uploadKind === 'auto' || uploadKind === 'font'
+      ? 'image/*,audio/*,.svg,.ttf,.otf,font/ttf,font/otf'
+      : isImageKind(uploadKind as AssetKind)
+        ? 'image/*,audio/*,.svg'
+        : 'audio/*';
 
   return (
     <div
@@ -300,7 +322,7 @@ export function AssetLibrary() {
             <div className="view-heading-icon"><ImageIcon size={18} /></div>
             <div>
               <div className="view-heading-title">素材库</div>
-              <div className="view-heading-sub">集中管理背景、立绘、UI 叠加图、BGM 与音效；素材会按原路径打入 Ren'Py 工程 ZIP。</div>
+              <div className="view-heading-sub">集中管理背景、立绘、UI 叠加图、BGM、音效与字体；素材会按原路径打入 Ren'Py 工程 ZIP。</div>
             </div>
           </div>
           <div className="asset-upload">
@@ -396,8 +418,8 @@ export function AssetLibrary() {
           )}
         </div>
         <div className="asset-foot">
-          <span>共 <b>{project.assets.length}</b> 个素材 · 图像 {counts.background + counts.sprite + counts.ui} · 音频 {counts.bgm + counts.sfx + counts.voice}</span>
-          <span className="asset-foot-right">支持 PNG / JPG / WEBP / AVIF / SVG 与 WAV / MP3 / OGG / OPUS / FLAC</span>
+          <span>共 <b>{project.assets.length}</b> 个素材 · 图像 {counts.background + counts.sprite + counts.ui} · 音频 {counts.bgm + counts.sfx + counts.voice} · 字体 {counts.font ?? 0}</span>
+          <span className="asset-foot-right">支持 PNG / JPG / WEBP / AVIF / SVG、WAV / MP3 / OGG / OPUS / FLAC 与 TTF / OTF 字体</span>
         </div>
       </div>
 
@@ -411,9 +433,11 @@ export function AssetLibrary() {
               </div>
               <span className={`asset-kind-badge kind-${selected.kind}`}>{KIND_ICON[selected.kind]} {KIND_LABEL[selected.kind]}</span>
             </div>
-            <div className={clsx('asset-detail-preview', (selected.kind === 'sprite' || selected.kind === 'ui') && 'is-checker')}>
+            <div className={clsx('asset-detail-preview', (selected.kind === 'sprite' || selected.kind === 'ui') && 'is-checker', selected.kind === 'font' && 'is-font')}>
               {isImageKind(selected.kind) ? (
                 <img src={resolveAssetUrl(selected.url)} alt={selected.name} />
+              ) : selected.kind === 'font' ? (
+                <FontArt asset={selected} size="detail" />
               ) : (
                 <>
                   <AudioArt asset={selected} size="detail" />
@@ -426,7 +450,7 @@ export function AssetLibrary() {
             </div>
             <div className="asset-detail-meta-grid">
               <div><span>导出路径</span><code>{selected.fileName}</code></div>
-              <div><span>尺寸 / 时长</span><b>{selected.width && selected.height ? `${selected.width} × ${selected.height} px` : selected.duration ? fmtDuration(selected.duration) : '—'}</b></div>
+              <div><span>{selected.kind === 'font' ? '类型' : '尺寸 / 时长'}</span><b>{selected.kind === 'font' ? 'TTF / OTF 字体' : selected.width && selected.height ? `${selected.width} × ${selected.height} px` : selected.duration ? fmtDuration(selected.duration) : '—'}</b></div>
               <div><span>文件大小</span><b>{fmtBytes(selected.size)}</b></div>
               <div><span>MIME</span><b>{selected.mime || '—'}</b></div>
               <div><span>来源</span><b>{selected.source === 'demo' ? '演示素材' : '用户上传'}</b></div>
@@ -461,7 +485,9 @@ export function AssetLibrary() {
               />
             </Field>
             <div className="asset-detail-tip">
-              {selected.kind === 'background'
+              {selected.kind === 'font'
+                ? '字体素材不会插入时间轴：点击「打开字体与排版」，为 ADV 常规舞台与 NVL 全屏文字页分别选择字体，或为单个角色指定独立字体与台词颜色。'
+                : selected.kind === 'background'
                 ? '在舞台编辑中拖入背景素材，会直接替换当前舞台的主背景；也可以通过「背景」事件在舞台中途换背景。'
                 : selected.kind === 'sprite' || selected.kind === 'ui'
                   ? '点击「插入当前舞台」会在播放头处生成叠加事件；随后可在预览画布上拖动位置、拖动选中框角上的圆点缩放。'
@@ -473,10 +499,20 @@ export function AssetLibrary() {
                 className="btn btn-primary btn-block"
                 onClick={() => handleInsert(selected)}
                 disabled={!selectedStage}
-                title={selectedStage ? `插入到舞台「${selectedStage.name}」的 ${playhead.toFixed(1)}s，并打开检查器调整` : '请先选择一个舞台'}
+                title={
+                  selected.kind === 'font'
+                    ? '打开「字体与排版」：把该字体分配给 ADV / NVL 或角色'
+                    : selectedStage
+                      ? `插入到舞台「${selectedStage.name}」的 ${playhead.toFixed(1)}s，并打开检查器调整`
+                      : '请先选择一个舞台'
+                }
               >
-                <Plus size={15} />
-                {selected.kind === 'background' ? '设为当前舞台背景' : `插入当前舞台（${playhead.toFixed(1)}s）`}
+                {selected.kind === 'font' ? <Type size={15} /> : <Plus size={15} />}
+                {selected.kind === 'font'
+                  ? '打开字体与排版'
+                  : selected.kind === 'background'
+                    ? '设为当前舞台背景'
+                    : `插入当前舞台（${playhead.toFixed(1)}s）`}
               </button>
               <div className="row-gap">
                 <button type="button" className="btn btn-outline btn-sm grow" onClick={() => copyPath(selected)} title={`复制导出路径 ${selected.fileName}，可粘贴到 Ren'Py 脚本中`}>
@@ -489,7 +525,10 @@ export function AssetLibrary() {
                   onClick={() =>
                     askConfirm({
                       title: `删除素材「${selected.name}」？`,
-                      message: '引用该素材的背景、立绘、UI 与音频事件会一并从舞台中移除；该操作可通过 Ctrl+Z 撤销。',
+                      message:
+                        selected.kind === 'font'
+                          ? '引用该字体的 ADV / NVL 与角色字体设置会重置为默认；该操作可通过 Ctrl+Z 撤销。'
+                          : '引用该素材的背景、立绘、UI 与音频事件会一并从舞台中移除；该操作可通过 Ctrl+Z 撤销。',
                       confirmLabel: '删除素材',
                       danger: true,
                       onConfirm: () => deleteAsset(selected.id),
@@ -519,7 +558,7 @@ export function AssetLibrary() {
               <Upload size={18} />
               <div>
                 <strong>直接拖入文件</strong>
-                <span>支持图片与音频，自动按命名推断类型（bg_ / ui_ / bgm 等）。</span>
+                <span>支持图片、音频与 TTF / OTF 字体，自动按扩展名 / 命名推断类型（bg_ / ui_ / bgm 等）。</span>
               </div>
             </div>
             <ul className="asset-guide-list">
@@ -527,9 +566,10 @@ export function AssetLibrary() {
               <li><b>立绘</b> → <code>game/sprites/</code>，master 图层</li>
               <li><b>UI 叠加</b> → <code>game/ui/</code>，自定义 ui 图层</li>
               <li><b>BGM / 音效</b> → <code>game/bgm/</code> / <code>game/sfx/</code></li>
+              <li><b>字体</b> → <code>game/fonts/</code>，在「字体与排版」中分配给 ADV / NVL 或角色</li>
             </ul>
             <div className="asset-format-note">
-              Ren'Py 8.x 图像：PNG / JPG / SVG / WEBP / AVIF；音频：WAV / MP3 / OGG / OPUS / FLAC。上传文件只保存在当前浏览器中，导出 ZIP 时写入真实文件。
+              Ren'Py 8.x 图像：PNG / JPG / SVG / WEBP / AVIF；音频：WAV / MP3 / OGG / OPUS / FLAC；字体：TTF / OTF。上传文件只保存在当前浏览器中，导出 ZIP 时写入真实文件。
             </div>
           </div>
         )}

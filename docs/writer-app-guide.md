@@ -231,8 +231,8 @@ PWA 的离线安装要求 **HTTPS**（或本机 localhost）。有两种做法�
 
 ## 8. 验证
 
-- 单元测试：`tests/writerImport.test.ts`（6 项）覆盖格式校验、简写语法解析、新建 / 追加工程、角色 / 目标 / 自动目标 / 占位背景 / 灵感注释文件与错误提示；总计 13 个文件 / 94 项；
-- E2E 第 25 步：在 430×900 手机视口打开 `/writer/` → 新建项目 → 写手稿（2 场、4 条事件）→ 格式帮助 → 灵感便签 → 导出 `.stagewriter.json` 并校验 JSON → 在 StageLab 工程菜单导入 → 切换追加 / 新建模式 → 新建工程并检查 2 个舞台、首个舞台 4 个事件 → 检查 `writer_notes.rpy`；截图 `19-writer-editor.png`、`20-writer-import-modal.png`、`21-writer-imported-stage.png`、`22-writer-notes-script.png`；E2E 共 25 步（第 23 步开场 / 菜单 / 多套 UI、第 24 步 Steam 成就编辑器，写作导入顺延为第 25 步且仍排最后）；
+- 单元测试：`tests/writerImport.test.ts`（6 项）覆盖格式校验、简写语法解析、新建 / 追加工程、角色 / 目标 / 自动目标 / 占位背景 / 灵感注释文件与错误提示；总计 14 个文件 / 102 项；
+- E2E 第 27 步：在 430×900 手机视口打开 `/writer/` → 新建项目 → 写手稿（2 场、4 条事件）→ 格式帮助 → 灵感便签 → 导出 `.stagewriter.json` 并校验 JSON → 在 StageLab 工程菜单导入 → 切换追加 / 新建模式 → 新建工程并检查 2 个舞台、首个舞台 4 个事件 → 检查 `writer_notes.rpy`；截图 `19-writer-editor.png`、`20-writer-import-modal.png`、`21-writer-imported-stage.png`、`22-writer-notes-script.png`；E2E 共 27 步（第 23 步开场 / 菜单 / 多套 UI、第 24 步 Steam 成就编辑器、第 25 / 26 步右键快捷菜单 / 字体与排版，写作导入顺延为第 27 步且仍排最后）；
 - PWA：service worker 安装成功、离线（`context.setOffline(true)`）刷新仍可打开首页；manifest 可读取、图标 192/512/maskable/Apple 存在；
 - 局域网：`node scripts/serve.mjs --lan` 与 `Writer.bat --no-open --port 4191` 实测可启动，`/writer/` 返回 HTML、manifest 返回 `application/manifest+json`、`/api/session` 与 `/api/terminal/exec` 返回 403；
 - 未执行：Android 真机上的 PWA 安装 / 离线启动 / 分享与文件选择器（本环境无 Android 设备）、Ren'Py SDK Lint / 实机验收、Firefox / Safari 兼容性；旧 `window.StageWriter` 原生桥接已不再作为产品验证，当前支持面仅为 PWA / 局域网。

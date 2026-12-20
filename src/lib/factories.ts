@@ -1,9 +1,11 @@
 import type {
   AchievementDef,
   Asset,
+  AudioEvent,
   CharacterDef,
   ChoiceEvent,
   DialogueEvent,
+  EffectType,
   EffectEvent,
   FeatureDef,
   FeatureKind,
@@ -124,6 +126,60 @@ export type InsertKind =
 export interface InsertResult {
   event: StageEvent;
   message?: string;
+}
+
+export interface EffectPresetDef {
+  effect: EffectType;
+  label: string;
+  detail: string;
+  duration: number;
+  intensity: number;
+}
+
+/** 右键快捷菜单里的「预制演出效果」；数值可由检查器继续微调。 */
+export const QUICK_EFFECT_PRESETS: EffectPresetDef[] = [
+  { effect: 'flash', label: '闪白', detail: '0.45s · 45%', duration: 0.45, intensity: 0.45 },
+  { effect: 'shake', label: '镜头震动', detail: '0.45s · 55%', duration: 0.45, intensity: 0.55 },
+  { effect: 'zoom', label: '镜头推近', detail: '1.4s · 35%', duration: 1.4, intensity: 0.35 },
+  { effect: 'blur', label: '焦点模糊', detail: '0.8s · 40%', duration: 0.8, intensity: 0.4 },
+  { effect: 'letterbox', label: '电影黑边', detail: '2.5s · 35%', duration: 2.5, intensity: 0.35 },
+];
+
+export function createPresetEffectEvent(
+  effect: EffectType,
+  startRaw: number,
+  preset?: { duration?: number; intensity?: number },
+): EffectEvent {
+  const presetFromList = QUICK_EFFECT_PRESETS.find((p) => p.effect === effect);
+  return {
+    id: uid('evt'),
+    type: 'effect',
+    start: Math.max(0, Math.round(startRaw * 10) / 10),
+    duration: Math.max(0.1, preset?.duration ?? presetFromList?.duration ?? 0.5),
+    intensity: Math.max(0, Math.min(1, preset?.intensity ?? presetFromList?.intensity ?? 0.4)),
+    effect,
+    note: '右键快捷添加的预制演出效果；可在检查器中继续微调。',
+  };
+}
+
+/** 用已有音效素材创建一个快捷音效事件；素材缺失或不是音效 / 语音时返回 null。 */
+export function createPresetSfxEvent(project: Project, assetId: string, startRaw: number): AudioEvent | null {
+  const asset = project.assets.find((a) => a.id === assetId);
+  if (!asset || (asset.kind !== 'sfx' && asset.kind !== 'voice')) return null;
+  return {
+    id: uid('evt'),
+    type: 'audio',
+    start: Math.max(0, Math.round(startRaw * 10) / 10),
+    duration: asset.duration ?? 2.0,
+    channel: 'sfx',
+    action: 'play',
+    assetId: asset.id,
+    volume: 0.6,
+    fadeIn: 0,
+    fadeOut: 0,
+    loop: false,
+    note: `右键快捷添加的音效：${asset.name}`,
+  };
 }
 
 function pickNvlCharacter(project: Project): CharacterDef | undefined {

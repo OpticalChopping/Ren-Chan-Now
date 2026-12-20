@@ -69,7 +69,7 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
 ├─ STEAM_ACHIEVEMENTS.json       # Steamworks 对照清单（有 ≥1 个成就或 App ID 时生成；不是官方导入格式）
 └─ game/
    ├─ script.rpy                 # label start + 每个舞台的 label stage_*
-   ├─ stage_characters.rpy       # 角色 define
+   ├─ stage_characters.rpy       # 角色 define + 可选的 ADV / NVL 字体 style 与角色 who_font / what_font / what_color
    ├─ stage_variables.rpy        # 变量 default
    ├─ stage_transforms.rpy       # fx_shake / fx_zoom / fx_blur
    ├─ stage_effects.rpy          # ui 图层 + fx_flash / fx_letterbox
@@ -83,7 +83,8 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
    ├─ ui/generated/              # 舞台按钮与菜单按钮自动生成的 9-slice SVG 背景（idle / hover）
    ├─ bgm/                       # BGM
    ├─ sfx/                       # 音效
-   └─ voice/                     # 语音（仅当存在时）
+   ├─ voice/                     # 语音（仅当存在时）
+   └─ fonts/                     # 可选：在「字体与排版」中使用的 TTF / OTF 字体素材
 ```
 
 - 安全化工程名会去掉 `\ / : * ? " < > |`，空白替换为下划线，最长 60 字符；为空时使用 `project`。
@@ -92,8 +93,8 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
   - 注释开启：7 个自动生成文件（被覆盖的用覆盖内容）+ 全部手写脚本 + 全部素材 + 生成的舞台按钮 SVG + 生成的菜单按钮 SVG + 根目录 README +（有成就或 App ID 时）`STEAM_ACHIEVEMENTS.json`；
   - 注释关闭：7 个生成文件输出无注释版本（被覆盖的仍用覆盖内容）+ 手写脚本 + 素材 + 生成的舞台按钮 SVG + 生成的菜单按钮 SVG + README + 清单；关闭注释只影响注释，Steam 代码与清单仍生成；
   - 手写文件若与生成文件 / 覆盖文件同名会被忽略（界面会阻止，体检也会报 `script-collision`）。
-- 导出不会包含 `options.rpy`、`gui.rpy`、`screens.rpy`、图标、字体等 Ren'Py 项目文件。
-- `RENPY_EXPORT_README.md` 包含：目录结构（含 `stage_frontend.rpy`、菜单按钮 SVG 与 Steam 清单）、快速开始、原生能力对照表（开场 Logo / 四类菜单 / 多套 UI / Steam 成就行）、NVL 混排设置、素材清单（名称 / 类型 / 路径 / 尺寸或时长）、功能按钮 / `stage_ui.rpy` 与 SVG 背景说明、开场 / 菜单 / 多套 UI 的入口与注意事项、**Steam 成就对接**（清单、App ID / define 冲突、运行时机制、Steam Support / Steam 启动、图标 / 稀有 / 条件说明、全部成就对照表与映射表行、真实 Steam 未验证声明）、注意事项。无成就且无合法 App ID 时不出现 Steam 章节；空白工程也不导出 `STEAM_ACHIEVEMENTS.json`。
+- 导出不会包含 `options.rpy`、`gui.rpy`、`screens.rpy` 等 Ren'Py 项目文件；但如果你在「字体与排版」中使用了 TTF / OTF 字体素材，这些文件会原样写入 `game/fonts/`，并在 `stage_characters.rpy` 中生成对应 `style` / `Character` 字体参数。只存在于目标工程、未上传到 StageLab 的字体不会被打包。
+- `RENPY_EXPORT_README.md` 包含：目录结构（含 `stage_frontend.rpy`、菜单按钮 SVG、`fonts/` 与 Steam 清单）、快速开始、原生能力对照表（含字体排版 / 开场 Logo / 四类菜单 / 多套 UI / Steam 成就行）、NVL 混排设置、字体排版与样式边界、素材清单（名称 / 类型 / 路径 / 尺寸或时长）、功能按钮 / `stage_ui.rpy` 与 SVG 背景说明、开场 / 菜单 / 多套 UI 的入口与注意事项、**Steam 成就对接**（清单、App ID / define 冲突、运行时机制、Steam Support / Steam 启动、图标 / 稀有 / 条件说明、全部成就对照表与映射表行、真实 Steam 未验证声明）、注意事项。无成就且无合法 App ID 时不出现 Steam 章节；空白工程也不导出 `STEAM_ACHIEVEMENTS.json`。
 
 ## Steam 成就与 Steamworks 清单
 
@@ -144,6 +145,7 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
 - [ ] BGM 切换、循环、音量与停止；音效触发；无 `sound` 通道重叠覆盖导致的意外静音；
 - [ ] 闪白 / 黑边自动淡入淡出并隐藏；镜头震动 / 推拉 / 模糊结束回到正常状态；
 - [ ] 所有素材路径正确、没有缺图；字体能显示中文；
+- [ ] 字体与排版（如配置）：`game/fonts/` 已复制且文件名与 `stage_characters.rpy` 的 `font "fonts/…"` / `who_font` / `what_font` 一致；ADV 常规对白与 NVL 全屏页使用不同字体；角色独立字体 / 台词颜色覆盖全局设置；旁白自定义时 `Character(None, …)` 生效；目标工程自定义 `style` 的继承顺序、缺字与字体替换情况符合预期（**本环境未在真实 Ren'Py 验证**）；
 - [ ] 存档 / 读档 / 回滚后变量与剧情表现正常（`default` 会参与存档与回滚）。
 - [ ] Steam 成就（如有）：`config.steam_appid` 仅一处定义；在 Steam 客户端启动并安装 Steam Support 后，触发各成就在 interaction 开始时解锁 / `achievement.sync()`；已解锁成就在变量回落或重启后保持；成就浏览 screen 图标（56×56）与 `· 稀有` 显示正确；Steam 端成就与 Steamworks 后台一致（**本环境未验证真实 Steam**）；
 
@@ -151,7 +153,7 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
 
 不要直接覆盖已有 `script.rpy`，推荐合并：
 
-1. 把 `stage_characters.rpy`、`stage_variables.rpy`、`stage_transforms.rpy`、`stage_effects.rpy`、`stage_ui.rpy`、`stage_frontend.rpy` 复制进 `game/`，并把 `ui/generated/` 下的舞台按钮与菜单按钮 SVG 一起复制。如果目标项目已有同名文件，请逐段合并。
+1. 把 `stage_characters.rpy`、`stage_variables.rpy`、`stage_transforms.rpy`、`stage_effects.rpy`、`stage_ui.rpy`、`stage_frontend.rpy` 复制进 `game/`，并把 `ui/generated/` 下的舞台按钮与菜单按钮 SVG 一起复制；若使用了「字体与排版」，再把 `fonts/` 下的字体素材复制进 `game/fonts/`。如果目标项目已有同名文件，请逐段合并。
 2. 把每个 `label stage_*:` 块复制到你的脚本中，或把 `script.rpy` 中的舞台 label 整体拷贝进来。
 3. 把 `label start:` 的内容合并到你的入口（例如把 `jump stage_classroom_dusk` 放到你的 start 中），**不要保留两个 `label start:`**。
 4. 复制 `bg/ sprites/ ui/ bgm/ sfx/` 与手写脚本（避免与现有文件同名覆盖；如冲突，重命名素材与脚本中的路径；注意保留 `ui/generated/` 与 `stage_ui.rpy` / `stage_frontend.rpy` 中 `Frame(...)` 路径一致）。
@@ -508,14 +510,28 @@ define narrator_nvl = nvl_narrator
 define me = Character("我", color="#c7d2fe")
 define akari = Character("明里", color="#ffbf85")
 define akari_nvl = Character("明里", color="#ffbf85", kind=nvl)
+
+# 可选：在「字体与排版」中设置 ADV / NVL 全局字体与角色字体 / 台词颜色时追加
+# style say_dialogue:
+#     font "fonts/adv.ttf"
+# style say_label:
+#     font "fonts/adv.ttf"
+# style nvl_dialogue:
+#     font "fonts/nvl.otf"
+# style nvl_label:
+#     font "fonts/nvl.otf"
+# style nvl_thought:
+#     font "fonts/nvl.otf"
+# define akari = Character("明里", color="#ffbf85", what_color="#fff0dd", who_font="fonts/hero.otf", what_font="fonts/hero.otf")
 ```
 
 - 每个变量输出 `default <name> = <初始值>`。`int` 初值截断为整数，`float` 初始值格式化为 3 位小数并在需要时补 `.0`，`bool` 输出 `True/False`，`str` 双引号转义。类型不匹配时体检给 warning，导出仍按变量类型强制格式化。
-- 角色 `Character(显示名, color=..., kind=nvl)`；`kind` 非 nvl 时不写 `kind`（默认 ADV）。
+- 角色 `Character(显示名, color=..., kind=nvl)`；`kind` 非 nvl 时不写 `kind`（默认 ADV）。设置了台词颜色或角色字体时追加 `what_color=...` 与 `who_font=...` / `what_font=...`（仅在字体素材存在且为 TTF / OTF 时生成）；无角色字体时由 `style say_* / nvl_*` 的全局字体生效。
 - `isNarrator` 为 true：
   - `narrator`（ADV 且 id 为 narrator）：不输出 define，使用内置 narrator；
   - 其他 ADV 旁白：`define <id> = narrator`；
-  - NVL 旁白：`define <id> = nvl_narrator`（不会输出 `Character(...)`）。
+   - NVL 旁白：默认 `define <id> = nvl_narrator`；
+   - 如果旁白设置了独立字体或台词颜色：改为 `define <id> = Character(None, …)`（NVL 旁白带 `kind=nvl`，写入 `what_color` / `who_font` / `what_font`）；仅设置姓名 / 主题色的旁白仍使用内置定义。
 - 角色 id 重复时只保留第一个生成的 define（体检报 `character-duplicate`）。
 - 手写的角色 / 变量 / `define` 不在此范围；请在脚本页或目标项目里维护。
 
@@ -546,13 +562,14 @@ StageLab 的选项条件、UI 套件条件、菜单按钮可见条件、体检 /
 
 - StageLab 编辑器本身是纯静态 Web 应用（`npm run build` → `dist/`，`base: './'`），可以部署到任意静态服务器；本机没有后端。
 - 导出的 Ren'Py 工程可在 Ren'Py 8.x Launcher 中按官方流程构建为 Web / HTML5 版本。Web 发布能力、浏览器音频解码与资源格式要求以你使用的 Ren'Py 版本的 [Web / HTML5 文档](https://www.renpy.org/doc/html/web.html) 为准。
-- 文字与 UI 字体取决于目标 Ren'Py 项目默认 GUI；中文显示需要确认项目字体覆盖中文字符（默认 GUI 字体可能无法显示全部中文，建议在 Ren'Py 项目中配置支持中文的字体）。演示素材文字为图片（章节卡 / 地点标签），由素材本身渲染字体。
+- 未配置「字体与排版」时，文字与 UI 字体取决于目标 Ren'Py 项目默认 GUI；中文显示需要确认项目字体覆盖中文字符（默认 GUI 字体可能无法显示全部中文，建议在 Ren'Py 项目中配置支持中文的字体）。配置后，ADV / NVL 对白与说话者分别使用 `stage_characters.rpy` 中的字体素材路径，字体文件随 `game/fonts/` 一同构建；但 NVL 窗口标题、页码等 screen 级 UI 字体仍由目标 GUI 决定。演示素材文字为图片（章节卡 / 地点标签），由素材本身渲染字体。
 - 构建为 Web 后，素材路径大小写、音频格式、SVG 渲染与本地开发环境可能不同，请以 Web 构建实机为准；StageLab 不包含 Ren'Py Web 运行时，也不替代这项验收。
 - 演示音频为 32kHz 单声道 16-bit WAV、素材为 SVG / PNG，体积小；实际发布前按目标平台要求评估格式与体积。
 
 ## 已知导出边界
 
 - 未包含 Ren'Py 官方 GUI（`gui.rpy` / `screens.rpy` / `options.rpy`），也不会覆盖已有 GUI；预览中的复古 NVL 与对话框只是 StageLab 的显示近似。
+- 字体与排版：仅 `.ttf` / `.otf` 字体素材会随工程导出到 `game/fonts/`；`stage_characters.rpy` 使用 `style say_* / nvl_*` 覆盖默认样式并可用 `Character(who_font / what_font / what_color)` 覆盖角色。目标工程已有同名 `style` 时的初始化顺序、缺少字形时的字体回退、`Character(who_font=...)` 对 `kind=nvl` 角色的实际效果均**未在真实 Ren'Py 8.x 中验证**；如与目标工程 GUI 冲突，请合并 / 调整 `stage_characters.rpy` 或目标 `screens.rpy`。浏览器预览使用 FontFace，不能代表 Ren'Py 的字体渲染。
 - 舞台 UI 按钮是舞台级（不是时间轴事件），不会写入 Ren'Py 主菜单；自定义功能不会自动生成目标界面；生成的 `Frame("*.svg", n, n)` 9-slice 与成就条件 `eval` 尚未在 Ren'Py 实机验证，请在 Lint 与点击测试中确认。主菜单 / 设置 / 进行中 / 暂停菜单由「开场菜单」页另行生成到 `stage_frontend.rpy`，开始菜单会覆盖 `screen main_menu()`；`label splashscreen` 与目标工程重名时需处理；菜单入口（进行中 / 暂停）依赖舞台按钮或项目自定义按键来打开，不生成打开按键；浮层显示时 `key "game_menu"` 让 Esc / 右键关闭浮层（开始菜单不绑定）。
 - 开场 / 菜单 / 多套 UI 的 screen 与 action 尚未在 Ren'Py SDK 中实机验收：生成器只做语法与结构检查；`Preference(...)` 偏好按钮、`modal` 叠层与 zorder、`key "game_menu"` 的 Esc / 右键行为、从游戏中 / 暂停菜单打开设置时先 Hide 当前入口的顺序、`if / elif / else` 的套件分发、`renpy.pause(..., hard=True)` 与菜单按钮 SVG 的 9-slice 需要按 [menus-and-splash-guide.md](menus-and-splash-guide.md) 的清单逐项确认。
 - Steam 成就的 `config.steam_appid`、`achievement.register / grant / has / sync`、`config.start_interact_callbacks`、Steam Support 自动同步、真实 Steamworks 后台成就 / 图标与 `run` 启动均**未在真实 Ren'Py / Steam 验证**；StageLab 不调用 Steamworks 管理 API、不上传图标、不创建成就；`rare` 只是 StageLab / 清单字段，Steam 稀有由 Valve 按全球解锁率判定；清单不是 Steamworks 官方导入格式；API 名称发布后不可改；直接 Ren'Py 对接同步不写清单 / README；`config.steam_appid` 与目标 `options.rpy` 只能保留一处；详见 [steam-achievements-guide.md](steam-achievements-guide.md) 第 10 节。

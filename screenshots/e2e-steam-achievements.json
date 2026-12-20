@@ -3,7 +3,7 @@
   "generator": "RenPy StageLab",
   "projectName": "雨停之后",
   "appId": "480",
-  "generatedAt": "2026-12-19T12:13:07.302Z",
+  "generatedAt": "2026-12-20T11:43:00.815Z",
   "note": "Steamworks 对照清单：StageLab 不调用 Steamworks 管理接口。请按 apiName 在 Steamworks 后台创建成就，保持名称 / 描述 / 图标 / 稀有标记一致；图标建议 256×256 方形 PNG/JPG。rare 为 StageLab 标记，Steam 的稀有展示由 Valve 按全球解锁率判定。",
   "achievements": [
     {

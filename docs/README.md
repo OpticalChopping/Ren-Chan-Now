@@ -1,7 +1,7 @@
 # Ren'Py StageLab 文档中心
 
 > 面向 **Ren'Py 8.x** 的 Web 可视化舞台编辑器 / 导演台。  
-> 本文档集（共 17 个 Markdown 文件）对应代码状态：2026-12-19（含一键启动、日志 / 终端、UI 自定义编辑器与功能按钮、开场 Logo / 四类菜单 / 多套 UI 套件、**Steam 成就编辑器与 Steamworks 清单**、**本机 Ren'Py SDK 开发对接**、墨稿写作 PWA 与导入、25 步 E2E；Android 独立 APK 已移除）。
+> 本文档集（共 17 个 Markdown 文件）对应代码状态：2026-12-20（含**右键快捷菜单 / 快速编辑 / 预制演出与音效**、**字体与角色排版（ADV / NVL 独立字体、角色字体与台词颜色）**、一键启动、日志 / 终端、UI 自定义编辑器与功能按钮、开场 Logo / 四类菜单 / 多套 UI 套件、**Steam 成就编辑器与 Steamworks 清单**、**本机 Ren'Py SDK 开发对接**、墨稿写作 PWA 与导入、27 步 E2E；Android 独立 APK 已移除）。
 
 > **AI 协作者**：请先读仓库根目录 [AGENTS.md](../AGENTS.md)（硬约束 / 架构 / 验证命令 / 截图规范）与 [HANDOFF.md](../HANDOFF.md)（当前状态与待办）。本文档集是产品与技术说明；[README.md](../README.md) 是项目入口。
 
@@ -25,8 +25,8 @@ npm run preview      # 本地启动器 http://127.0.0.1:4173（含日志 / 终�
 # 生产构建与验证
 npm run build        # 输出 dist/
 npm run typecheck
-npm test             # Vitest：13 个文件 / 94 项
-npm run e2e          # Playwright + 本机 Chrome：25 步（需先运行 npm run preview）
+npm test             # Vitest：14 个文件 / 102 项
+npm run e2e          # Playwright + 本机 Chrome：27 步（需先运行 npm run preview）
 npm run check:renpy  # Ren'Py 对接隔离自检（fake SDK；需先 build + Chrome）
 npm run docs:check   # 检查本地文档链接与锚点
 ```
@@ -47,7 +47,7 @@ npm run docs:check   # 检查本地文档链接与锚点
 | [data-and-script-reference.md](data-and-script-reference.md) | 高级用户、需要手改工程 JSON 的人 | Project / Stage / Event / Asset / Character / Variable 全字段参考，`opening` / `uiSets` / 菜单按钮 / `uiSetId`、`steamApiName` / `rare` / `iconAssetId` / `Project.steam`，事件默认值、时间语义、生成脚本动作与命名、Steam 成就生成与清单、预览与编译规则、表达式语法、工程 JSON 校验、全部体检规则 |
 | [architecture.md](architecture.md) | 开发者、二次开发者 | 技术栈、目录结构、数据流、状态与撤销栈、编译器 / 预览引擎 / 时间轴 / 路线图 / 主题与 Tooltip 实现、扩展新事件或新特效的步骤、性能与安全边界 |
 | [api-reference.md](api-reference.md) | 开发者、写脚本或测试的人 | `src/lib/*` 导出函数、Store 状态与 Action、组件用途、主题 / Tooltip 数据属性、测试工具函数 |
-| [testing-and-acceptance.md](testing-and-acceptance.md) | 测试、验收、维护者 | 测试策略、94 项单元测试与 25 步 E2E 明细、`check:renpy` 隔离自检、33 张截图（01–22、25–33）清单、手工浏览器检查、Ren'Py / Steam 验收的步骤与局限、如何补测试 |
+| [testing-and-acceptance.md](testing-and-acceptance.md) | 测试、验收、维护者 | 测试策略、102 项单元测试与 27 步 E2E 明细、`check:renpy` 隔离自检、35 张截图（01–22、25–35）清单、手工浏览器检查、Ren'Py / Steam 验收的步骤与局限、如何补测试 |
 | [faq-troubleshooting.md](faq-troubleshooting.md) | 所有人 | 安装与运行、浏览器存储、NVL、开场 / 菜单 / 多套 UI、Steam 成就、导出、脚本覆盖、快捷键 / Tooltip、主题、E2E、性能、浏览器的常见问题与处理方法 |
 | [launcher-and-terminal.md](launcher-and-terminal.md) | Windows 用户、想观察报错 / 运行命令的人 | `StageLab.bat` 一键启动、端口与环境变量、日志捕获范围、终端内置 / 系统命令、Ren'Py 对接本地 API、导出日志格式、本地 API 与安全模型 |
 | [renpy-doc-notes.md](renpy-doc-notes.md) | 想追溯「为什么这样生成」的人 | Ren'Py 官方文档阅读笔记、achievement 模块 / Steamworks 事实、每个功能对应的官方章节链接、设计推导与取舍 |
@@ -100,12 +100,13 @@ npm run docs:check   # 检查本地文档链接与锚点
 |---|---|
 | TypeScript 类型检查（`npm run typecheck`） | 通过 |
 | 生产构建（`npm run build`） | 通过（`dist/`，Vite 6） |
-| Vitest 单元测试 | **13 个文件 / 94 项全部通过**（新增 `tests/steamAchievements.test.ts` 14 项） |
-| Playwright E2E（真实 Chrome headless，1600×1000；写作 PWA 步骤为 430×900 手机视口） | **25 步全部通过**（新增第 24 步成就编辑器；墨稿写作 PWA 顺延为第 25 步） |
+| Vitest 单元测试 | **14 个文件 / 102 项全部通过**（新增 `tests/fonts.test.ts` 8 项；`tests/steamAchievements.test.ts` 14 项） |
+| Playwright E2E（真实 Chrome headless，1600×1000；写作 PWA 步骤为 430×900 手机视口） | **27 步全部通过**（新增第 25 步右键快捷菜单、第 26 步字体与排版；墨稿写作 PWA 顺延为第 27 步） |
 | Steam 成就自动化 | 单测 + E2E 第 24 步 + 生成文本 / JSON 断言通过；**真实 Ren'Py / Steam / Steamworks 未验证**（本环境未安装） |
 | Ren'Py 对接隔离自检（`npm run check:renpy`） | **通过**（fake SDK + fake 工程；API 与浏览器 UI 两段；生成截图 29–31）；本功能未改其同步计划（仍 78 文件）；**真实 Ren'Py SDK 未验证**（本环境未安装） |
 | 演示工程体检 | 0 错误 / 0 警告 |
 | 演示工程统计 | 4 个舞台、2 条分支路线（5 条连线：1 条默认后继 + 4 条选项跳转）、3 段插入式 NVL、7 个角色版本、6 个变量、20 个素材、1 个成就功能（5 个成就，全部带 API 名称，1 个稀有，无图标，App ID 为空）、1 个舞台按钮、1 套默认 UI（四类菜单共 4 / 8 / 6 / 6 个按钮）与 1 个演示开场 Logo |
+| 字体与排版自动化 | 单测 + E2E 第 26 步通过：TTF / OTF 上传与 FontFace、ADV / NVL / 角色字体与颜色、`stage_characters.rpy` 生成文本；**真实 Ren'Py 字体加载 / CJK 渲染未验证** |
 | Ren'Py 官方 Lint / 实机运行（真实 SDK） | **未执行**：本环境没有安装 Ren'Py SDK；`check:renpy` 仅使用 fake SDK / fake 工程，详见 [testing-and-acceptance.md](testing-and-acceptance.md#renpy-验收清单) 与 [renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md) |
 | 真实 Steam / Steamworks 验证 | **未执行**：本环境没有 Steam 客户端 / Steamworks 权限；E2E 使用 App ID `480` 仅作数值示例；StageLab 不调用 Steamworks 管理 API；详见 [steam-achievements-guide.md](steam-achievements-guide.md) 第 10 节 |
 | 文档链接 / 锚点检查 | **17 个 Markdown 文件 0 问题**（`npm run docs:check`） |

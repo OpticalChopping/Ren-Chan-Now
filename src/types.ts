@@ -4,7 +4,7 @@
  * 时间轴上的 start / duration 是导演时间；导出时按 start 排序线性化为 Ren'Py 语句。
  * ---------------------------------------------------------------------------------------------- */
 
-export type AssetKind = 'background' | 'sprite' | 'ui' | 'bgm' | 'sfx' | 'voice';
+export type AssetKind = 'background' | 'sprite' | 'ui' | 'bgm' | 'sfx' | 'voice' | 'font';
 
 export interface Asset {
   id: string;
@@ -31,7 +31,12 @@ export interface CharacterDef {
   id: string;
   /** 显示在对话框上的名字 */
   displayName: string;
+  /** 姓名 / 主题色（Ren'Py Character 的 color=，作用于说话者名字与 NVL 行标） */
   color: string;
+  /** 可选：台词正文颜色（Ren'Py Character 的 what_color=）；留空沿用界面默认文字色 */
+  textColor?: string;
+  /** 可选：引用 fonts/ 下的字体素材（Ren'Py Character 的 who_font / what_font）；留空沿用 ADV / NVL 全局字体 */
+  fontId?: string | null;
   kind: CharacterKind;
   /** 旁白：使用 Ren'Py 原生 narrator / nvl_narrator，无需 define Character */
   isNarrator?: boolean;
@@ -424,6 +429,14 @@ export interface StudioLogoDef {
   updatedAt: number;
 }
 
+/** 项目级字体排版：分别指定 ADV（常规舞台对白）与 NVL（全屏文字页）的字体素材。 */
+export interface TypographySettings {
+  /** ADV（常规舞台）说话者与对白使用的字体素材 id；null 表示沿用目标工程的默认 GUI 字体 */
+  advFontId: string | null;
+  /** NVL（全屏文字页）说话者与对白使用的字体素材 id；null 表示沿用目标工程的默认 GUI 字体 */
+  nvlFontId: string | null;
+}
+
 export interface OpeningConfig {
   /** 按顺序播放的开场工作室 Logo */
   logos: StudioLogoDef[];
@@ -456,6 +469,8 @@ export interface Project {
   opening: OpeningConfig;
   /** Steam 对接设置（App ID）；旧工程缺省视为未配置 */
   steam?: SteamSettings;
+  /** ADV / NVL 全局字体；旧工程缺省时按未配置处理 */
+  typography: TypographySettings;
   nvlRetro: boolean;
   createdAt: string;
   updatedAt: string;
@@ -480,6 +495,7 @@ export const KIND_LABEL: Record<AssetKind, string> = {
   bgm: 'BGM',
   sfx: '音效',
   voice: '语音',
+  font: '字体',
 };
 
 export const CATEGORY_LABEL: Record<VarCategory, string> = {

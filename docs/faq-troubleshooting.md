@@ -361,13 +361,33 @@ PWA 的离线依赖 service worker 缓存 app shell，注册需要安全上下�
 角色 ID 重命名只同步对白与 NVL 行中的引用；选项条件表达式和手写脚本是文本，不会被自动改写。请搜索并手动更新条件（如 `akari` → `akari_new`）与手写文件。变量重命名同理，也不会改写条件表达式。
 
 ### 删除角色 / 变量 / 素材后能恢复吗？
-删除均可撤销（`Ctrl+Z`），只要没有超过 25 步历史且没有刷新 / 新建工程。撤销恢复的是删除前的工程快照。删除角色会把对白 / NVL 行回退到旁白；删除变量会移除变量事件与选项动作；删除素材会移除引用事件与舞台背景引用。请留意确认对话框中的影响说明。
+删除均可撤销（`Ctrl+Z`），只要没有超过 25 步历史且没有刷新 / 新建工程。撤销恢复的是删除前的工程快照。删除角色会把对白 / NVL 行回退到旁白；删除变量会移除变量事件与选项动作；删除素材会移除引用事件与舞台背景引用，删除字体素材还会清空 ADV / NVL 与角色的字体引用。请留意确认对话框中的影响说明。
 
 ### 条件表达式支持到哪里？为什么 `renpy.` / 属性访问报错？
 StageLab 的表达式是安全子集：数字 / 字符串 / bool、算术、比较、`and / or / not`、`in`、白名单函数（abs/min/max/len/int/float/str/bool），不支持属性、下标、列表 / 字典、方法调用或任意 Python 函数。详见 [data-and-script-reference.md](data-and-script-reference.md#条件表达式expr)。若确实需要完整 Python，可导出后手动改 `script.rpy`（并接管为覆盖），但要接受预览与 Ren'Py 判定可能不同的风险。
 
 ### 变量「当前」值为什么不是某个固定值？
 它是按当前播放头对变量事件进行重放的结果（并可能以上一舞台带入的变量为基底），不是游戏存档。拖动时间轴 / 播放时，它会随变量事件变化；在变量页新建 / 修改初值后，所有快照会基于新初值重算。
+
+## 右键快捷菜单与字体排版
+
+### 为什么右键没有出现自定义菜单？
+自定义右键菜单只在「舞台」页生效：时间轴片段、舞台画布空白处、预览中的 ADV 对白框 / NVL 页 / 立绘 / UI 叠加图。其他页面（路线图、素材库、变量、脚本等）仍使用浏览器默认菜单。菜单打开时点击外部、滚动、`Esc` 或窗口失焦会关闭；若点击的是 NVL / 对白 / 叠加图，事件菜单会阻止冒泡，不会同时出现舞台菜单。
+
+### 右键添加的演出效果 / 音效落在哪里？
+插入到被右键片段的 `start`（0.1s 取整），不是当前播放头。新事件自动选中，可在检查器里继续改时长 / 强度 / 音量；一次 `Ctrl+Z` 可撤销。音效使用 `sound` 通道，多个重叠音效仍会互相打断；菜单只列出 `kind: 'sfx'` 的素材，若为空请先到素材库上传音效（或从右键菜单直接跳到素材库）。
+
+### 怎样让 ADV 和 NVL 使用不同字体？角色字体怎么设置？
+打开「字体与排版」（顶部字体图标、工程菜单、舞台设置 / 舞台右键），上传 `.ttf` / `.otf` 后在 **ADV · 常规舞台对白** 与 **NVL · 全屏文字页** 两张卡片分别选择字体；每个角色还能在角色列表或「角色管理」中覆盖字体、设置台词色（`what_color`）与姓名 / 主题色（`color`）。角色字体优先于所在模式的全局字体；留空即跟随全局。旧工程 JSON 缺少 `typography` 会自动补两项 `null`。
+
+### 上传中文字体后，预览里很多字看起来还是默认字体？
+浏览器只使用字体文件中实际存在的字形，缺少中文时就会逐字回退到系统字体（通常像默认宋体 / 黑体）。请换用包含中文的字体文件（通常体积较大），或至少确认该字体覆盖剧本用字。浏览器预览如此，导出到 Ren'Py 后缺字同样会回退或显示异常，请在真实目标工程验证。
+
+### 导出后 Ren'Py 里字体没有变化 / Lint 报找不到字体？
+确认：① 字体素材在导出 ZIP 的 `game/fonts/` 中，`stage_characters.rpy` 的 `font "fonts/…"` 与角色 `who_font / what_font` 路径一致；② 目标工程 `gui.rpy` / `screens.rpy` 是否用更高初始化优先级自定义了同名 `style`（本环境未验证真实 Ren'Py 的初始化顺序）；③ `stage_characters.rpy` 是否处于手动覆盖状态而旧内容没有字体语句。导出前可展开检查器的代码预览或脚本页核对生成结果；本环境没有真实 Ren'Py SDK，无法替代实机 Lint / 渲染验收。
+
+### 删除字体素材后，角色 / 舞台的字体设置会怎样？
+删除字体素材会清空 `Project.typography` 与角色上的字体引用（回退到目标工程默认字体），不会删除角色；操作可通过 `Ctrl+Z` 撤销。舞台其他事件不受影响。
 
 ## 脚本与覆盖
 
@@ -479,10 +499,10 @@ E2E 会自动探测 Windows 上的 Chrome / Edge 常见路径，以及 macOS / L
 自定义 Tooltip 在悬停时会把 `title` 临时移走（存成 `data-tooltip`），所以悬停后的元素可能不再有 `title`。`IconButton` 用 `title` 作为 `aria-label` 的回退，因此 E2E 统一使用 `aria-label^="撤销"` 等稳定属性。自己补 E2E 时请遵循这个约定。
 
 ### E2E 截图和 README 里的旧图不一致？
-每次 E2E 运行都会重写 `screenshots/` 中其步骤对应的截图（`01`–`22` 系列、`25-frontend-logo.png`、`26-frontend-main-menu.png`、`27-frontend-ui-sets.png`、`28-frontend-generated-script.png`、`32-achievements-editor.png`、`33-achievements-steamworks.png`，以及 `e2e-export.zip`、`e2e-log-export.txt`、`e2e-writer-draft.stagewriter.json` 与 `e2e-steam-achievements.json`）。`29-renpy-link-dialog.png`、`30-renpy-link-picker.png`、`31-renpy-link-sync-log.png` 由 `npm run check:renpy` 生成（fake SDK / fake 工程，不是真实 Ren'Py 界面）；当前共有 **33 张**截图（01–22、25–33；原 APK 截图 23/24 已随 APK 移除，不再由任何脚本生成）。`32`–`33` 是 E2E 状态（App ID 480、2 个稀有、21 个素材、512×512 提示），不是纯种子或真实 Steamworks。README 与文档引用同一目录。若你只改了 UI 而没跑 E2E，截图会落后；跑一次 `npm run e2e` 更新即可（涉及对接弹窗时运行 `npm run check:renpy`；涉及成就页时 E2E 第 24 步会更新 32–33）。
+每次 E2E 运行都会重写 `screenshots/` 中其步骤对应的截图（`01`–`22` 系列、`25-frontend-logo.png`、`26-frontend-main-menu.png`、`27-frontend-ui-sets.png`、`28-frontend-generated-script.png`、`32-achievements-editor.png`、`33-achievements-steamworks.png`、`34-context-menu.png`、`35-typography.png`，以及 `e2e-export.zip`、`e2e-log-export.txt`、`e2e-writer-draft.stagewriter.json` 与 `e2e-steam-achievements.json`）。`29-renpy-link-dialog.png`、`30-renpy-link-picker.png`、`31-renpy-link-sync-log.png` 由 `npm run check:renpy` 生成（fake SDK / fake 工程，不是真实 Ren'Py 界面）；当前共有 **35 张**截图（01–22、25–35；原 APK 截图 23/24 已随 APK 移除，不再由任何脚本生成）。`32`–`33` 是 E2E 状态（App ID 480、2 个稀有、21 个素材、512×512 提示），`34` / `35` 由 E2E 第 25 / 26 步生成（使用 `tests/fixtures/` 的 Noto CJK 子集字体夹具，按 SIL OFL 1.1）；不是纯种子或真实 Steamworks。README 与文档引用同一目录。若你只改了 UI 而没跑 E2E，截图会落后；跑一次 `npm run e2e` 更新即可（涉及对接弹窗时运行 `npm run check:renpy`；涉及成就页时 E2E 第 24 步会更新 32–33）。
 
 ### 单元测试需要浏览器吗？
-不需要。Vitest 在 Node 环境运行 `tests/**/*.test.ts`（当前 13 个文件 / 94 项，新增 `tests/steamAchievements.test.ts` 14 项）；只有 `tests/e2e.mjs` 需要 Chrome 与本地启动器（25 步，含 Steam 成就第 24 步），`npm run check:renpy` 需要 Chrome + 最新 `dist/`（自己启动隔离服务器）。`npm test` 不会启动服务。
+不需要。Vitest 在 Node 环境运行 `tests/**/*.test.ts`（当前 14 个文件 / 102 项，含 `tests/fonts.test.ts` 8 项与 `tests/steamAchievements.test.ts` 14 项）；只有 `tests/e2e.mjs` 需要 Chrome 与本地启动器（27 步，含右键菜单第 25 步、字体与排版第 26 步），`npm run check:renpy` 需要 Chrome + 最新 `dist/`（自己启动隔离服务器）。`npm test` 不会启动服务。
 
 ## 性能与大工程
 

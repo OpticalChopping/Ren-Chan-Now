@@ -25,6 +25,7 @@ import {
   SquareTerminal,
   Sun,
   Trophy,
+  Type,
   Undo2,
   Upload,
   Users,
@@ -218,6 +219,10 @@ export function TopBar() {
             <button type="button" onClick={() => { setMenuOpen(false); openModal('characters'); }}>
               <Users size={15} /> 角色管理…
             </button>
+            <button type="button" onClick={() => { setMenuOpen(false); openModal('typography'); }}>
+              <Type size={15} /> 字体与排版…
+              <span className="menu-shortcut">ADV / NVL</span>
+            </button>
             <div className="project-menu-sep" />
             <button type="button" onClick={handleReloadDemo} className="is-danger">
               <RefreshCw size={15} /> 重新载入演示工程…
@@ -294,6 +299,9 @@ export function TopBar() {
         </button>
         <IconButton title="角色管理" onClick={() => openModal('characters')}>
           <Users size={16} />
+        </IconButton>
+        <IconButton title="字体与排版：ADV / NVL 字体与角色颜色" ariaLabel="字体与排版" onClick={() => openModal('typography')}>
+          <Type size={16} />
         </IconButton>
         <IconButton
           title="Ren'Py 对接：配置 SDK 与目标工程，直接同步、Lint 或启动游戏"

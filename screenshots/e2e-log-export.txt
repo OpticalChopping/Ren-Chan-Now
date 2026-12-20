@@ -1,5 +1,5 @@
 Ren'Py StageLab 诊断日志
-生成时间：2026-12-19T12:12:13.729Z
+生成时间：2026-12-20T11:42:13.083Z
 应用：Ren'Py StageLab
 版本：1.0.0
 页面：http://127.0.0.1:4173/
@@ -13,35 +13,32 @@ Ren'Py StageLab 诊断日志
 日志条数：12
 
 ==== 前端日志（12 条）====
-2026-12-19 20:12:09.277 [INFO] [system] 日志系统已启动
+2026-12-20 19:42:09.498 [INFO] [system] 日志系统已启动
     页面：http://127.0.0.1:4173/
     浏览器：Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36
-2026-12-19 20:12:09.294 [INFO] [app] 已从 IndexedDB 恢复工程
+2026-12-20 19:42:09.503 [INFO] [app] 已从 IndexedDB 恢复工程
     工程：雨停之后 · 舞台 4 · 素材 20 · 变量 6
-2026-12-19 20:12:12.072 [ERROR] [console] [e2e-log-test] 模拟错误
+2026-12-20 19:42:12.021 [ERROR] [console] [e2e-log-test] 模拟错误
     Error: e2e-stack
         at eval (eval at evaluate (:377:30), <anonymous>:1:44)
         at UtilityScript.evaluate (<anonymous>:379:16)
         at UtilityScript.<anonymous> (<anonymous>:1:47)
-2026-12-19 20:12:12.959 [INFO] [terminal (command)] › info
-2026-12-19 20:12:12.965 [INFO] [terminal (builtin)] Ren'Py StageLab 1.0.0 · 工程「雨停之后」
-2026-12-19 20:12:12.965 [INFO] [terminal (builtin)] 舞台 4 · 素材 20 · 角色 7 · 变量 6 · 手写脚本 3 · 覆盖文件 0
-2026-12-19 20:12:12.965 [INFO] [terminal (builtin)] 当前页面 stage · 选中舞台 序章 · 黄昏教室（stage_classroom_dusk） · 播放头 0.0s · 主题 dark · 保存 saved
-2026-12-19 20:12:12.965 [INFO] [terminal (builtin)] 本地终端已连接 · win32 · Node v24.20.0 · 工作目录 C:\Users\Optical\Documents\deepseek-harness\default-workspace\renpy-stagelab
-2026-12-19 20:12:12.965 [INFO] [terminal (builtin)] 页面地址：http://127.0.0.1:4173/
-2026-12-19 20:12:13.024 [INFO] [terminal (command)] › node -v
-2026-12-19 20:12:13.179 [INFO] [terminal (stdout)] v24.20.0
-2026-12-19 20:12:13.196 [INFO] [terminal (exit)] ［退出码 0 · 0.14s］
+2026-12-20 19:42:12.646 [INFO] [terminal (command)] › info
+2026-12-20 19:42:12.649 [INFO] [terminal (builtin)] Ren'Py StageLab 1.0.0 · 工程「雨停之后」
+2026-12-20 19:42:12.649 [INFO] [terminal (builtin)] 舞台 4 · 素材 20 · 角色 7 · 变量 6 · 手写脚本 3 · 覆盖文件 0
+2026-12-20 19:42:12.649 [INFO] [terminal (builtin)] 当前页面 stage · 选中舞台 序章 · 黄昏教室（stage_classroom_dusk） · 播放头 0.0s · 主题 dark · 保存 saved
+2026-12-20 19:42:12.649 [INFO] [terminal (builtin)] 本地终端已连接 · win32 · Node v24.20.0 · 工作目录 C:\Users\Optical\Documents\deepseek-harness\default-workspace\renpy-stagelab
+2026-12-20 19:42:12.649 [INFO] [terminal (builtin)] 页面地址：http://127.0.0.1:4173/
+2026-12-20 19:42:12.673 [INFO] [terminal (command)] › node -v
+2026-12-20 19:42:12.739 [INFO] [terminal (stdout)] v24.20.0
+2026-12-20 19:42:12.747 [INFO] [terminal (exit)] ［退出码 0 · 0.06s］
 
-==== 后端日志（9 条）====
-2026-12-19T12:09:53.585Z [INFO] 启动器准备就绪（版本 1.0.0 · 终端执行 启用 · 命令超时 120000ms）
-2026-12-19T12:09:53.610Z [INFO] 本地服务已启动：http://127.0.0.1:4173/ · Node v24.20.0 · 工作目录 C:\Users\Optical\Documents\deepseek-harness\default-workspace\renpy-stagelab
-2026-12-19T12:11:19.074Z [INFO] 终端命令开始：node -v（pid 23484）
-2026-12-19T12:11:19.141Z [INFO] 终端命令结束：退出码 0 · 67ms · node -v
-2026-12-19T12:11:19.165Z [INFO] 终端命令开始：node -e "setTimeout(()=>{}, 8000)"（pid 21640）
-2026-12-19T12:11:19.690Z [WARN] 收到停止请求：node -e "setTimeout(()=>{}, 8000)"
-2026-12-19T12:11:20.072Z [ERROR] 终端命令结束：已停止 · 907ms · node -e "setTimeout(()=>{}, 8000)"
-2026-12-19T12:12:13.052Z [INFO] 终端命令开始：node -v（pid 25472）
-2026-12-19T12:12:13.190Z [INFO] 终端命令结束：退出码 0 · 138ms · node -v
+==== 后端日志（6 条）====
+2026-12-20T11:10:27.142Z [INFO] 启动器准备就绪（版本 1.0.0 · 终端执行 启用 · 命令超时 120000ms）
+2026-12-20T11:10:27.161Z [INFO] 本地服务已启动：http://127.0.0.1:4173/ · Node v24.20.0 · 工作目录 C:\Users\Optical\Documents\deepseek-harness\default-workspace\renpy-stagelab
+2026-12-20T11:12:14.293Z [INFO] 终端命令开始：node -v（pid 22908）
+2026-12-20T11:12:14.371Z [INFO] 终端命令结束：退出码 0 · 78ms · node -v
+2026-12-20T11:42:12.684Z [INFO] 终端命令开始：node -v（pid 9664）
+2026-12-20T11:42:12.746Z [INFO] 终端命令结束：退出码 0 · 62ms · node -v
 
 ==== 日志结束 ====

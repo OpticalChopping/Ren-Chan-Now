@@ -56,6 +56,7 @@ import {
   orderedConditionalUiSets,
   stageUiSetScreenName,
 } from './frontend';
+import { getFontAsset, getTypography, isSupportedFontAsset } from './fonts';
 
 export interface CompileOptions {
   /** 是否输出中文 Ren'Py 原生功能注释（默认 true） */
@@ -1452,14 +1453,35 @@ function generateCharacters(project: Project, annotations: boolean): string {
     out.push('# 用法：普通对白使用 akari / me / shizuku 等 ADV 角色；NVL 段落使用带 _nvl 后缀的角色。');
     out.push('# 示例：define shizuku_nvl = Character("雫", kind=nvl, color="#8ed8ff")');
     out.push('#       然后 script.rpy 中：nvl show dissolve → shizuku_nvl "……" → nvl clear → nvl hide dissolve');
+    out.push('# 字体：在「字体与排版」中为 ADV / NVL 分配 TTF / OTF 字体素材；角色独立字体以 who_font / what_font 覆盖。');
     out.push('');
   }
+  const fontPathOf = (fontId: string | null | undefined): string | undefined => {
+    const asset = getFontAsset(project, fontId);
+    return isSupportedFontAsset(asset) ? asset.fileName : undefined;
+  };
   const seen = new Set<string>();
   for (const c of project.characters) {
     if (!c.id || seen.has(c.id)) continue;
     seen.add(c.id);
     const name = c.displayName?.trim() || c.id;
+    const ownFont = fontPathOf(c.fontId);
     if (c.isNarrator) {
+      const customNarrator = !!c.textColor || !!ownFont;
+      if (customNarrator) {
+        const parts: string[] = [];
+        if (c.textColor) parts.push(`what_color=${pyString(c.textColor)}`);
+        if (c.kind === 'nvl') parts.push('kind=nvl');
+        if (ownFont) {
+          parts.push(`who_font=${pyString(ownFont)}`);
+          parts.push(`what_font=${pyString(ownFont)}`);
+        }
+        out.push(
+          `define ${c.id} = Character(None, ${parts.join(', ')})` +
+            (annotations ? inlineAnnotation(`旁白角色（${c.kind === 'nvl' ? 'NVL' : 'ADV'}）自定义字体 / 文本颜色`) : ''),
+        );
+        continue;
+      }
       if (c.kind === 'nvl') {
         out.push(`define ${c.id} = nvl_narrator${annotations ? inlineAnnotation('Ren\'Py 内置 nvl_narrator：NVL 旁白') : ''}`);
       } else if (c.id !== 'narrator') {
@@ -1471,8 +1493,39 @@ function generateCharacters(project: Project, annotations: boolean): string {
     }
     const parts = [pyString(name)];
     if (c.color) parts.push(`color=${pyString(c.color)}`);
+    if (c.textColor) parts.push(`what_color=${pyString(c.textColor)}`);
     if (c.kind === 'nvl') parts.push('kind=nvl');
+    if (ownFont) {
+      parts.push(`who_font=${pyString(ownFont)}`);
+      parts.push(`what_font=${pyString(ownFont)}`);
+    }
     out.push(`define ${c.id} = Character(${parts.join(', ')})${annotations ? inlineAnnotation(`Character 原生声明 · ${c.kind === 'nvl' ? 'NVL 角色' : 'ADV 角色'} · ${name}`) : ''}`);
+  }
+
+  const typography = getTypography(project);
+  const advFont = fontPathOf(typography.advFontId);
+  const nvlFont = fontPathOf(typography.nvlFontId);
+  if (advFont || nvlFont) {
+    if (annotations) {
+      out.push('');
+      out.push(markAnnotation('全局对话字体：ADV（常规舞台）与 NVL（全屏文字页）可分别使用不同字体素材'));
+    }
+    if (advFont) {
+      if (annotations) out.push('# ADV（常规舞台）：说话者姓名 style say_label，对白正文 style say_dialogue');
+      out.push('style say_dialogue:');
+      out.push(`    font ${pyString(advFont)}`);
+      out.push('style say_label:');
+      out.push(`    font ${pyString(advFont)}`);
+    }
+    if (nvlFont) {
+      if (annotations) out.push('# NVL（全屏文字页）：说话者 / 正文 / 内心独白使用 nvl_* 样式');
+      out.push('style nvl_dialogue:');
+      out.push(`    font ${pyString(nvlFont)}`);
+      out.push('style nvl_label:');
+      out.push(`    font ${pyString(nvlFont)}`);
+      out.push('style nvl_thought:');
+      out.push(`    font ${pyString(nvlFont)}`);
+    }
   }
   out.push('');
   return out.join('\n');

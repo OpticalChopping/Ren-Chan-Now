@@ -230,10 +230,10 @@
 
 ### 6.1 本环境已做的验证
 
-- **单元测试**：`tests/renpyLink.test.ts`（5 项）覆盖同步计划（演示工程 8 脚本 / 50 SVG / 20 素材 / 共 78 文件、不含 README / 清单）、核心文件保护与跳过项记录、不安全路径跳过与仅脚本模式、注释开关影响生成脚本、`blobToBase64` / `formatBytes` / 批次号格式。当前共 **13 个测试文件 / 94 项**（Steam 成就功能新增 14 项；同步计划仍为 78 个文件）。
-- **集成自检**：`npm run check:renpy`（`scripts/check-renpy-link.mjs`，独立于 25 步 E2E）要求先 `npm run build` 且有 Chrome。它在随机端口启动隔离启动器（临时 `STAGELAB_CONFIG_DIR`，不触碰 `~/.stagelab`），用 fake SDK（Windows 改名复制的 Node + `fake.js` 代理 + `renpy/vc_version.py`；POSIX fake `renpy.sh`）与 fake 工程（sentinel 核心文件）验证：**API**（无 token 401、配置归一化、浏览候选、同步 / 备份 / 核心 403 / 路径穿越与扩展名 400 / base64、`lastSync`、Lint 通过 + 失败、启动 marker）与 **浏览器 UI**（弹窗显示 fake 8.6.2、选择器徽标与 Esc、自动保存、同步并启动、备份与核心保持、运行 Lint、日志自动滚动、无 pageerror / console error）。本环境「API」「UI」两段通过，写出截图 29–31；Steam 成就加入后同步计划不变（78 文件；清单 / README 不在内），最终复跑通过。
-- **E2E**：`npm run e2e` 当前为 **25 步**（第 24 步 Steam 成就编辑器，第 25 步写作 App 导入），没有把本机对接弹窗加入 E2E（避免依赖使用者真实 SDK 配置）；本次没有改动该弹窗的 fake 自检。
-- **截图**：当前共 **33 张**（01–22、25–33；原 APK 截图 23/24 已移除）；29–31 来自 fake SDK 脚本（**不是**真实 Ren'Py 截图），32–33 来自 Steam 成就 E2E（非真实 Steamworks 界面）。
+- **单元测试**：`tests/renpyLink.test.ts`（5 项）覆盖同步计划（演示工程 8 脚本 / 50 SVG / 20 素材 / 共 78 文件、不含 README / 清单）、核心文件保护与跳过项记录、不安全路径跳过与仅脚本模式、注释开关影响生成脚本、`blobToBase64` / `formatBytes` / 批次号格式。当前共 **14 个测试文件 / 102 项**（新增 `tests/fonts.test.ts` 8 项与 Steam 成就 14 项；演示种子没有字体素材，同步计划仍为 78 个文件；工程新增字体素材时会随 `assets` 同步进 `game/fonts/`）。
+- **集成自检**：`npm run check:renpy`（`scripts/check-renpy-link.mjs`，独立于 27 步 E2E）要求先 `npm run build` 且有 Chrome。它在随机端口启动隔离启动器（临时 `STAGELAB_CONFIG_DIR`，不触碰 `~/.stagelab`），用 fake SDK（Windows 改名复制的 Node + `fake.js` 代理 + `renpy/vc_version.py`；POSIX fake `renpy.sh`）与 fake 工程（sentinel 核心文件）验证：**API**（无 token 401、配置归一化、浏览候选、同步 / 备份 / 核心 403 / 路径穿越与扩展名 400 / base64、`lastSync`、Lint 通过 + 失败、启动 marker）与 **浏览器 UI**（弹窗显示 fake 8.6.2、选择器徽标与 Esc、自动保存、同步并启动、备份与核心保持、运行 Lint、日志自动滚动、无 pageerror / console error）。本环境「API」「UI」两段通过，写出截图 29–31；同步计划仍为 78 文件（清单 / README 不在内）。
+- **E2E**：`npm run e2e` 当前为 **27 步**（第 24 步 Steam 成就编辑器，第 25 步右键快捷菜单，第 26 步字体与排版，第 27 步写作 App 导入），没有把本机对接弹窗加入 E2E（避免依赖使用者真实 SDK 配置）；本次没有改动该弹窗的 fake 自检。
+- **截图**：当前共 **35 张**（01–22、25–35；原 APK 截图 23/24 已移除）；29–31 来自 fake SDK 脚本（**不是**真实 Ren'Py 截图），32–33 来自 Steam 成就 E2E（非真实 Steamworks 界面），34–35 来自右键快捷菜单 / 字体与排版 E2E。
 
 ### 6.2 必须用真实 Ren'Py SDK 验收的项目（本环境未执行）
 

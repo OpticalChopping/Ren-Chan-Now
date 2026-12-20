@@ -24,6 +24,9 @@ import { eventTitle, truncate } from '../lib/describe';
 import { usePreviewAudio } from './usePreviewAudio';
 import { IconButton, Select } from './common';
 import { buttonCssStyle, clampButtonCenter, clampButtonSize, featureActionSummary } from '../lib/ui';
+import { characterFontFamily, modeFontFamily } from '../lib/fonts';
+import { ContextMenu, type ContextMenuState } from './ContextMenu';
+import { buildEventContextMenu, buildStageContextMenu } from './contextMenus';
 
 function fmtTC(t: number): string {
   const safe = Math.max(0, t);
@@ -193,6 +196,7 @@ function ElementLayer({
   selectedEventId,
   scale,
   onElementPointerDown,
+  onElementContextMenu,
   onScaleHandlePointerDown,
   playing,
 }: {
@@ -202,6 +206,7 @@ function ElementLayer({
   selectedEventId: string | null;
   scale: number;
   onElementPointerDown: (e: React.PointerEvent, el: (typeof elements)[number]) => void;
+  onElementContextMenu: (e: React.MouseEvent, el: (typeof elements)[number]) => void;
   onScaleHandlePointerDown: (e: React.PointerEvent, el: (typeof elements)[number]) => void;
   playing: boolean;
 }) {
@@ -230,6 +235,7 @@ function ElementLayer({
               transform: `translate(-50%, -50%) rotate(${el.rotation}deg) scaleX(${el.flipX ? -1 : 1})`,
             }}
             onPointerDown={(e) => onElementPointerDown(e, el)}
+            onContextMenu={(e) => onElementContextMenu(e, el)}
             title={`${asset.name} · 拖动调整位置`}
           />
         );
@@ -287,10 +293,12 @@ function AdvBox({
   project,
   dialogue,
   nvlOpen,
+  onContextMenu,
 }: {
   project: Project;
   dialogue: NonNullable<ReturnType<typeof getPreviewState>['dialogue']>;
   nvlOpen: boolean;
+  onContextMenu?: (e: React.MouseEvent) => void;
 }) {
   const ev = dialogue.event;
   const c = getCharacter(project, ev.characterId);
@@ -299,16 +307,27 @@ function AdvBox({
   const chars = Math.min(full.length, Math.max(1, Math.ceil((dialogue.elapsed / typeDur) * full.length)));
   const shown = full.slice(0, chars);
   const done = chars >= full.length;
+  const fontFamily = characterFontFamily(project, c, 'adv');
   void nvlOpen;
   return (
     <div className="adv-wrap">
-      <div className="adv-box">
-        <div className="adv-name" style={{ color: c?.color || '#f0d6b2', borderColor: `${c?.color || '#f0d6b2'}55` }}>
+      <div
+        className="adv-box"
+        style={fontFamily ? { fontFamily } : undefined}
+        onContextMenu={(e) => {
+          if (!onContextMenu) return;
+          onContextMenu(e);
+        }}
+      >
+        <div
+          className="adv-name"
+          style={{ color: c?.color || '#f0d6b2', borderColor: `${c?.color || '#f0d6b2'}55`, fontFamily }}
+        >
           <span className="adv-name-dot" style={{ background: c?.color || '#f0d6b2' }} />
           {c?.displayName ?? '旁白'}
         </div>
         <div className="adv-mode-tag">ADV · SAY</div>
-        <div className="adv-text">
+        <div className="adv-text" style={{ color: c?.textColor || undefined, fontFamily }}>
           {shown}
           {!done && <span className="adv-caret" />}
         </div>
@@ -324,10 +343,12 @@ function NvlOverlay({
   project,
   nvl,
   retro,
+  onContextMenu,
 }: {
   project: Project;
   nvl: NonNullable<ReturnType<typeof getPreviewState>['nvl']>;
   retro: boolean;
+  onContextMenu?: (e: React.MouseEvent) => void;
 }) {
   const ev = nvl.event;
   const timing = nvlLineTiming(ev, nvl.elapsed);
@@ -335,8 +356,16 @@ function NvlOverlay({
     const e = nvl.elapsed - timing.starts[i];
     return e * 32 >= ln.text.length;
   });
+  const modeFont = modeFontFamily(project, 'nvl');
   return (
-    <div className={clsx('nvl-overlay', (ev.retro || retro) && 'is-retro')}>
+    <div
+      className={clsx('nvl-overlay', (ev.retro || retro) && 'is-retro')}
+      style={modeFont ? { fontFamily: modeFont } : undefined}
+      onContextMenu={(e) => {
+        if (!onContextMenu) return;
+        onContextMenu(e);
+      }}
+    >
       <div className="nvl-scanlines" />
       <div className="nvl-frame">
         <div className="nvl-head">
@@ -360,13 +389,14 @@ function NvlOverlay({
             const chars = Math.min(full.length, Math.max(1, Math.floor(elapsedLine * 32) + 1));
             const shown = full.slice(0, chars);
             const done = chars >= full.length;
+            const lineFont = characterFontFamily(project, c, 'nvl');
             return (
               <div key={i} className="nvl-line" style={{ opacity: Math.min(1, elapsedLine / 0.35) }}>
-                <div className="nvl-speaker" style={{ color: c?.color || '#9fb6d8' }}>
+                <div className="nvl-speaker" style={{ color: c?.color || '#9fb6d8', fontFamily: lineFont }}>
                   <span className="nvl-speaker-bar" style={{ background: c?.color || '#9fb6d8' }} />
                   {c?.displayName ?? '旁白'}
                 </div>
-                <div className="nvl-text">
+                <div className="nvl-text" style={{ color: c?.textColor || undefined, fontFamily: lineFont }}>
                   {shown}
                   {!done && <span className="nvl-caret" />}
                 </div>
@@ -648,6 +678,8 @@ function StageCanvas({ stage }: { stage: Stage }) {
   const [scale, setScale] = useState(0.42);
   const [dragOver, setDragOver] = useState(false);
   const [openFeatureId, setOpenFeatureId] = useState<string | null>(null);
+  const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
+  const closeContextMenu = useCallback(() => setCtxMenu(null), []);
 
   useLayoutEffect(() => {
     const el = viewportRef.current;
@@ -772,6 +804,22 @@ function StageCanvas({ stage }: { stage: Stage }) {
     [checkpoint, commitTransient, patchEventTransient, pause, playing, scale, selectEvent],
   );
 
+  const openEventMenu = (e: React.MouseEvent, event: StageEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    selectEvent(event.id);
+    if (playing) pause();
+    setCtxMenu(buildEventContextMenu(project, event, e.clientX, e.clientY));
+  };
+
+  const openStageMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    selectEvent(null);
+    if (playing) pause();
+    setCtxMenu(buildStageContextMenu(project, stage, e.clientX, e.clientY));
+  };
+
   const handleDragOver = (e: React.DragEvent) => {
     if (e.dataTransfer.types.includes('application/x-stagelab-asset') || e.dataTransfer.types.includes('text/plain')) {
       e.preventDefault();
@@ -820,7 +868,7 @@ function StageCanvas({ stage }: { stage: Stage }) {
       <div
         className="stage-frame"
         style={{ width: `${1920 * scale}px`, height: `${1080 * scale}px` }}
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={openStageMenu}
       >
         <div className="stage-scaler" ref={scalerRef} style={{ transform: `scale(${scale})` }}>
           <div
@@ -843,6 +891,7 @@ function StageCanvas({ stage }: { stage: Stage }) {
               selectedEventId={selectedEventId}
               scale={scale}
               onElementPointerDown={handleElementPointerDown}
+              onElementContextMenu={(e, el) => openEventMenu(e, el.event)}
               onScaleHandlePointerDown={handleScaleHandlePointerDown}
               playing={playing}
             />
@@ -856,6 +905,7 @@ function StageCanvas({ stage }: { stage: Stage }) {
               selectedEventId={selectedEventId}
               scale={scale}
               onElementPointerDown={handleElementPointerDown}
+              onElementContextMenu={(e, el) => openEventMenu(e, el.event)}
               onScaleHandlePointerDown={handleScaleHandlePointerDown}
               playing={playing}
             />
@@ -878,8 +928,22 @@ function StageCanvas({ stage }: { stage: Stage }) {
             </div>
           )}
 
-          {state.nvl && <NvlOverlay project={project} nvl={state.nvl} retro={project.nvlRetro} />}
-          {!state.nvl && state.dialogue && <AdvBox project={project} dialogue={state.dialogue} nvlOpen={false} />}
+          {state.nvl && (
+            <NvlOverlay
+              project={project}
+              nvl={state.nvl}
+              retro={project.nvlRetro}
+              onContextMenu={(e) => openEventMenu(e, state.nvl!.event)}
+            />
+          )}
+          {!state.nvl && state.dialogue && (
+            <AdvBox
+              project={project}
+              dialogue={state.dialogue}
+              nvlOpen={false}
+              onContextMenu={(e) => openEventMenu(e, state.dialogue!.event)}
+            />
+          )}
           {state.choice && (
             <ChoiceOverlay
               project={project}
@@ -948,6 +1012,7 @@ function StageCanvas({ stage }: { stage: Stage }) {
       )}
 
       </div>
+      <ContextMenu menu={ctxMenu} onClose={closeContextMenu} />
     </>
   );
 }
@@ -994,7 +1059,7 @@ export function PreviewPanel() {
             <span className="preview-stage-name">{stage?.name ?? '未选择舞台'}</span>
             {stage && <code className="preview-stage-label">{stage.label}</code>}
           </div>
-          <span className="preview-hint-inline">拖拽立绘 / UI 调整位置 · 双击时间轴片段跳转</span>
+          <span className="preview-hint-inline">拖拽立绘 / UI 调整位置 · 右键舞台 / 对白快捷编辑 · 双击时间轴片段跳转</span>
         </div>
         <div className="preview-controls">
           <div className="preview-time" title="当前播放头 / 时间轴总长">

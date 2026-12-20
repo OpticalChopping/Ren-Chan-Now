@@ -4,6 +4,33 @@
 
 > **历史说明**：下文 2026-12-19 之前关于 Android APK 的记录（构建、签名、版本、SHA-256、真机验证、APK 截图 23/24、旧文档与旧测试计数等）均为 APK 移除前的历史事实；APK 已不再构建或分发。旧条目中的文档数 / 截图数 / APK 计数为当时状态，当前状态以顶部记录与 [README.md](README.md) 为准。
 
+## 2026-12-20 · 右键快捷编辑与字体 / 角色排版
+
+在保持 `schemaVersion: 1`、版本 `1.0.1`、7 个生成 `.rpy` 与现有数据兼容的前提下，新增「剪辑软件式」右键操作与字体排版：
+
+- **通用右键快捷菜单**（[ContextMenu.tsx](src/components/ContextMenu.tsx)、[contextMenus.tsx](src/components/contextMenus.tsx)）：
+  - 右键舞台画布：打开舞台属性、字体与排版、角色字体与颜色、复制 / 设为起始 / 删除舞台（带确认）；
+  - 右键时间轴任意片段：打开属性（检查器）、跳到片段起点、复制（+0.5s）/ 删除；右键对白或 NVL 片段追加「快速编辑」、**预制演出效果**（闪白 / 镜头震动 / 镜头推近 / 焦点模糊 / 电影黑边）与**预制音效**（列出素材库 `sfx` 素材；无素材时跳转素材库）；
+  - 预览画布中的 ADV 对白框、NVL 页、立绘 / UI 叠加图同样可右键打开对应事件菜单；背景 / 空白处是舞台菜单；
+  - Portal 挂载、视口边缘避让、首项聚焦、`↑/↓/Home/End/Enter`、`Esc` / 点击外部 / 滚动 / 失焦关闭；`data-action` 供 E2E 稳定选择。
+- **快速编辑**（[QuickEditDialog.tsx](src/components/QuickEditDialog.tsx)）：对白可改角色、正文、起点、时长；NVL 可改页标题、起点、时长、逐行角色与文字、增删行；`Ctrl+Enter` 保存、`Esc` 取消。Store 新增 `quickEditEventId` / `openQuickEdit` / `closeQuickEdit`，弹窗打开时暂停预览。
+- **预制事件工厂与 Store Action**（[factories.ts](src/lib/factories.ts)、[store.ts](src/store.ts)）：`QUICK_EFFECT_PRESETS`、`createPresetEffectEvent`、`createPresetSfxEvent`；新增 `insertPresetEffect(effect, start, preset?)` 与 `insertPresetSfx(assetId, start)`，在片段起点（0.1s 取整）插入、选中并写入撤销历史。SFX 预设音量 0.6、`sound` 通道、时长取素材时长或 2.0s。
+- **字体素材与排版数据**（[types.ts](src/types.ts)、[assets.ts](src/lib/assets.ts)、[fonts.ts](src/lib/fonts.ts)、[seed.ts](src/seed.ts)）：
+  - `AssetKind` 新增 `'font'`（`.ttf` / `.otf`，导出 `fonts/`，上传上限 20MB）；素材库 / 素材抽屉支持字体类型、字样缩略图与筛选；字体素材不插入时间轴，点击 / 双击打开「字体与排版」；
+  - `CharacterDef` 新增 `textColor?: string`（`what_color`）与 `fontId?: string | null`（`who_font` / `what_font`）；`Project` 新增 `typography: { advFontId: string | null; nvlFontId: string | null }`；旧工程由 `sanitizeImportedProject` 补齐；删除字体素材会清空 `typography` 与角色引用；
+  - 浏览器预览用 FontFace API 按素材 id 注册字体、用 CSS 字体栈应用 ADV / NVL / 角色字体；缺字由浏览器回退。
+- **编译、校验与导出**（[compiler.ts](src/lib/compiler.ts)、[validator.ts](src/lib/validator.ts)、[exporter.ts](src/lib/exporter.ts)）：
+  - `stage_characters.rpy` 生成 `style say_dialogue / say_label`（ADV 全局字体）与 `style nvl_dialogue / nvl_label / nvl_thought`（NVL 全局字体）；角色独立字体 / 台词颜色写入 `Character(..., who_font=..., what_font=..., what_color=...)`；
+  - 旁白默认沿用 `narrator` / `nvl_narrator`；为旁白设置独立字体或台词颜色时生成 `Character(None, …)`（NVL 带 `kind=nvl`）；
+  - 新增体检警告 `character-font` / `typography-font-missing` / `font-format` 与提示 `character-text-color`；缺失或非 TTF/OTF 的引用回退默认字体；
+  - 字体素材随 ZIP 写入 `game/fonts/`，`RENPY_EXPORT_README.md` 增加字体目录、能力映射与边界；直接 Ren'Py 同步同样包含字体素材（演示种子没有字体，同步计划仍 78 文件）。
+- **界面入口**：顶部工具栏新增「字体与排版」图标、工程菜单项；舞台设置底部、舞台右键、角色管理页脚均可打开 [TypographyModal.tsx](src/components/TypographyModal.tsx)（上传字体、ADV / NVL 两套字体卡片与实时预览、角色字体 / 姓名色 / 台词色列表）；角色管理每行新增独立字体与台词色；帮助快速上手增至 **13 步**（新增第 13 步字体与角色排版），Ren'Py 对照表与快捷键说明同步。
+- **测试、E2E 与截图**：
+  - 新增 `tests/fonts.test.ts` 8 项（字体识别 / `typography` 归一化、CSS 字体族、ADV / NVL `style` 与角色字体 / 颜色、旁白 `Character(None, …)`、关闭注释、缺失 / 非法引用回退与体检、快捷预设工厂、ZIP 字体与 README）；单元测试共 **14 个文件 / 102 项** 通过；
+  - E2E 新增第 25 步「右键快捷菜单」（舞台属性 / 删除 / 字体入口、对白快速编辑、预制镜头震动与 SFX、预览对白右键、NVL 快速编辑打开 / 取消）与第 26 步「字体与排版」（上传 `tests/fixtures/e2e-adv-sans.otf` / `e2e-nvl-serif.otf`、FontFace 加载、ADV / NVL 字体不同、角色独立字体与台词色 `#ffd166`、预览与 `stage_characters.rpy` 生成文本断言）；写作 App 步骤顺延为第 27 步；E2E 共 **27 步** 通过，新增截图 `34-context-menu.png`、`35-typography.png`，当前共 **35 张截图**（01–22、25–35）。字体夹具是 Noto Sans / Serif SC 的小型子集（SIL OFL 1.1，见 `tests/fixtures/OFL-NotoCJK.txt` 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)），仅用于测试，不随导出的用户工程打包。
+  - `npm run docs:check`、`npm run typecheck`、`npm run build`、`npm test`、`npm run e2e` 与 `npm run check:server` 在本轮最终状态下通过（详见 [HANDOFF.md](HANDOFF.md) 的验证记录）；样本 `samples/rain-letter-renpy.zip` 未重新生成（演示种子没有字体与排版配置，仍为 2,723,268 字节）。
+- **未验证 / 边界**：真实 Ren'Py 8.x 中的字体加载、`Character(who_font=…)` / `style say_* / nvl_*` 对 `kind=nvl` 与目标工程自定义 `style` 的优先级、中文字形覆盖与 NVL 窗口 screen 字体均**未实机验证**；右键快捷菜单是编辑器交互，同一 `sound` 通道重叠仍会互相打断；字体素材仅支持 `.ttf` / `.otf`（≤ 20MB）。
+
 ## 2026-12-19 · AI 交接文档与 GitHub 发布信息
 
 为让其他 AI / 维护者可以接手，补充了交接资料并更新实际发布地址（无功能、无版本变化，仍为 `1.0.1`）：

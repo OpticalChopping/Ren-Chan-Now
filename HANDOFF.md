@@ -1,6 +1,6 @@
 # HANDOFF.md — project handoff snapshot
 
-> Updated: 2026-12-19. This is the dated state snapshot for the next AI/maintainer.
+> Updated: 2026-12-20. This is the dated state snapshot for the next AI/maintainer.
 > Read [AGENTS.md](AGENTS.md) for the operating guide, constraints and commands.
 > Product docs: [README.md](README.md) and [docs/README.md](docs/README.md).
 
@@ -15,13 +15,15 @@
 | Version | `1.0.1` (`package.json`) |
 | License | MIT ([LICENSE](LICENSE)); third-party notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 | Base commit | `20dea51` — `chore: initial commit (Ren'Py StageLab 1.0.1)` |
-| Handoff commit | `b148574` — `docs: add AI handoff guide and repository publishing info`; rebased over the maintainer's README edit `7c7657d` and pushed to `origin/main` (verified 2026-12-19) |
+| Handoff commit | `b148574` — `docs: add AI handoff guide and repository publishing info`; followed by `74eb425` (docs handoff record). 2026-12-20 的右键快捷菜单与字体排版改动尚未提交（以 `git status -sb` 为准） |
 | Tech stack | React 18, TypeScript 5.9, Vite 6, Zustand, CodeMirror 6, JSZip, IndexedDB; Node local launcher; Vitest + Playwright |
 | Node / Chrome used | Node 24.20 (Node 20+ supported); Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe` (auto-detected by tests) |
 
 ## What is complete
 
 - **8 top-level tabs**: 舞台 / 路线图 / 界面 / 开场菜单 / 成就 / 素材库 / 变量 / 脚本.
+- **Right-click quick editing (2026-12-20)**: right-click stage canvas → stage properties / font & typography / character fonts & colors / duplicate / set start / delete (confirm); right-click timeline clips → quick edit dialogue / NVL, open properties, seek, duplicate, delete; right-click any dialogue or NVL clip (or the ADV box / NVL page in preview) → one-click preset effects (flash / shake / zoom / blur / letterbox) and SFX assets at the clip start; right-click preview sprites / UI overlays → their event menu. Generic `ContextMenu` portal with viewport clamping, keyboard navigation and `data-action` hooks; `QuickEditDialog` for dialogue and NVL pages.
+- **Typography (2026-12-20)**: TTF / OTF font assets in `fonts/` (≤ 20MB, uploaded in 字体与排版 or the asset library); `Project.typography.advFontId / nvlFontId`; per-character `fontId` / `textColor` alongside the existing name/theme `color`. Browser preview uses FontFace; `stage_characters.rpy` emits `style say_dialogue / say_label` and `style nvl_dialogue / nvl_label / nvl_thought` plus `Character(who_font / what_font / what_color)` (narrators with custom font/text color become `Character(None, …)`). Font files export to `game/fonts/`; E2E fixtures are Noto Sans / Serif SC subsets (OFL).
 - Stage editor: multi-track timeline (dialogue, NVL, sprites, UI, BGM, SFX, effects, choices,
   variables), live preview, debug HUD, undo/redo, IndexedDB autosave, import/export project JSON.
 - Route graph, variable manager, asset library, script editor (generated files + manual
@@ -42,8 +44,8 @@
   local data, service worker); APK support **removed** (see below).
 - GitHub housekeeping: `.gitignore`, `.gitattributes`, `.editorconfig`, `.github/workflows/ci.yml`
   (typecheck/tests/docs/build), `.github/workflows/pages.yml` (build + deploy `dist/` to Pages).
-- Documentation set: 17 Markdown files (README, CHANGELOG, 15 under `docs/`), 33 screenshots
-  (01–22, 25–33). Screenshots 29–31 regenerated with a temporary `V:` drive so no local username
+- Documentation set: 17 Markdown files (README, CHANGELOG, 15 under `docs/`), 35 screenshots
+  (01–22, 25–35; 34 = context menu, 35 = typography). Screenshots 29–31 regenerated with a temporary `V:` drive so no local username
   path appears. Old APK screenshots 23/24 removed.
 - License: MIT for original code/docs/demo assets (`LICENSE`), `"license": "MIT"` in `package.json`,
   README 许可证 section, third-party notices with full MIT/ISC/Apache-2.0 texts.
@@ -65,17 +67,17 @@
   `https://github.com/OpticalChopping/Ren-Chan-Now.git`. Older instructions/messages may mention
   `opticalchopping/renpy-stagelab`; the public repo name is `Ren-Chan-Now`.
 
-## Verification record (2026-12-19, local Windows + Chrome)
+## Verification record (2026-12-20, local Windows + Chrome)
 
 | Check | Result / notes |
 |---|---|
 | `npm run typecheck` | pass |
 | `npm run build` | pass (Vite; `dist/` ignored; no APK copy anymore) |
-| `npm test` | **13 files / 94 tests pass** |
-| `npm run e2e` | **25 steps pass** (Chrome headless, 1600×1000; writer step 430×900). Requires built `dist/` + local launcher at 4173. E2E overwrites screenshots 01–22, 25–28, 32–33 and downloads `screenshots/e2e-*` artifacts. |
+| `npm test` | **14 files / 102 tests pass** (added `tests/fonts.test.ts`: 8 tests) |
+| `npm run e2e` | **27 steps pass** (Chrome headless, 1600×1000; writer step 430×900). Step 25 right-click context menu, step 26 typography, step 27 writer PWA. Requires built `dist/` + local launcher at 4173 (with permission to spawn terminal child processes). E2E overwrites screenshots 01–22, 25–28, 32–35 and downloads `screenshots/e2e-*` artifacts. |
 | `npm run check:server` | pass (needs preview server; terminal API, auth, 409, stop/logs) |
 | `npm run check:renpy` | pass — isolated launcher random port, isolated temp config dir, fake SDK/fake project; API + UI; writes screenshots 29–31. Run with `TEMP`/`TMP` on temporary mapped drive `V:` for path-sanitized screenshots. |
-| `npm run docs:check` | **17 Markdown files, 0 problems** (may be 17 after root handoff files; they are not in the docs count) |
+| `npm run docs:check` | **17 Markdown files, 0 problems** (after 2026-12-20 docs sync) |
 | `npm run sample` | not rerun after last source changes; existing sample is 2,723,268 bytes, includes `STEAM_ACHIEVEMENTS.json`, 20 assets, 50 SVGs |
 | Static GitHub Pages-style subpath | tested earlier with a local server at `/renpy-stagelab/`: editor + `/writer/` loaded, images loaded; only expected `/api/session` 404; **live GitHub Pages not verified** |
 | Git push | Base commit `20dea51`, maintainer README edit `7c7657d`, and handoff commit `b148574` are all on `origin/main`; remote page HTTP 200 verified. A follow-up docs commit recording this status may be the next local commit; check `git status -sb`. |
@@ -85,6 +87,12 @@
 1. **Real Ren'Py SDK not installed/verified**: `achievement.*`, `config.steam_appid`,
    `config.start_interact_callbacks`, `run`/Lint/--error-code/output handling, icons and the
    generated screens were only checked via unit tests, generated text, fake SDK/project and E2E.
+   The 2026-12-20 typography feature is in the same position: `stage_characters.rpy` emits
+   `style say_dialogue / say_label` (ADV), `style nvl_dialogue / nvl_label / nvl_thought` (NVL) and
+   `Character(who_font / what_font / what_color)` (narrator custom styling uses `Character(None, …)`),
+   while browser preview uses FontFace. Real Ren'Py font loading, CJK glyph coverage, NVL window
+   screen fonts and init-order precedence against a target project's own `style` overrides are
+   **not verified**; check them in a real project (Lint + run).
    Real acceptance checklists: `docs/renpy-sdk-integration-guide.md` §6,
    `docs/steam-achievements-guide.md` §10, `docs/menus-and-splash-guide.md`.
 2. **Real Steam/Steamworks not verified**: no Steam client/backend. StageLab does not call
@@ -114,7 +122,11 @@
      local usernames. E2E artifacts `screenshots/e2e-export.zip` are intentionally ignored;
      `e2e-steam-achievements.json`, `e2e-log-export.txt`, `e2e-writer-draft.stagewriter.json` are
      tracked small artifacts.
-   - `.tmp/`, `logs/`, `node_modules/`, `dist/`, `*.tsbuildinfo` are ignored; never commit them.
+    - `.tmp/`, `logs/`, `node_modules/`, `dist/`, `*.tsbuildinfo` are ignored; never commit them.
+    - 2026-12-20: `npm run e2e` now has 27 steps and writes screenshots 34–35; step 26 uploads
+      `tests/fixtures/e2e-adv-sans.otf` / `e2e-nvl-serif.otf` (Noto CJK subsets under SIL OFL,
+      license in `tests/fixtures/OFL-NotoCJK.txt`) and asserts FontFace loading and generated
+      `stage_characters.rpy`. The fixture fonts are tiny subsets for tests, not product fonts.
 7. **License**: `Copyright (c) 2026 Ren'Py StageLab contributors` is generic; maintainer may
    replace with their legal name. Demo assets are original/procedurally generated; no third-party
    images/music. Dependencies are documented in `THIRD_PARTY_NOTICES.md`; update it if adding

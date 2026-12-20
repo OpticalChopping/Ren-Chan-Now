@@ -13,6 +13,7 @@ import { LogDock } from './components/LogDock';
 import { UiEditorView } from './components/UiEditorView';
 import { FrontendEditorView } from './components/FrontendEditorView';
 import { AchievementsView } from './components/AchievementsView';
+import { ensureProjectFontsLoaded } from './lib/fonts';
 
 function isEditable(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -29,6 +30,14 @@ export default function App() {
   const modal = useApp((s) => s.modal);
   const confirm = useApp((s) => s.confirm);
   const theme = useApp((s) => s.theme);
+  const quickEditEventId = useApp((s) => s.quickEditEventId);
+  // 只有字体素材集合变化时才重新注册 FontFace，避免每次编辑都触发 App 重渲染。
+  const fontSignature = useApp((s) =>
+    s.project.assets
+      .filter((a) => a.kind === 'font')
+      .map((a) => `${a.id}:${a.url.length}:${a.url.slice(-16)}`)
+      .join('|'),
+  );
 
   useEffect(() => {
     void useApp.getState().hydrate();
@@ -39,10 +48,15 @@ export default function App() {
     document.documentElement.style.colorScheme = theme;
   }, [theme]);
 
+  // 注册字体素材到浏览器，供预览与字体排版弹窗实时显示。
+  useEffect(() => {
+    void ensureProjectFontsLoaded(useApp.getState().project);
+  }, [fontSignature]);
+
   // 弹窗打开时暂停预览，避免在弹窗背后继续播放音频
   useEffect(() => {
-    if (modal || confirm) useApp.getState().pause();
-  }, [modal, confirm]);
+    if (modal || confirm || quickEditEventId) useApp.getState().pause();
+  }, [modal, confirm, quickEditEventId]);
 
   // 全局快捷键：撤销 / 重做 / Escape
   useEffect(() => {

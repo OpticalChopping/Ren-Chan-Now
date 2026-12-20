@@ -17,6 +17,7 @@
 - Ren'Py 脚本由 `label`、对白/旁白语句、`define`、`default`、`init`、Python 单行/块、流程控制与图像/音频语句组成；缩进定义块。
 - `default` 在启动时初始化变量，会自动参与存档与 rollback；`define` 适合定义角色、转场等常量（[Python Statements](https://www.renpy.org/doc/html/python.html)、[Store Variables](https://www.renpy.org/doc/html/store_variables.html)）。
 - `Character(...)` 默认是 ADV 风格；传入 `kind=nvl` 切换到 NVL 角色；`narrator` 是内置 ADV 旁白，`nvl_narrator` 是内置 NVL 旁白（[Dialogue](https://www.renpy.org/doc/html/dialogue.html)、[NVL-Mode Tutorial](https://www.renpy.org/doc/html/nvl_mode.html)）。
+- `Character(...)` 接受以 `who_` / `what_` / `window_` 开头的样式属性（去前缀后分别作用于姓名、对白、窗口），如 `who_font`、`what_font`、`what_color`、`color`；ADV 默认样式为 `say_label` / `say_dialogue`，NVL 默认样式为 `nvl_label` / `nvl_dialogue` / `nvl_thought`（[Dialogue § Styling Text and Windows](https://www.renpy.org/doc/html/dialogue.html)、[Styles](https://www.renpy.org/doc/html/style.html)）。NVL 样式继承自对应 `say_*`，但 NVL 窗口标题 / 页码仍来自目标工程 GUI / `screens.rpy`。
 - 简单表达式与 `$` 单行 Python 可以修改 store 中的变量，从而驱动分支（[Python Statements](https://www.renpy.org/doc/html/python.html)）。
 
 **StageLab 的实现**
@@ -25,6 +26,7 @@
 - `stage_characters.rpy` 为每个角色输出 `define id = Character("显示名", color="#......")`；NVL 角色附加 `kind=nvl`。
 - 旁白：`id === "narrator"` 不再重复定义（使用内置 narrator）；NVL 旁白定义为 `define narrator_nvl = nvl_narrator`。
 - 支持每个角色一份 ADV 声明与一份 NVL 声明（`akari` / `akari_nvl`），因此同一角色可以在普通对白与 NVL 页之间切换。
+- 「字体与排版」生成 `style say_dialogue / say_label`（ADV）与 `style nvl_dialogue / nvl_label / nvl_thought`（NVL）的 `font` 覆盖，并把角色 `fontId` / `textColor` 写入 `Character(who_font=…, what_font=…, what_color=…)`。为旁白设置独立字体或台词颜色时改为 `Character(None, …)`；仅主题色仍使用内置旁白。由于本环境未安装真实 SDK，`who_font` / `what_font` 对 `kind=nvl` 的实际效果与目标项目自定义 `style` 的初始化优先级仍需实机确认。
 
 **取舍**：角色标识符需为合法 Python 标识符并在工程内唯一；体检会检查关键字与重名。角色改名会同步对白 / NVL 引用，但不会自动改写手写的条件表达式（UI 会提示）。
 

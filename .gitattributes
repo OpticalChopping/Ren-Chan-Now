@@ -14,6 +14,8 @@
 *.ogg binary
 *.opus binary
 *.flac binary
+*.ttf binary
+*.otf binary
 *.apk binary
 *.zip binary
 *.keystore binary

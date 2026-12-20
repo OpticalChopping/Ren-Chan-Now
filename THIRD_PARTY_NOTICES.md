@@ -34,7 +34,8 @@ Ren'Py StageLab 的**原创代码与原创演示素材**以 [LICENSE](LICENSE)�
 ## 演示素材与字体
 
 - 演示工程的背景 / 立绘 / UI 图标 / BGM / 音效由本仓库 `scripts/gen_*.py` **程序化原创生成**（见 README「演示素材与脚本再生成」），未包含第三方受版权保护的图片、音乐或录音。
-- 「墨稿」PWA 图标由项目内脚本生成；界面字体使用操作系统自带字体（`Segoe UI`、`PingFang SC`、`Microsoft YaHei`、`Noto Sans/Serif SC` 等），仓库不分发字体文件。
+- 「墨稿」PWA 图标由项目内脚本生成；界面字体使用操作系统自带字体（`Segoe UI`、`PingFang SC`、`Microsoft YaHei`、`Noto Sans/Serif SC` 等），产品界面不随仓库分发字体文件。
+- **E2E 测试字体夹具**：`tests/fixtures/e2e-adv-sans.otf` 与 `tests/fixtures/e2e-nvl-serif.otf` 是 [Noto Sans SC](https://github.com/notofonts/noto-cjk) / [Noto Serif SC](https://github.com/notofonts/noto-cjk) 的小型子集，仅用于字体上传 / 预览 / 生成脚本的自动化测试；按 **SIL Open Font License 1.1** 分发，许可全文见 [tests/fixtures/OFL-NotoCJK.txt](tests/fixtures/OFL-NotoCJK.txt)。它们不是 StageLab 的运行时字体，也不会自动加入用户导出的 Ren'Py 工程。
 - 编辑器界面中的 Lucide 图标按上文 `lucide-react` 的 ISC / MIT 条款使用。
 - 注意：本仓库不包含 Ren'Py SDK、Steamworks SDK 或 Steam 客户端；由 StageLab 导出的 Ren'Py 工程与用户创作内容不因此改变归属，仍由用户自行决定其许可。
 

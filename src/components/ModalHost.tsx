@@ -30,6 +30,7 @@ import {
   Sun,
   Trophy,
   Trash2,
+  Type,
   Users,
   Workflow,
   X,
@@ -39,9 +40,12 @@ import type { CharacterDef, LintIssue, Project } from '../types';
 import { validateProject } from '../lib/validator';
 import { getStage } from '../lib/compiler';
 import { buildRenpyZip, downloadBlob, downloadText, serializeProject, safeFileName } from '../lib/exporter';
-import { Segmented, Switch, TextInput, Kbd } from './common';
+import { Segmented, Select, Switch, TextInput, Kbd } from './common';
 import { ModalShell } from './ModalShell';
 import { RenpyLinkDialog } from './RenpyLinkDialog';
+import { TypographyModal } from './TypographyModal';
+import { QuickEditDialog } from './QuickEditDialog';
+import { projectFontAssets } from '../lib/fonts';
 
 // ------------------------------------------------------------------------------------------------
 // Help
@@ -83,9 +87,9 @@ function HelpModal() {
           <div className="help-steps">
             {[
               { icon: <Clapperboard size={17} />, title: '1 · 搭一个舞台', text: '在左侧「舞台」列表新建舞台，在右侧选择主背景与开场转场。左侧切到「素材」可把立绘、UI 拖到预览画布上——松开鼠标即落在当前播放头，随后可直接拖动位置、拖动选中框角上的圆点缩放（超出画面的角会自动让位给可见角）。' },
-              { icon: <ListChecks size={17} />, title: '2 · 编排时间轴', text: '时间轴有 对白 / NVL 段落 / 画面 / 演出 / BGM / 音效 / 分支 / 变量 八条轨道。用上方按钮在播放头处插入事件；拖动片段改起点，拖片段右缘改时长。立绘与 BGM 的显示跨度由后续 hide / 替换 / BGM 事件或舞台结束推导。' },
+              { icon: <ListChecks size={17} />, title: '2 · 编排时间轴', text: '时间轴有 对白 / NVL 段落 / 画面 / 演出 / BGM / 音效 / 分支 / 变量 八条轨道。用上方按钮在播放头处插入事件；拖动片段改起点，拖片段右缘改时长。立绘与 BGM 的显示跨度由后续 hide / 替换 / BGM 事件或舞台结束推导。右键对白片段可快速编辑、添加预制演出效果与音效，或复制 / 删除；右键舞台画布可打开舞台属性、字体排版或删除舞台。' },
               { icon: <BookOpenText size={17} />, title: '3 · 把 NVL 段落插进普通对白', text: '点击时间轴「NVL」插入一个全文段落，填入多行台词。导出时自动生成 nvl show dissolve → nvl clear → 多行 NVL 对白 → nvl clear → nvl hide dissolve，随后自动回到 ADV 对话框。NVL 行必须使用 kind=nvl 的角色（项目默认已提供 shizuku_nvl、akari_nvl、narrator_nvl）。' },
-              { icon: <Sparkles size={17} />, title: '4 · 把控演出', text: '在「演出」轨插入闪白、镜头震动、推拉、模糊或电影黑边，在右侧调整强度与时长；在立绘事件里设置淡入、滑入、缩放等入场动画，并拖动滑块调整位置、缩放、层级与入场强度。' },
+              { icon: <Sparkles size={17} />, title: '4 · 把控演出', text: '在「演出」轨插入闪白、镜头震动、推拉、模糊或电影黑边，在右侧调整强度与时长；在立绘事件里设置淡入、滑入、缩放等入场动画，并拖动滑块调整位置、缩放、层级与入场强度。右键任意对白片段或预览中的对白，可一键添加预制演出效果与音效。' },
               { icon: <Film size={17} />, title: '5 · 单舞台预览与调试', text: '按空格或播放按钮，在预览中实时查看当前舞台。到选项起点会自动暂停：直接点击选项就能按分支跳转到目标舞台，并携带变量变化。打开「调试 HUD」可看到当前活动 Cue、接下来的 Cue 与变量快照；打开「安全框」检查字幕区域。' },
               { icon: <Workflow size={17} />, title: '6 · 统筹路线与选择', text: '在「路线图」中拖动节点右侧端口到另一个节点，修改默认后继；彩色虚线是每个 menu 选项的 jump 分支。右侧面板可以修改默认后继、选项目标、查看谁通向当前舞台，也可一键自动布局。「分支」事件里可设置选项条件（if）与变量操作。' },
               { icon: <SlidersHorizontal size={17} />, title: '7 · 管理变量', text: '在「变量」页创建路线 bool、好感度 int、剧情标记等变量，编辑初值、范围与说明。列表会显示播放头时刻的实时快照；展开详情可查看每个变量在时间轴与选项中的引用位置并一键跳转。' },
@@ -94,6 +98,7 @@ function HelpModal() {
               { icon: <Trophy size={17} />, title: '10 · Steam 成就与解锁条件', text: '「成就」页统一编辑成就名称、描述、小图标、稀有标记、解锁条件与 Steam API 名称，并在「Steam 对接」填写 App ID。达到条件时，生成的 stage_ui.rpy 会在每次 interaction 开始时求值并调用 achievement.grant + achievement.sync；条件留空视为始终解锁。可在「Steamworks 清单」对照后台字段并下载 JSON 清单。真实 Steam 同步需要在 Ren\'Py 中安装 Steam Support、由 Steam 客户端启动游戏，并在 Steamworks 后台创建同名 API 成就；Steam 的稀有展示由全球解锁率决定。' },
               { icon: <BookOpenText size={17} />, title: '11 · 用「墨稿」在手机上积累灵感', text: '「墨稿」是随项目附带的手机写作 App（/writer/，可安装为 PWA）。在「灵感」页随时记下片段；在「手稿」页用【场景】/ 角色名：台词 / 【选项】写简易剧本；写完后到「导出」页导出 .stagewriter.json，再在 StageLab 工程菜单里点「导入写作 App 剧稿」。或者直接在工程菜单打开写作 App。' },
               { icon: <Code2 size={17} />, title: '12 · 脚本、注释与导出', text: '「脚本」页可随时查看生成的 7 个 .rpy 原文件；进入文件直接输入即可接管为手动覆盖，自动生成不再覆盖它，可随时恢复。每条原生语句自动带中文类型注释，可一键关闭。最后点击「导出工程」下载含 game/ 脚本、素材、按钮 SVG 背景与接入说明的 Ren\'Py ZIP。' },
+              { icon: <Type size={17} />, title: '13 · 字体与角色排版', text: '在工程菜单 / 顶部「字体与排版」上传 TTF / OTF 字体，为 ADV 常规舞台与 NVL 全屏文字页分别指定全局字体；在「角色管理」或字体弹窗中为每个说话角色设置独立字体、姓名颜色与台词颜色。导出时写入 stage_characters.rpy 的 style 与 Character(who_font / what_font / what_color)，字体素材复制到 game/fonts/。右键舞台也能直接打开字体与排版。' },
             ].map((s) => (
               <div key={s.title} className="help-step">
                 <div className="help-step-icon">{s.icon}</div>
@@ -176,6 +181,11 @@ function HelpModal() {
                   <td><a href="https://www.renpy.org/doc/html/dialogue.html" target="_blank" rel="noreferrer">Dialogue <ExternalLink size={10} /></a></td>
                 </tr>
                 <tr>
+                  <td><b>字体 / 角色排版</b></td>
+                  <td><code>style say_dialogue: font "fonts/adv.ttf"</code>、<code>style nvl_dialogue: font "fonts/nvl.ttf"</code>；角色独立字体 / 颜色用 <code>Character(..., who_font=..., what_font=..., what_color=...)</code></td>
+                  <td><a href="https://www.renpy.org/doc/html/dialogue.html" target="_blank" rel="noreferrer">Dialogue <ExternalLink size={10} /></a> · <a href="https://www.renpy.org/doc/html/style.html" target="_blank" rel="noreferrer">Styles <ExternalLink size={10} /></a></td>
+                </tr>
+                <tr>
                   <td><b>NVL 与 ADV 混排</b></td>
                   <td><code>define shizuku_nvl = Character("雫", kind=nvl, …)</code>；<code>nvl show dissolve</code> → <code>nvl clear</code> → <code>shizuku_nvl "…"</code> → <code>nvl clear</code> → <code>nvl hide dissolve</code>；NVL 菜单 <code>menu (nvl=True):</code></td>
                   <td><a href="https://www.renpy.org/doc/html/nvl_mode.html" target="_blank" rel="noreferrer">NVL-Mode Tutorial <ExternalLink size={10} /></a> · <a href="https://www.renpy.org/doc/html/menus.html#menu-arguments" target="_blank" rel="noreferrer">Menu Arguments <ExternalLink size={10} /></a></td>
@@ -230,6 +240,7 @@ function HelpModal() {
               ['← → ↑ ↓', '移动选中的立绘 / UI 叠加图（0.5% 屏幕）'],
               ['Shift + 方向键', '以 2% 屏幕步进移动选中叠加图'],
               ['Delete / Backspace', '删除选中的时间轴事件（可撤销）'],
+              ['右键舞台 / 对白', '快捷菜单：舞台属性与删除、对白快速编辑、预制演出效果与音效'],
               ['Esc', '取消选中事件 / 关闭弹窗'],
               ['Ctrl + 反引号', '打开 / 关闭日志与终端面板（Esc 下方、数字 1 左侧的键）'],
               ['双击时间轴片段', '播放头跳到该片段起点'],
@@ -313,6 +324,7 @@ function CharacterRow({ project, character }: { project: Project; character: Cha
   const showToast = useApp((s) => s.showToast);
   const [idDraft, setIdDraft] = useState(character.id);
   const [idError, setIdError] = useState('');
+  const fonts = projectFontAssets(project);
 
   useEffect(() => {
     setIdDraft(character.id);
@@ -410,12 +422,54 @@ function CharacterRow({ project, character }: { project: Project; character: Cha
           <Trash2 size={14} />
         </button>
       </div>
+      <div className="character-row-typography">
+        <div className="char-inline-field char-inline-color" title="台词正文颜色（Ren'Py what_color=）；未设置时沿用目标工程默认文字色">
+          <span className="char-inline-label">台词色</span>
+          <input
+            type="color"
+            value={character.textColor && /^#[0-9a-fA-F]{6}$/.test(character.textColor) ? character.textColor : '#f2f4fa'}
+            aria-label="角色台词颜色"
+            onChange={(e) => updateCharacter(character.id, { textColor: e.target.value }, { mergeKey: `char:${character.id}:textColor` })}
+          />
+          {character.textColor ? (
+            <button
+              type="button"
+              className="link-btn"
+              title="清除台词颜色，跟随目标工程默认文字色"
+              onClick={() => updateCharacter(character.id, { textColor: undefined }, { mergeKey: `char:${character.id}:textColor` })}
+            >
+              跟随默认
+            </button>
+          ) : (
+            <span className="char-inline-muted">跟随默认</span>
+          )}
+        </div>
+        <div className="char-inline-field char-inline-font">
+          <span className="char-inline-label">字体</span>
+          <Select
+            value={character.fontId ?? ''}
+            onChange={(v) => updateCharacter(character.id, { fontId: v || null }, { mergeKey: `char:${character.id}:font` })}
+            ariaLabel="角色字体"
+            title="角色独立字体：导出为 Character(who_font=…, what_font=…)；留空跟随 ADV / NVL 全局字体"
+          >
+            <option value="">默认（跟随 {character.kind === 'nvl' ? 'NVL' : 'ADV'} 字体）</option>
+            {fonts.map((f) => (
+              <option key={f.id} value={f.id}>{f.name} · {f.fileName}</option>
+            ))}
+            {character.fontId && !fonts.some((f) => f.id === character.fontId) && (
+              <option value={character.fontId}>（缺失字体）{character.fontId}</option>
+            )}
+          </Select>
+        </div>
+      </div>
       <div className="character-row-meta">
         <span className="character-kind-hint">
           {character.kind === 'nvl'
             ? 'NVL 角色：导出为 Character(…, kind=nvl)，只用于 NVL 段落与 NVL 菜单。'
             : character.isNarrator
-              ? 'ADV 旁白：使用 Ren\'Py 内置 narrator。'
+              ? character.fontId || character.textColor
+                ? 'ADV 旁白：已设置自定义字体 / 台词颜色，导出为 Character(None, …)。'
+                : 'ADV 旁白：使用 Ren\'Py 内置 narrator；设置字体或台词颜色后会导出 Character(None, …)。'
               : 'ADV 角色：导出为普通 Character(…)，用于底部对话框对白。'}
         </span>
         <input
@@ -433,6 +487,7 @@ function CharacterRow({ project, character }: { project: Project; character: Cha
 function CharactersModal() {
   const project = useApp((s) => s.project);
   const closeModal = useApp((s) => s.closeModal);
+  const openModal = useApp((s) => s.openModal);
   const addCharacter = useApp((s) => s.addCharacter);
   const adv = project.characters.filter((c) => c.kind === 'adv');
   const nvl = project.characters.filter((c) => c.kind === 'nvl');
@@ -449,6 +504,9 @@ function CharactersModal() {
         <>
           <div className="modal-foot-note">角色标识符会作为导出脚本中的 Character 变量名，修改后引用自动同步。</div>
           <div className="modal-foot-actions">
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => openModal('typography')} title="打开字体与排版：为 ADV / NVL 及每个角色分配字体与台词颜色">
+              <Type size={14} /> 字体与排版…
+            </button>
             <button type="button" className="btn btn-outline btn-sm" onClick={() => addCharacter('adv')} title="添加一个用于普通底部对话框的 ADV 角色（Character）"><Plus size={14} /> 添加 ADV 角色</button>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => addCharacter('nvl')} title="添加一个 kind=nvl 的角色，用于插入式 NVL 全屏文字页"><Plus size={14} /> 添加 NVL 角色</button>
           </div>
@@ -459,7 +517,8 @@ function CharactersModal() {
         <div className="help-callout is-subtle">
           <BookOpenText size={16} />
           <div>
-            Ren'Py 的 NVL 模式需要 <code>Character(…, kind=nvl)</code> 角色。为了在普通 ADV 对白中随时插入 NVL 全文页，请为出场的角色各准备一个 <b>ADV 版</b> 与一个 <b>NVL 版</b>（例如 <code>shizuku</code> / <code>shizuku_nvl</code>）；旁白由内置 <code>narrator</code> 与 <code>nvl_narrator</code> 提供。修改标识符会自动同步时间轴里的对白引用。
+            Ren'Py 的 NVL 模式需要 <code>Character(…, kind=nvl)</code> 角色。为了在普通 ADV 对白中随时插入 NVL 全文页，请为出场的角色各准备一个 <b>ADV 版</b> 与一个 <b>NVL 版</b>（例如 <code>shizuku</code> / <code>shizuku_nvl</code>）；旁白由内置 <code>narrator</code> 与 <code>nvl_narrator</code> 提供。修改标识符会自动同步时间轴里的对白引用。<br />
+            每个角色可以在下方设置独立<b>字体</b>与<b>台词颜色</b>；ADV 与 NVL 的全局字体请到「字体与排版…」分配。
           </div>
         </div>
       </div>
@@ -880,14 +939,17 @@ function Toast() {
 
 export function ModalHost() {
   const modal = useApp((s) => s.modal);
+  const quickEditEventId = useApp((s) => s.quickEditEventId);
   return (
     <>
       {modal === 'help' && <HelpModal />}
       {modal === 'characters' && <CharactersModal />}
+      {modal === 'typography' && <TypographyModal />}
       {modal === 'export' && <ExportModal />}
 {modal === 'new-project' && <NewProjectModal />}
 {modal === 'lint' && <LintModal />}
-{modal === 'renpy-link' && <RenpyLinkDialog />}
+      {modal === 'renpy-link' && <RenpyLinkDialog />}
+      {quickEditEventId && <QuickEditDialog key={quickEditEventId} eventId={quickEditEventId} />}
       <ConfirmDialog />
       <Toast />
     </>

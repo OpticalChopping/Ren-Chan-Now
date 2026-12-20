@@ -24,7 +24,7 @@ For product documentation start at [docs/README.md](docs/README.md) and [README.
   (`idb-keyval`); local Node launcher (`scripts/serve.mjs`, built-ins only); Playwright E2E;
   Vitest unit tests.
 - **Current status**: all local checks pass as of the handoff date:
-  `typecheck`, `build`, Vitest **13 files / 94 tests**, E2E **25 steps**, `check:server`,
+  `typecheck`, `build`, Vitest **14 files / 102 tests**, E2E **27 steps**, `check:server`,
   `check:renpy`, `docs:check` (**17 Markdown files**). See HANDOFF for the exact verification log.
   Real Ren'Py SDK and real Steam/Steamworks have *not* been verified in this environment.
 
@@ -72,9 +72,10 @@ src/                         React app
     AchievementsView.tsx     Steam achievement editor, wall + Steamworks checklist
     ScriptEditorView.tsx, CodeEditor.tsx
     RenpyLinkDialog.tsx, ModalShell.tsx, ModalHost.tsx (help/export/new project/lint/confirm/toast)
+    ContextMenu.tsx, contextMenus.tsx, QuickEditDialog.tsx, TypographyModal.tsx (right-click menus, quick edit, typography)
     WriterImportDialog.tsx, LogDock.tsx, TooltipLayer.tsx, common.tsx
   lib/
-    compiler.ts              generates 7 .rpy files (script, characters, variables, transforms,
+    compiler.ts              generates 7 .rpy files (script, characters + font styles, variables, transforms,
                              effects, ui [achievements + buttons], frontend)
     validator.ts             project lint issues
     exporter.ts              Ren'Py ZIP + RENPY_EXPORT_README.md + STEAM_ACHIEVEMENTS.json; downloads
@@ -82,6 +83,7 @@ src/                         React app
     preview.ts, lanes.ts, factories.ts, describe.ts, ui.ts, frontend.ts
     assets.ts, storage.ts, logger.ts, terminal.ts
     steamAchievements.ts     API-name rules, readiness, manifest, icon specs
+    fonts.ts                 font asset detection, CSS font stacks, browser FontFace preview
     renpyLink.ts             client for local Ren'Py SDK endpoints
     writerImport.ts          .stagewriter.json parser / import plan
 public/
@@ -94,10 +96,10 @@ scripts/
   export-sample.mjs          regenerates samples/ using running server + Chrome
   check-docs.mjs             relative link / anchor checker
   gen_*.py                   procedural demo/icon generators
-tests/                       Vitest unit tests (13 files, 94 tests) + e2e.mjs + fixtures
+tests/                       Vitest unit tests (14 files, 102 tests) + e2e.mjs + fixtures (incl. OFL Noto subsets)
 docs/                        full documentation (15 files; docs/README.md is the index)
 samples/                     clean exported Ren'Py ZIP + extracted folder + writer demo JSON
-screenshots/                 33 PNG screenshots + small E2E artifacts
+screenshots/                 35 PNG screenshots + small E2E artifacts
 .github/workflows/           ci.yml + pages.yml
 README.md, CHANGELOG.md, LICENSE, THIRD_PARTY_NOTICES.md, AGENTS.md, HANDOFF.md, CLAUDE.md
 ```
@@ -137,7 +139,17 @@ validator and exporter. Keep that separation when changing features.
 - Static GitHub Pages build: Vite uses `base: './'`; static deployment works under a repo
   subpath, but `/api/session` returns 404 (expected) and terminal/Ren'Py SDK/LAN features are
   unavailable. The writer PWA is served at `/writer/`.
-- Help modal has **12 quickstart steps**; step 10 covers Steam achievements, step 11 writer PWA.
+- Right-click quick actions: stage menu (properties / typography / character fonts / duplicate / set start /
+  delete), event menu (properties / seek / duplicate / delete; dialogue & NVL also quick edit + preset
+  effects / SFX at the clip start), and preview element / dialogue / NVL menus. `QUICK_EFFECT_PRESETS`
+  and `insertPresetEffect` / `insertPresetSfx` are authoritative; `data-action` attributes are E2E hooks.
+- Typography: `AssetKind` includes `'font'` (`.ttf` / `.otf`, ≤ 20MB, exported to `fonts/`);
+  `Project.typography = { advFontId, nvlFontId }`; `CharacterDef.textColor` / `fontId`. Browser preview
+  uses FontFace; `stage_characters.rpy` emits `style say_dialogue / say_label` (ADV),
+  `style nvl_dialogue / nvl_label / nvl_thought` (NVL) and `Character(..., who_font / what_font / what_color)`
+  (custom narrator font/text color uses `Character(None, …)`). Real Ren'Py font rendering / style init
+  precedence is **not verified**; keep that caveat.
+- Help modal now has **13 quickstart steps** (step 13 typography / right-click; steps 10–11 unchanged).
 - No Android/APK: no `android/`, `release/`, APK scripts/XML/screenshots, APK docs or APK
   downloads. `Writer.bat` is LAN PWA only.
 
@@ -148,7 +160,7 @@ Node.js 20+ (Node 24 used here); npm; Chrome/Chromium for E2E and `check:renpy`.
 ```bash
 npm ci                 # or npm install
 npm run typecheck
-npm test               # Vitest: 13 files / 94 tests currently
+npm test               # Vitest: 14 files / 102 tests currently
 npm run build          # tsc -b && vite build; dist/ is ignored
 npm run docs:check     # currently 17 Markdown files, 0 problems
 ```
@@ -161,7 +173,7 @@ $env:TMP = $env:TEMP
 New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
 ```
 
-**E2E** (25 steps; requires the built app + local launcher + Chrome; not in CI):
+**E2E** (27 steps; requires the built app + local launcher + Chrome; not in CI):
 
 ```bash
 npm run build
@@ -175,11 +187,11 @@ it starts its own isolated launcher/random port/temp config dir and uses a fake 
 
 ### Screenshots / regenerated artifacts
 
-- Screenshot numbers: `01`–`22`, `25`–`33` (33 PNGs). **23/24 intentionally removed** with the
-  APK. `29`–`31` come from `npm run check:renpy`; `32`–`33` from E2E; `01`–`22` and `25`–`28`
-  are E2E screenshots. `screenshots/e2e-export.zip` is a temporary E2E download (ignored);
+- Screenshot numbers: `01`–`22`, `25`–`35` (35 PNGs). **23/24 intentionally removed** with the
+  APK. `29`–`31` come from `npm run check:renpy`; `32`–`35` from E2E (`34` context menu, `35`
+  typography); `01`–`22` and `25`–`28` are E2E screenshots. `screenshots/e2e-export.zip` is a temporary E2E download (ignored);
   other `e2e-*.json/txt` artifacts are tracked.
-- `npm run e2e` overwrites `01`–`22`, `25`–`28`, `32`–`33`. `npm run check:renpy` overwrites
+- `npm run e2e` overwrites `01`–`22`, `25`–`28`, `32`–`35`. `npm run check:renpy` overwrites
   `29`–`31`.
 - **Path hygiene**: running `check:renpy` normally makes the fake SDK/config paths use the OS
   temp directory, which can expose a local Windows username in screenshots 29–31. The committed
@@ -212,10 +224,10 @@ it starts its own isolated launcher/random port/temp config dir and uses a fake 
 
 See [HANDOFF.md](HANDOFF.md) for the dated snapshot. Summary:
 
-- Verified locally: typecheck, build, 94 unit tests, 25-step E2E, `check:server`, `check:renpy`
+- Verified locally: typecheck, build, 102 unit tests, 27-step E2E, `check:server`, `check:renpy`
   (fake SDK), `docs:check`, sample 2,723,268 bytes, GitHub Pages-style static subpath load
   (editor + writer; expected `/api/session` 404).
-- **Not verified**: real Ren'Py SDK Lint/launch/Steam sync, real Steam client/Steamworks backend,
+- **Not verified**: real Ren'Py SDK Lint/launch/Steam sync, real Ren'Py font loading / CJK glyph coverage / style precedence, real Steam client/Steamworks backend,
   real Android hardware (APK is removed), GitHub Actions/Pages live deployment from this
   environment (workflow files exist; enable Pages → Source: GitHub Actions in repo settings).
 - The removed APK source/artifacts are not in the repository. Do not restore them without a

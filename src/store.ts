@@ -5,6 +5,7 @@ import type {
   Asset,
   AssetKind,
   CharacterDef,
+  EffectType,
   FeatureDef,
   FeatureKind,
   MenuActionType,
@@ -17,11 +18,12 @@ import type {
   Stage,
   StageEvent,
   StudioLogoDef,
+  TypographySettings,
   UiButtonDef,
   UiSetDef,
   VariableDef,
 } from './types';
-import { CATEGORY_LABEL } from './types';
+import { CATEGORY_LABEL, EFFECT_LABEL } from './types';
 import { createBlankProject, createSeedProject } from './seed';
 import { loadStoredProject, saveStoredProject } from './lib/storage';
 import { addLog } from './lib/logger';
@@ -43,6 +45,8 @@ import {
 import {
   createEventForAsset,
   createEventOfType,
+  createPresetEffectEvent,
+  createPresetSfxEvent,
   cloneUiButton,
   defaultMenuButtonStyle,
   makeDefaultOpening,
@@ -64,6 +68,7 @@ import {
   uniqueUiSetSlug,
   type InsertKind,
 } from './lib/factories';
+import { normalizeTypography } from './lib/fonts';
 import {
   MENU_ACTIONS_BY_KIND,
   MENU_KIND_ORDER,
@@ -74,7 +79,7 @@ import {
 } from './lib/frontend';
 import { UI_BUTTON_STYLE_DEFAULTS, clampButtonCenter, clampButtonSize, sanitizeUiIdentifier } from './lib/ui';
 
-export type ModalType = 'help' | 'export' | 'new-project' | 'characters' | 'shortcuts' | 'lint' | 'renpy-link';
+export type ModalType = 'help' | 'export' | 'new-project' | 'characters' | 'typography' | 'shortcuts' | 'lint' | 'renpy-link';
 export type ThemeMode = 'dark' | 'light';
 
 export interface ToastState {
@@ -143,6 +148,8 @@ interface AppState {
   modal: ModalType | null;
   confirm: ConfirmState | null;
   toast: ToastState | null;
+  /** 快速编辑弹窗当前编辑的事件 id（由右键菜单或快捷入口打开） */
+  quickEditEventId: string | null;
 
   // lifecycle
   hydrate: () => Promise<void>;
@@ -157,6 +164,8 @@ interface AppState {
   setProjectMeta: (patch: Partial<Pick<Project, 'name' | 'subtitle' | 'author' | 'nvlRetro'>>) => void;
   /** 修改 Steam App ID（成就页用）；不会联网验证，也不保存任何 Steam 凭据。 */
   setSteamAppId: (appId: string) => void;
+  /** 修改 ADV / NVL 全局字体引用（字体素材 id 或 null）。 */
+  setTypography: (patch: Partial<TypographySettings>) => void;
   importProjectObject: (raw: unknown) => { ok: boolean; error?: string };
   /** 应用由写作 App 草稿生成的导入计划（见 src/lib/writerImport.ts）；重置历史并保存。 */
   applyWriterImport: (plan: WriterImportPlan) => void;
@@ -228,6 +237,12 @@ interface AppState {
   updateEvent: (eventId: string, patch: Partial<StageEvent>, opts?: MutateOptions) => void;
   removeEvent: (eventId: string) => void;
   duplicateEvent: (eventId: string) => void;
+  /** 在指定时间插入一个右键快捷预设演出特效；返回新事件 id。 */
+  insertPresetEffect: (effect: EffectType, start: number, preset?: { duration?: number; intensity?: number }) => string | null;
+  /** 在指定时间插入一个右键快捷音效；返回新事件 id。 */
+  insertPresetSfx: (assetId: string, start: number) => string | null;
+  openQuickEdit: (eventId: string) => void;
+  closeQuickEdit: () => void;
 
   // assets
   addAsset: (asset: Asset) => void;
@@ -511,7 +526,11 @@ function sanitizeImportedProject(raw: unknown): Project {
       : { width: 1920, height: 1080 },
     startStageId: typeof r.startStageId === 'string' ? r.startStageId : (r.stages[0] as Stage).id,
     assets: r.assets as Asset[],
-    characters: r.characters as CharacterDef[],
+    characters: (r.characters as CharacterDef[]).map((c) => ({
+      ...c,
+      textColor: typeof c.textColor === 'string' && c.textColor.trim() ? c.textColor.trim() : undefined,
+      fontId: typeof c.fontId === 'string' && c.fontId.trim() ? c.fontId.trim() : null,
+    })),
     variables: r.variables as VariableDef[],
     stages: (r.stages as Stage[]).map((s) => ({
       ...s,
@@ -548,6 +567,7 @@ function sanitizeImportedProject(raw: unknown): Project {
           ? (r.steam as { appId: string }).appId
           : '',
     },
+    typography: normalizeTypography(r.typography),
     nvlRetro: typeof r.nvlRetro === 'boolean' ? r.nvlRetro : true,
     createdAt: typeof r.createdAt === 'string' ? r.createdAt : nowIso(),
     updatedAt: nowIso(),
@@ -603,6 +623,7 @@ export const useApp = create<AppState>((set, get) => ({
   modal: null,
   confirm: null,
   toast: null,
+  quickEditEventId: null,
 
   // ---------------------------------------------------------------------------------------- lifecycle
   hydrate: async () => {
@@ -624,6 +645,7 @@ export const useApp = create<AppState>((set, get) => ({
       future: [],
       selectedStageId: firstStage?.id ?? '',
       selectedEventId: null,
+      quickEditEventId: null,
       selectedFeatureId: null,
       selectedUiButtonId: null,
       selectedUiSetId: project.uiSets[0]?.id ?? '',
@@ -703,6 +725,11 @@ export const useApp = create<AppState>((set, get) => ({
     const stage = getStage(state.project, state.selectedStageId);
     if (!asset || !stage) return;
     const start = opts?.start ?? state.playhead;
+    if (asset.kind === 'font') {
+      get().openModal('typography');
+      get().showToast('字体素材不会插入时间轴；请在「字体与排版」中分配给 ADV / NVL 或角色。', 'info');
+      return;
+    }
     if (asset.kind === 'background') {
       state.mutate((d) => {
         const s = d.stages.find((x) => x.id === stage.id);
@@ -783,6 +810,12 @@ export const useApp = create<AppState>((set, get) => ({
     }, { mergeKey: 'steam-app-id' });
   },
 
+  setTypography: (patch) => {
+    get().mutate((d) => {
+      d.typography = { ...normalizeTypography(d.typography), ...patch };
+    }, { mergeKey: 'typography' });
+  },
+
   importProjectObject: (raw) => {
     try {
       const project = sanitizeImportedProject(raw);
@@ -794,6 +827,7 @@ export const useApp = create<AppState>((set, get) => ({
         activeTab: 'stage',
         selectedStageId: stage?.id ?? '',
         selectedEventId: null,
+        quickEditEventId: null,
         selectedFeatureId: null,
         selectedUiButtonId: null,
         selectedUiSetId: project.uiSets[0]?.id ?? '',
@@ -826,6 +860,7 @@ export const useApp = create<AppState>((set, get) => ({
       activeTab: 'stage',
       selectedStageId: stage?.id ?? '',
       selectedEventId: null,
+      quickEditEventId: null,
       selectedFeatureId: null,
       selectedUiButtonId: null,
       selectedUiSetId: project.uiSets[0]?.id ?? '',
@@ -886,6 +921,7 @@ export const useApp = create<AppState>((set, get) => ({
     set({
       selectedStageId: id,
       selectedEventId: null,
+      quickEditEventId: null,
       selectedUiButtonId: null,
       playhead: 0,
       playing: false,
@@ -1513,6 +1549,46 @@ export const useApp = create<AppState>((set, get) => ({
     set({ selectedEventId: copy.id });
   },
 
+  insertPresetEffect: (effect, start, preset) => {
+    const state = get();
+    const stage = getStage(state.project, state.selectedStageId);
+    if (!stage) return null;
+    const event = createPresetEffectEvent(effect, start, preset);
+    state.mutate((d) => {
+      const s = d.stages.find((x) => x.id === stage.id);
+      if (!s) return;
+      s.events.push(event);
+      sortStageEvents(s);
+    });
+    set({ selectedEventId: event.id, activeTab: 'stage' });
+    get().showToast(`已在 ${event.start.toFixed(1)}s 添加演出「${EFFECT_LABEL[effect]}」`, 'success');
+    return event.id;
+  },
+
+  insertPresetSfx: (assetId, start) => {
+    const state = get();
+    const stage = getStage(state.project, state.selectedStageId);
+    if (!stage) return null;
+    const event = createPresetSfxEvent(state.project, assetId, start);
+    if (!event) {
+      get().showToast('未找到可用的音效素材，请先在素材库上传音效。', 'error');
+      return null;
+    }
+    const asset = state.project.assets.find((a) => a.id === assetId);
+    state.mutate((d) => {
+      const s = d.stages.find((x) => x.id === stage.id);
+      if (!s) return;
+      s.events.push(event);
+      sortStageEvents(s);
+    });
+    set({ selectedEventId: event.id, activeTab: 'stage' });
+    get().showToast(`已在 ${event.start.toFixed(1)}s 添加音效「${asset?.name ?? '音效'}」`, 'success');
+    return event.id;
+  },
+
+  openQuickEdit: (eventId) => set({ quickEditEventId: eventId, selectedEventId: eventId }),
+  closeQuickEdit: () => set({ quickEditEventId: null }),
+
   // ---------------------------------------------------------------------------------------- assets
   addAsset: (asset) => {
     get().addAssets([asset]);
@@ -1555,6 +1631,7 @@ export const useApp = create<AppState>((set, get) => ({
     const state = get();
     const asset = state.project.assets.find((a) => a.id === id);
     if (!asset) return;
+    const deletingFont = asset.kind === 'font';
     state.mutate((d) => {
       d.assets = d.assets.filter((a) => a.id !== id);
       for (const s of d.stages) {
@@ -1565,9 +1642,20 @@ export const useApp = create<AppState>((set, get) => ({
           return true;
         });
       }
+      if (deletingFont) {
+        for (const c of d.characters) if (c.fontId === id) c.fontId = null;
+        d.typography = normalizeTypography(d.typography);
+        if (d.typography.advFontId === id) d.typography.advFontId = null;
+        if (d.typography.nvlFontId === id) d.typography.nvlFontId = null;
+      }
     });
     if (state.selectedAssetId === id) set({ selectedAssetId: null });
-    get().showToast(`已删除素材「${asset.name}」，引用它的背景、立绘与音频事件已一并移除`, 'info');
+    get().showToast(
+      deletingFont
+        ? `已删除字体「${asset.name}」，ADV / NVL 与角色上的字体引用已重置为默认`
+        : `已删除素材「${asset.name}」，引用它的背景、立绘与音频事件已一并移除`,
+      'info',
+    );
   },
 
   setAssetFilter: (assetFilter) => set({ assetFilter }),

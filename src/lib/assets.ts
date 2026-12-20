@@ -4,6 +4,8 @@ import { uid, uniqueAssetFileName } from './factories';
 
 const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'webp', 'avif', 'svg'];
 const AUDIO_EXT = ['wav', 'mp3', 'ogg', 'opus', 'flac'];
+/** Ren'Py 8.x / FreeType 可直接加载的字体格式；浏览器也通过 FontFace API 预览同一文件。 */
+export const FONT_EXT = ['ttf', 'otf'];
 
 const FOLDER: Record<AssetKind, string> = {
   background: 'bg',
@@ -12,6 +14,7 @@ const FOLDER: Record<AssetKind, string> = {
   bgm: 'bgm',
   sfx: 'sfx',
   voice: 'voice',
+  font: 'fonts',
 };
 
 export function extensionOf(name: string): string {
@@ -31,6 +34,7 @@ export function isImageKind(kind: AssetKind): boolean {
 export function inferAssetKind(file: File): AssetKind {
   const ext = extensionOf(file.name);
   const lower = file.name.toLowerCase();
+  if (FONT_EXT.includes(ext)) return 'font';
   if (AUDIO_EXT.includes(ext)) {
     if (/(bgm|music|theme|ost|soundtrack)/.test(lower)) return 'bgm';
     if (/(voice|se_?voice|vocal)/.test(lower)) return 'voice';
@@ -81,22 +85,26 @@ export async function createAssetFromFile(file: File, requestedKind: AssetKind |
   const ext = extensionOf(file.name);
   const kind = requestedKind === 'auto' ? inferAssetKind(file) : requestedKind;
   const image = isImageKind(kind);
-  const allowed = image ? IMAGE_EXT : AUDIO_EXT;
+  const font = kind === 'font';
+  const allowed = image ? IMAGE_EXT : font ? FONT_EXT : AUDIO_EXT;
   if (!allowed.includes(ext)) {
     throw new Error(
-      `「${file.name}」格式不支持。${image ? '图片支持 png / jpg / webp / avif / svg' : '音频支持 wav / mp3 / ogg / opus / flac'}（Ren\'Py 8.x 常用格式）。`,
+      `「${file.name}」格式不支持。${image ? '图片支持 png / jpg / webp / avif / svg' : font ? '字体支持 ttf / otf（TrueType / OpenType）' : '音频支持 wav / mp3 / ogg / opus / flac'}（Ren\'Py 8.x 常用格式）。`,
     );
   }
   if (image && file.type && !file.type.startsWith('image/')) {
     // some browsers report empty type for svg, only block obvious mismatches
     if (!/svg/i.test(file.type) && !ext.includes('svg')) throw new Error(`「${file.name}」不是图片文件。`);
   }
-  if (!image && file.type && !file.type.startsWith('audio/') && !file.type.startsWith('video/')) {
+  if (font && file.type && !/font|sfnt|octet-stream/i.test(file.type)) {
+    throw new Error(`「${file.name}」不是可识别的字体文件（需要 TTF / OTF）。`);
+  }
+  if (!image && !font && file.type && !file.type.startsWith('audio/') && !file.type.startsWith('video/')) {
     throw new Error(`「${file.name}」不是音频文件。`);
   }
-  const maxBytes = image ? 25 * 1024 * 1024 : 30 * 1024 * 1024;
+  const maxBytes = image ? 25 * 1024 * 1024 : font ? 20 * 1024 * 1024 : 30 * 1024 * 1024;
   if (file.size > maxBytes) {
-    throw new Error(`「${file.name}」超过 ${image ? 25 : 30}MB 上限；请压缩后再导入（大文件会拖慢浏览器本地存储）。`);
+    throw new Error(`「${file.name}」超过 ${image ? 25 : font ? 20 : 30}MB 上限；请压缩后再导入（大文件会拖慢浏览器本地存储）。`);
   }
   const url = await readAsDataUrl(file);
   let width: number | undefined;
@@ -112,7 +120,7 @@ export async function createAssetFromFile(file: File, requestedKind: AssetKind |
     } catch (err) {
       throw new Error(`「${file.name}」无法作为图片载入：${err instanceof Error ? err.message : String(err)}`);
     }
-  } else {
+  } else if (!font) {
     duration = await readAudioDuration(url);
     if (duration === undefined) warning = `浏览器无法读取「${file.name}」的时长；仍可导出，但预览可能无法播放该格式。`;
   }
@@ -122,7 +130,7 @@ export async function createAssetFromFile(file: File, requestedKind: AssetKind |
     name: baseNameOf(file.name),
     kind,
     fileName,
-    mime: file.type || (image ? `image/${ext === 'jpg' ? 'jpeg' : ext}` : `audio/${ext}`),
+    mime: file.type || (image ? `image/${ext === 'jpg' ? 'jpeg' : ext}` : font ? `font/${ext}` : `audio/${ext}`),
     url,
     width,
     height,

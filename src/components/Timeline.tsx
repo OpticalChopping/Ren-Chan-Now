@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import {
   AudioLines,
@@ -31,6 +31,8 @@ import {
 } from '../lib/lanes';
 import type { InsertKind } from '../lib/factories';
 import { IconButton } from './common';
+import { ContextMenu, type ContextMenuState } from './ContextMenu';
+import { buildEventContextMenu } from './contextMenus';
 
 const LANE_ICONS: Record<string, React.ReactNode> = {
   dialogue: <MessageSquare size={12} />,
@@ -83,6 +85,8 @@ export function Timeline() {
   const setSnap = useApp((s) => s.setSnap);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
+  const closeContextMenu = useCallback(() => setCtxMenu(null), []);
   const stage = project.stages.find((s) => s.id === selectedStageId);
 
   const actualLen = stage ? computeStageLength(stage) : 12;
@@ -231,6 +235,14 @@ export function Timeline() {
     seek(clip.event.start, { pause: true });
   };
 
+  const handleClipContextMenu = (e: React.MouseEvent, clip: TimelineClip) => {
+    e.preventDefault();
+    e.stopPropagation();
+    selectEvent(clip.event.id);
+    if (playing) pause();
+    setCtxMenu(buildEventContextMenu(project, clip.event, e.clientX, e.clientY));
+  };
+
   const hasEvents = stage.events.length > 0;
 
   return (
@@ -350,6 +362,7 @@ export function Timeline() {
                       title={clip.title || clip.label}
                       data-event-id={clip.event.id}
                       onPointerDown={(e) => startClipDrag(e, clip)}
+                      onContextMenu={(e) => handleClipContextMenu(e, clip)}
                       onDoubleClick={(e) => {
                         e.stopPropagation();
                         handleDoubleClick(clip);
@@ -387,9 +400,10 @@ export function Timeline() {
         <span className="dot-sep">·</span>
         <span>点击 / 拖动刻度尺定位播放头</span>
         <span className="dot-sep">·</span>
-        <span>拖动片段改起点，拖右缘改时长，双击跳到片段起点</span>
+        <span>拖动片段改起点，拖右缘改时长，双击跳到起点，右键快速编辑 / 添加特效与音效</span>
         <span className="timeline-foot-right">按事件起点升序编译为 Ren'Py 语句</span>
       </div>
+      <ContextMenu menu={ctxMenu} onClose={closeContextMenu} />
     </section>
   );
 }

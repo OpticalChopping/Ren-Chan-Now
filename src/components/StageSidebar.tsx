@@ -11,6 +11,7 @@ import {
   Plus,
   Search,
   Star,
+  Type,
   Volume2,
 } from 'lucide-react';
 import { useApp } from '../store';
@@ -26,6 +27,7 @@ const KIND_TONE: Record<AssetKind, string> = {
   bgm: 'green',
   sfx: 'purple',
   voice: 'blue',
+  font: 'blue',
 };
 
 function assetCountLabel(n: number): string {
@@ -85,14 +87,15 @@ export function StageSidebar() {
   const playhead = useApp((s) => s.playhead);
   const insertAssetAt = useApp((s) => s.insertAssetAt);
   const showToast = useApp((s) => s.showToast);
-  const [filter, setFilter] = useState<'all' | 'image' | 'audio'>('all');
+  const [filter, setFilter] = useState<'all' | 'image' | 'audio' | 'font'>('all');
   const [search, setSearch] = useState('');
 
   const assets = useMemo(() => {
     return project.assets.filter((a) => {
       const isImage = a.kind === 'background' || a.kind === 'sprite' || a.kind === 'ui';
       if (filter === 'image' && !isImage) return false;
-      if (filter === 'audio' && isImage) return false;
+      if (filter === 'audio' && (isImage || a.kind === 'font')) return false;
+      if (filter === 'font' && a.kind !== 'font') return false;
       const q = search.trim().toLowerCase();
       if (!q) return true;
       return `${a.name} ${a.fileName} ${a.tags.join(' ')}`.toLowerCase().includes(q);
@@ -106,6 +109,10 @@ export function StageSidebar() {
   };
 
   const handleDragStart = (e: React.DragEvent, asset: Asset) => {
+    if (asset.kind === 'font') {
+      e.preventDefault();
+      return;
+    }
     e.dataTransfer.setData('application/x-stagelab-asset', asset.id);
     e.dataTransfer.setData('text/plain', asset.id);
     e.dataTransfer.effectAllowed = 'copy';
@@ -163,6 +170,7 @@ export function StageSidebar() {
                 ['all', '全部'],
                 ['image', '图像'],
                 ['audio', '音频'],
+                ['font', '字体'],
               ] as const).map(([v, label]) => (
                 <button key={v} type="button" className={clsx('mini-chip', filter === v && 'is-active')} onClick={() => setFilter(v)} title={`素材抽屉筛选：${label}`}>
                   {label}
@@ -177,16 +185,22 @@ export function StageSidebar() {
                 <div
                   key={a.id}
                   className="asset-tray-item"
-                  draggable
+                  draggable={a.kind !== 'font'}
                   onDragStart={(e) => handleDragStart(e, a)}
                   onDoubleClick={() => insertAssetAt(a.id, { start: playhead })}
-                  title={`${a.name} · ${KIND_LABEL[a.kind]}\n拖到舞台画布以放置；双击在 ${playhead.toFixed(1)}s 处插入`}
+                  title={
+                    a.kind === 'font'
+                      ? `${a.name} · 字体\n双击打开「字体与排版」，为 ADV / NVL 或角色分配字体`
+                      : `${a.name} · ${KIND_LABEL[a.kind]}\n拖到舞台画布以放置；双击在 ${playhead.toFixed(1)}s 处插入`
+                  }
                 >
-                  <div className={clsx('asset-tray-thumb', !isImage && 'is-audio')}>
+                  <div className={clsx('asset-tray-thumb', !isImage && (a.kind === 'font' ? 'is-font' : 'is-audio'))}>
                     {isImage ? (
                       <img src={resolveAssetUrl(a.url)} alt="" draggable={false} />
                     ) : a.kind === 'bgm' ? (
                       <Music2 size={18} />
+                    ) : a.kind === 'font' ? (
+                      <Type size={18} />
                     ) : (
                       <Volume2 size={18} />
                     )}

@@ -17,6 +17,7 @@ import {
   Plus,
   Sparkles,
   Trash2,
+  Type,
   UserRound,
   Variable as VariableIcon,
   Volume2,
@@ -1025,6 +1026,9 @@ function StageSettings({ project, stage }: { project: Project; stage: Stage }) {
         )}
         <button type="button" className="btn btn-ghost btn-block" onClick={() => openModal('characters')} title="打开角色管理：添加 ADV / NVL 角色版本、修改显示名、颜色与标识符">
           <UserRound size={14} /> 角色管理（ADV / NVL 角色）
+        </button>
+        <button type="button" className="btn btn-ghost btn-block" onClick={() => openModal('typography')} title="打开字体与排版：为 ADV / NVL 分别指定字体，并为角色设置独立字体与台词颜色">
+          <Type size={14} /> 字体与排版（ADV / NVL / 角色）
         </button>
       </div>
 

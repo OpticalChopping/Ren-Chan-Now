@@ -78,6 +78,16 @@ async function confirmDanger() {
   await page.waitForTimeout(300);
 }
 
+async function setNativeColor(locator, value) {
+  await locator.evaluate((el, next) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    setter?.call(el, next);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, value);
+  await locator.blur();
+}
+
 console.log('Ren\'Py StageLab E2E');
 await page.goto(BASE_URL, { waitUntil: 'networkidle' });
 await page.waitForSelector('.stage-workspace', { timeout: 15000 });
@@ -964,6 +974,187 @@ await step('成就编辑器：Steam App ID、稀有 / 图标 / 条件与 Steamwo
   assert.ok(achCodeRest.includes('achievement.grant(_ach["id"])'));
   assert.ok(achCodeRest.includes('achievement.sync()'));
   assert.ok(achCodeRest.includes('config.start_interact_callbacks.append(stagelab_achievements_check)'));
+});
+
+await step('右键快捷菜单：舞台属性、对白快速编辑与预制特效 / 音效', async () => {
+  await nav('舞台');
+  await page.locator('.stage-row').first().click();
+  await page.waitForTimeout(450);
+  await page.waitForFunction(() => !document.querySelector('.toast'), null, { timeout: 6000 }).catch(() => {});
+
+  // 右键舞台空白处：属性、字体与删除
+  const frameBox = await page.locator('.stage-frame').boundingBox();
+  assert.ok(frameBox, 'stage frame visible');
+  await page.mouse.click(frameBox.x + frameBox.width * 0.5, frameBox.y + frameBox.height * 0.27, { button: 'right' });
+  await page.waitForSelector('.context-menu');
+  const stageMenu = await page.locator('.context-menu').innerText();
+  assert.ok(stageMenu.includes('打开舞台属性'));
+  assert.ok(stageMenu.includes('删除舞台'));
+  assert.ok(stageMenu.includes('字体与排版'));
+  await page.waitForTimeout(280);
+  await shot('34-context-menu');
+  await page.locator('.context-menu-item[data-action="stage-properties"]').click();
+  await page.waitForTimeout(350);
+  assert.equal(await page.locator('.context-menu').count(), 0);
+  assert.ok((await page.locator('.inspector').innerText()).includes('舞台设置'));
+
+  // 右键对白片段：快速编辑
+  const firstDialogue = page.locator('.tl-clip.is-dialogue').first();
+  await firstDialogue.waitFor({ state: 'visible' });
+  await firstDialogue.click({ button: 'right' });
+  await page.waitForSelector('.context-menu');
+  const dialogueMenu = await page.locator('.context-menu').innerText();
+  assert.ok(dialogueMenu.includes('快速编辑对白'));
+  assert.ok(dialogueMenu.includes('快速添加演出效果'));
+  assert.ok(dialogueMenu.includes('镜头震动'));
+  assert.ok(dialogueMenu.includes('快速添加音效'));
+  await page.locator('.context-menu-item[data-action="quick-edit"]').click();
+  await page.waitForSelector('.quick-edit-dialog');
+  await page.locator('.quick-edit-text').fill('右键改词：雨还在下。');
+  await page.locator('.quick-edit-save').click();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.quick-edit-dialog').count(), 0);
+  assert.ok((await page.locator('.tl-clip.is-dialogue').first().innerText()).includes('右键改词'));
+
+  // 右键对白片段：快捷添加预制镜头震动
+  const effectsBefore = await page.locator('.tl-clip.is-effect').count();
+  await page.locator('.tl-clip.is-dialogue').first().click({ button: 'right' });
+  await page.waitForSelector('.context-menu');
+  await page.locator('.context-menu-item[data-action="fx-shake"]').click();
+  await page.waitForTimeout(450);
+  assert.equal(await page.locator('.tl-clip.is-effect').count(), effectsBefore + 1);
+  assert.ok((await page.locator('.tl-clip.is-effect').filter({ hasText: '镜头震动' }).count()) >= 1);
+  assert.ok((await page.locator('.inspector').innerText()).includes('演出特效'));
+
+  // 右键对白片段：快捷添加预制音效
+  const sfxBefore = await page.locator('.tl-clip.is-sfx').count();
+  await page.locator('.tl-clip.is-dialogue').first().click({ button: 'right' });
+  await page.waitForSelector('.context-menu');
+  const sfxItem = page.locator('.context-menu-item[data-action^="sfx-"]').first();
+  assert.ok((await sfxItem.count()) > 0, '演示工程应包含可快速添加的音效素材');
+  await sfxItem.click();
+  await page.waitForTimeout(450);
+  assert.equal(await page.locator('.tl-clip.is-sfx').count(), sfxBefore + 1);
+  assert.ok((await page.locator('.inspector').innerText()).includes('音效'));
+
+  // 预览画布中的 ADV 对白同样可以右键打开快捷菜单
+  await seekRuler(3.2);
+  await page.locator('.adv-box').waitFor({ state: 'visible' });
+  await page.locator('.adv-box').click({ button: 'right' });
+  await page.waitForSelector('.context-menu');
+  assert.ok((await page.locator('.context-menu').innerText()).includes('快速编辑对白'));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('.context-menu').count(), 0);
+
+  // NVL 片段：右键 → 快速编辑页弹窗可打开并取消
+  const nvlClip = page.locator('.tl-clip.is-nvl').first();
+  await nvlClip.waitFor({ state: 'visible' });
+  await nvlClip.click({ button: 'right' });
+  await page.waitForSelector('.context-menu');
+  assert.ok((await page.locator('.context-menu').innerText()).includes('快速编辑 NVL 页'));
+  await page.locator('.context-menu-item[data-action="quick-edit"]').click();
+  await page.waitForSelector('.quick-edit-dialog');
+  assert.ok((await page.locator('.quick-edit-dialog').innerText()).includes('快速编辑 NVL 页面'));
+  await page.locator('.quick-edit-cancel').click();
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.quick-edit-dialog').count(), 0);
+});
+
+await step('字体与排版：上传字体、ADV / NVL 分设字体并覆盖角色颜色', async () => {
+  await page.locator('.topbar button[aria-label="字体与排版"]').click();
+  await page.waitForSelector('.typography-modal');
+  assert.ok((await page.locator('.typography-modal').innerText()).includes('字体与排版'));
+  await page.locator('.typography-file-input').setInputFiles([
+    path.join(ROOT, 'tests', 'fixtures', 'e2e-adv-sans.otf'),
+    path.join(ROOT, 'tests', 'fixtures', 'e2e-nvl-serif.otf'),
+  ]);
+  await page.waitForFunction(
+    () => document.querySelectorAll('.typography-modal .typography-mode-card select option').length >= 3,
+    null,
+    { timeout: 8000 },
+  );
+  await page.waitForTimeout(600);
+
+  const advSelect = page.locator('.typography-mode-card').first().locator('select');
+  const nvlSelect = page.locator('.typography-mode-card').nth(1).locator('select');
+  const advOption = await advSelect.locator('option').filter({ hasText: 'e2e-adv-sans.otf' }).getAttribute('value');
+  const nvlOption = await nvlSelect.locator('option').filter({ hasText: 'e2e-nvl-serif.otf' }).getAttribute('value');
+  assert.ok(advOption && nvlOption, 'font uploads appear in ADV / NVL selectors');
+  await advSelect.selectOption(advOption);
+  await nvlSelect.selectOption(nvlOption);
+  await page.waitForTimeout(800);
+
+  const fontCheck = async (selector) =>
+    page.locator(selector).evaluate((el) => {
+      const family = getComputedStyle(el).fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '');
+      return { family, loaded: document.fonts.check(`16px "${family}"`) };
+    });
+  const advFont = await fontCheck('.typography-preview.is-adv .typography-preview-adv');
+  const nvlFont = await fontCheck('.typography-preview.is-nvl .typography-preview-nvl');
+  assert.ok(advFont.loaded && nvlFont.loaded, 'uploaded fonts load as browser FontFace');
+  assert.notEqual(advFont.family, nvlFont.family, 'ADV and NVL use different fonts');
+
+  // 角色「明里」使用与 ADV 全局字体不同的字体，并设置台词颜色
+  const akariRow = page.locator('.typography-char-row').filter({ has: page.locator('code', { hasText: /^akari$/ }) });
+  assert.equal(await akariRow.count(), 1);
+  const akariFontSelect = akariRow.locator('.typo-font-control select');
+  const serifOption = await akariFontSelect.locator('option').filter({ hasText: 'e2e-nvl-serif.otf' }).getAttribute('value');
+  assert.ok(serifOption, 'character font selector lists uploaded fonts');
+  await akariFontSelect.selectOption(serifOption);
+  await setNativeColor(akariRow.locator('input[type="color"]').last(), '#ffd166');
+  await page.waitForTimeout(700);
+  const akariPreview = await akariRow.locator('.typography-char-preview').evaluate((el) => ({
+    family: getComputedStyle(el).fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, ''),
+    color: getComputedStyle(el).color,
+  }));
+  assert.equal(akariPreview.family, nvlFont.family, 'character font overrides the ADV global font');
+  assert.equal(akariPreview.color, 'rgb(255, 209, 102)');
+
+  if (await page.locator('.toast').count()) {
+    await page.locator('.toast-close').click();
+    await page.waitForTimeout(250);
+  }
+  await page.locator('.typography-modal .modal-body').evaluate((el) => { el.scrollTop = 120; });
+  await page.waitForTimeout(350);
+  await shot('35-typography');
+  await page.locator('.typography-modal .modal-foot-actions .btn-primary').click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.typography-modal').count(), 0);
+
+  // 舞台预览使用角色字体与台词颜色
+  await seekRuler(6.3);
+  await page.locator('.adv-box').waitFor({ state: 'visible' });
+  const stageTextStyle = await page.locator('.adv-text').evaluate((el) => ({
+    family: getComputedStyle(el).fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, ''),
+    color: getComputedStyle(el).color,
+  }));
+  assert.equal(stageTextStyle.family, nvlFont.family);
+  assert.equal(stageTextStyle.color, 'rgb(255, 209, 102)');
+
+  // 生成脚本：ADV / NVL 全局 style 字体与角色 who_font / what_font
+  await nav('脚本');
+  await page.waitForTimeout(450);
+  await page.locator('.script-file-item').filter({ hasText: 'stage_characters.rpy' }).click();
+  await page.waitForTimeout(500);
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += '\n' + (await page.locator('.cm-content').innerText());
+    if (
+      code.includes('style say_dialogue') &&
+      code.includes('style nvl_dialogue') &&
+      code.includes('who_font="fonts/e2e-nvl-serif.otf"')
+    ) break;
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('PageDown');
+    await page.waitForTimeout(300);
+  }
+  assert.ok(code.includes('style say_dialogue'), 'ADV style generated');
+  assert.ok(code.includes('style nvl_dialogue'), 'NVL style generated');
+  assert.ok(code.includes('font "fonts/e2e-adv-sans.otf"'));
+  assert.ok(code.includes('font "fonts/e2e-nvl-serif.otf"'));
+  assert.ok(code.includes('who_font="fonts/e2e-nvl-serif.otf"'));
+  assert.ok(code.includes('what_color="#ffd166"'));
 });
 
 await step('墨稿写作 App：灵感与手稿 → 导出 → 导入 StageLab（新建工程）', async () => {
