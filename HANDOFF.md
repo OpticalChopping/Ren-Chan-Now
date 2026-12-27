@@ -16,7 +16,7 @@
 | License | MIT ([LICENSE](LICENSE)); third-party notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 | Base commit | `20dea51` — `chore: initial commit (Ren'Py StageLab 1.0.1)` |
 | Handoff commit | `b148574` — `docs: add AI handoff guide and repository publishing info`; followed by `74eb425` (docs handoff record) |
-| Latest feature commit | Pending 2026-12-27 commit for timeline UI switching (will be recorded after push); previous: `4ca4339` — docs record for right-click / typography |
+| Latest feature commit | `1df07f8` — `feat: add timeline-driven UI set switching` (local, 2026-12-27); **not pushed** — `git push origin main` failed with `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS` in this environment. Previous pushed commit: `4ca4339`. |
 | Tech stack | React 18, TypeScript 5.9, Vite 6, Zustand, CodeMirror 6, JSZip, IndexedDB; Node local launcher; Vitest + Playwright |
 | Node / Chrome used | Node 24.20 (Node 20+ supported); Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe` (auto-detected by tests) |
 
@@ -90,11 +90,11 @@
 | `npm test` | **14 files / 108 tests pass** (UI switching adds 6 tests across compiler / frontend / preview / lanes / validator) |
 | `npm run e2e` | **28 steps pass** (Chrome headless, 1600×1000; writer step 430×900). Step 25 right-click context menu, step 26 timeline UI switching, step 27 typography, step 28 writer PWA. Requires built `dist/` + local launcher at 4173 (with permission to spawn terminal child processes). E2E overwrites screenshots 01–22, 25–28, 32–36 and downloads `screenshots/e2e-*` artifacts. |
 | `npm run check:server` | pass (needs preview server; terminal API, auth, 409, stop/logs) |
-| `npm run check:renpy` | pass — isolated launcher random port, isolated temp config dir, fake SDK/fake project; API + UI; writes screenshots 29–31. Run with `TEMP`/`TMP` on temporary mapped drive `V:` for path-sanitized screenshots. |
+| `npm run check:renpy` | pass — isolated launcher random port, isolated temp config dir, fake SDK/fake project; API + UI; writes screenshots 29–31. This run's regenerated 29–31 contained local temp paths, so they were restored to the committed path-sanitized `V:` versions; future regeneration should use a temporary mapped drive `V:`. |
 | `npm run docs:check` | **17 Markdown files, 0 problems** (after 2026-12-27 docs sync) |
 | `npm run sample` | not rerun after last source changes; existing sample is 2,723,268 bytes, includes `STEAM_ACHIEVEMENTS.json`, 20 assets, 50 SVGs |
 | Static GitHub Pages-style subpath | tested earlier with a local server at `/renpy-stagelab/`: editor + `/writer/` loaded, images loaded; only expected `/api/session` 404; **live GitHub Pages not verified** |
-| Git push | Base commit `20dea51`, maintainer README edit `7c7657d`, and handoff commit `b148574` are all on `origin/main`; remote page HTTP 200 verified. A follow-up docs commit recording this status may be the next local commit; check `git status -sb`. |
+| Git push | Feature commit `1df07f8` is local only; `git push origin main` failed with `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS` (2026-12-27). Use the maintainer's credential manager to push `main` (and this docs follow-up); never paste tokens into the repo. |
 
 ## Known limitations / open items
 
@@ -124,9 +124,10 @@
    `check:renpy` (needs Chrome + launcher); run locally as above.
 4. **APK removed** — do not restore; writing PWA is the only mobile deliverable. `window.StageWriter`
    native bridge remains unused legacy code in `public/writer/app.js`.
-5. **Git state**: the handoff commit `b148574` was pushed to `origin/main`. Any follow-up local
-   commits may still need pushing; check `git status -sb`. No Git identity/token should be
-   changed or exposed by an AI; the maintainer's credential manager handles push. The GitHub
+5. **Git state**: feature commit `1df07f8` (2026-12-27) is local only; `git push origin main`
+   failed in this environment with `schannel: AcquireCredentialsHandle failed:
+   SEC_E_NO_CREDENTIALS`. The maintainer's credential manager must push `main` (including this
+   docs follow-up). No Git identity/token should be changed or exposed by an AI. The GitHub
    remote reports its canonical URL as `https://github.com/OpticalChopping/Ren-Chan-Now.git`
    (lowercase URL still works).
 6. **Environment-specific pitfalls**:
