@@ -126,7 +126,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 |---|---|
 | 左栏 | 顶部分段切换「舞台 / 素材」。舞台列表显示每个舞台的缩略图、名称、label、事件数、是否起始、路线 / 事件图标；底部「新建舞台」。素材抽屉支持筛选（全部 / 图像 / 音频 / 字体）、搜索、双击插入、拖到画布（音频则插入到当前播放头；字体素材双击打开「字体与排版」，不会拖入时间轴） |
 | 中栏上 | 单舞台预览：舞台名称 / label、播放头时间与总长、回到开头并播放、播放 / 暂停、循环、速度（0.5× / 1× / 1.5× / 2×）、音量 / 静音、调试 HUD、安全框；下方是 1920×1080 设计空间的舞台画面，右键背景 / 对白 / 叠加图打开快捷菜单 |
-| 中栏下 | 8 轨时间轴：插入按钮行、刻度尺与播放头、轨道、片段、缩放 / 吸附控制、底部统计；右键片段可快速编辑或添加预制效果 / 音效 |
+| 中栏下 | 9 轨时间轴（含「UI 切换」）：插入按钮行、刻度尺与播放头、轨道、片段、缩放 / 吸附控制、底部统计；右键片段可快速编辑或添加预制效果 / 音效 |
 | 右栏 | 检查器：未选事件时显示「舞台设置」；选中事件后显示该事件属性；底部可展开「查看此事件生成的 Ren'Py 代码」 |
 
 **检查器未选事件（舞台设置）**：舞台名称、Ren'Py label、舞台简介、主背景（下拉 + 「素材库」按钮）、开场转场、时间轴长度、起始舞台设置、默认后继舞台、本舞台选择事件摘要、角色管理入口、字体与排版入口、复制 / 删除舞台。
@@ -149,7 +149,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 - 选中按钮后可精确设置尺寸、中心位置、颜色、字号、圆角、描边、可见条件与绑定功能；可使用尺寸预设、安全边对齐与锁定宽高比。
 - 「本舞台按钮」列表与预览只显示**当前舞台 + 当前 UI 套件**的按钮；切换 UI 套件会显示另一套的按钮。新建按钮归属于当前选中的 UI 套件。
 - 「新建功能」创建游戏功能；点击功能行右侧的「＋ 按钮」即可把功能作为按钮导入当前舞台、当前 UI 套件。可以先用页面上方的「当前舞台」切到任意舞台。
-- 切到「舞台」页后，当前舞台的按钮会显示在预览中，点击可预览成就浏览库等功能的解锁效果。
+- 切到「舞台」页后，预览只显示**当前活动 UI 套件**的舞台按钮（默认第一套 + 时间轴切换点 / 分支带入），点击可预览成就浏览库等功能的解锁效果；切换 UI 套件编辑对象本身不改变运行时活动套件。
 - 「成就浏览库」的成就名称 / 描述 / 提示 / 解锁条件仍可在此编辑，但**与「成就」页共享同一份数据**；Steam App ID、API 名称、稀有标记、小图标与 Steamworks 清单请在「成就」页设置（界面页有说明与「前往『成就』页」按钮）。
 - 完整用法、参考标准、生成代码与限制见 [ui-editor-guide.md](ui-editor-guide.md)。
 
@@ -185,7 +185,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 ### 帮助与弹窗
 
-帮助面板有四个标签页：**快速上手**（13 个步骤，含右键快捷编辑、字体与角色排版、开场 / 菜单 / 多套 UI、Steam 成就与墨稿写作 App；另附主题 / Tooltip / 日志与终端 / UI 编辑器说明）、**Ren'Py 对照**（需求 → 原生能力表与官方链接）、**快捷键**、**边界与说明**。  
+帮助面板有四个标签页：**快速上手**（13 个步骤，含右键快捷编辑、字体与角色排版、时间轴 UI 切换、开场 / 菜单 / 多套 UI、Steam 成就与墨稿写作 App；另附主题 / Tooltip / 日志与终端 / UI 编辑器说明）、**Ren'Py 对照**（需求 → 原生能力表与官方链接）、**快捷键**、**边界与说明**。
 其他弹窗：工程体检、角色管理、字体与排版、导出、新建 / 切换工程、快速编辑对白 / NVL、**Ren'Py 开发对接**、确认对话框、Toast 通知。帮助 / 角色 / 字体与排版 / 导出 / 体检 / 新建工程 / 快速编辑 / Ren'Py 开发对接弹窗可用右上角关闭按钮或 `Esc` 关闭；确认框可用「取消」或 `Esc` 关闭。焦点位于输入框时，第一次 `Esc` 先还原 / 让输入框失焦，再按一次关闭。Ren'Py 对接弹窗内的文件夹选择器是嵌套模态：`Esc` 只关闭选择器，主弹窗保持打开。
 
 ## 右键快捷菜单与字体排版
@@ -294,16 +294,16 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 ### 4. 导出结果
 
-- 自动生成文件 `stage_ui.rpy`：Steam App ID 的 `define config.steam_appid`（合法非空时）、成就数据 / 解锁函数 / 成就浏览 screen（`modal True`, `zorder 200`）、Steam / 本地成就注册与自动解锁回调（`achievement.register / grant / sync`、`config.start_interact_callbacks`）+ 每个舞台的按钮 screen（仅默认套件有按钮时为 `stagelab_ui_<舞台>`；多套 UI 时为每个套件的 `stagelab_ui_<setSlug>_<舞台>` 加舞台级分发 screen `zorder 150`）；另有第 7 个生成文件 `stage_frontend.rpy` 负责开场与四类菜单（见下一节）；
+- 自动生成文件 `stage_ui.rpy`：多套 UI / 存在切换点时的 `default stagelab_active_ui_set = ""`、Steam App ID 的 `define config.steam_appid`（合法非空时）、成就数据 / 解锁函数 / 成就浏览 screen（`modal True`, `zorder 200`）、Steam / 本地成就注册与自动解锁回调（`achievement.register / grant / sync`、`config.start_interact_callbacks`）+ 每个舞台的按钮 screen（单套 UI 为 `stagelab_ui_<舞台>`；多套 UI 时为每个有按钮套件的 `stagelab_ui_<setSlug>_<舞台>` 加舞台级分发 screen `zorder 150`，优先活动 UI、活动 UI 为空时备用条件 / 默认套件）；另有第 7 个生成文件 `stage_frontend.rpy` 负责开场与四类菜单（见下一节）；
 - 舞台脚本在每个舞台开头先 `hide` 全部按钮 screen 再 `show` 当前舞台的 screen，并在最后一个舞台 `return` 前隐藏当前按钮；
 - 每个有效按钮导出两张 9-slice SVG 背景：`game/ui/generated/stagelab_button_<id>_idle.svg` 与 `_hover.svg`，按钮通过 `Frame(...)` 使用；
 - 按钮动作由绑定功能决定：成就 → `Show("stagelab_feature_<id>")`；存档 / 读档 / 设置 → `ShowMenu(...)`；设置菜单入口 / 游戏内菜单入口 / 暂停菜单入口 → `Show("stagelab_menu_settings" / "stagelab_menu_ingame" / "stagelab_menu_pause")`；自定义 → `Show` / `ShowMenu` / `Jump`。
 
-**注意**：按钮是舞台级 UI，不是时间轴事件，不能按时间出现 / 消失；它们显示在游戏内舞台中，不会写进 Ren'Py 的主菜单。开始 / 设置 / 游戏进行中 / 暂停四类菜单现在由「开场菜单」页单独设计并生成到 `stage_frontend.rpy`（见下一节），主菜单使用那里的开始菜单设计。成就解锁由生成的 `stagelab_achievements_check()` 在每次 interaction 开始时对条件 `eval` 并首次满足时 `grant + sync`；成就浏览 screen 只读取 `achievement.has`；本环境未运行 Ren'Py SDK，请在目标项目中执行 Lint 并实机点击验收。
+**注意**：按钮是舞台级 UI，不是时间轴事件；单个按钮不能按时间点出现 / 消失，但整套按钮会随活动 UI 套件（默认第一套 + 时间轴「UI切换」坐标点）切换。它们显示在游戏内舞台中，不会写进 Ren'Py 的主菜单。开始 / 设置 / 游戏进行中 / 暂停四类菜单现在由「开场菜单」页单独设计并生成到 `stage_frontend.rpy`（见下一节），主菜单使用那里的开始菜单设计。成就解锁由生成的 `stagelab_achievements_check()` 在每次 interaction 开始时对条件 `eval` 并首次满足时 `grant + sync`；成就浏览 screen 只读取 `achievement.has`；本环境未运行 Ren'Py SDK，请在目标项目中执行 Lint 并实机点击验收。
 
 ## 开场菜单、四类菜单与多套 UI
 
-顶部「开场菜单」页（第 4 个导航标签）管理游戏前台：开场工作室 Logo、开始菜单、设置菜单、游戏进行中菜单、暂停菜单，以及按条件切换的多套 UI 套件。完整字段、动作映射、浮层开关顺序与按键行为、导入冲突与排错见 [menus-and-splash-guide.md](menus-and-splash-guide.md)。最短工作流：
+顶部「开场菜单」页（第 4 个导航标签）管理游戏前台：开场工作室 Logo、开始菜单、设置菜单、游戏进行中菜单、暂停菜单，以及由默认 UI + 时间轴「UI切换」坐标点控制的多套 UI 套件。完整字段、动作映射、浮层开关顺序与按键行为、导入冲突与排错见 [menus-and-splash-guide.md](menus-and-splash-guide.md)。最短工作流：
 
 ### 1. 开场工作室 Logo
 
@@ -327,10 +327,11 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 ### 4. 多套 UI 套件
 
-1. 在「开场菜单」页左栏「新建 UI 套件」，填写套件名称与触发条件（如 `route_akari`、`dlc_night == True`）。默认套件始终兜底；非默认套件按列表顺序第一个为真者生效；条件为空或无效的套件不会生效。
-2. 每套 UI 各自保存四类菜单与菜单按钮；在「界面」页用「UI 套件」下拉框切换到该套件后，再导入属于它的舞台按钮。
-3. 舞台按钮规则：只有默认套件有按钮时沿用旧的 `stagelab_ui_<舞台>` 名称；出现带有效条件的非默认套件按钮时，生成 `stagelab_ui_<setSlug>_<舞台>` 与舞台级分发 screen，`script.rpy` 仍只隐藏 / 显示舞台级 screen。
-4. 条件中引用的变量必须在「变量」页声明；运行时按变量当前值切换。`route_akari` 通常在走完路线后才为真，主菜单启动时多为默认套件；如希望开始菜单随 DLC 状态切换，请使用进入主菜单前就为真的变量。
+1. 在「开场菜单」页左栏「新建 UI 套件」创建第二套（可命名「UI二号」）；默认套件（第一套）是新游戏开始时持续使用的 UI，可重命名为「UI一号」。**新套件无需填写条件**，条件字段只作为尚未开始游戏时的备用。
+2. 每套 UI 各自保存四类菜单与菜单按钮；在「界面」页用「UI 套件」下拉框切换到该套件后，再导入属于它的舞台按钮（可选：没有按钮的套件切换后该舞台不显示按钮）。
+3. 切到「舞台」页，把播放头放到切换时间，点击时间轴顶部 **「UI切换」** 在「UI切换」轨道插入坐标点；在右侧检查器选择「切换为」的目标套件（或右键坐标点快速选择）。默认会选中套件列表中的下一套。坐标点之后持续使用该 UI 套件，直到下一个坐标点；再放一个坐标点并选中默认套件即可切回。舞台预览会在徽标显示当前活动 UI，并只显示活动套件的舞台按钮。
+4. 舞台按钮 / 菜单生成规则：单套 UI 保留旧的 `stagelab_ui_<舞台>` 与直接 `use`；多套 UI 时每个有按钮套件生成 `stagelab_ui_<setSlug>_<舞台>`，入口 screen 优先按 `stagelab_active_ui_set` 选择，活动 UI 为空时才使用旧 `condition` 备用条件与默认套件；`script.rpy` 只隐藏 / 显示舞台级 screen，并在 `label start` 初始化默认 UI。
+5. 删除非默认套件时编辑器会把指向它的切换点改为默认 UI；切换点引用缺失套件会报 `ui-switch-target` 错误。备用条件中引用的变量必须在「变量」页声明；备用条件通常只在进入新游戏前（例如开始菜单）生效，游戏过程中以默认 UI + 时间轴切换为准。
 
 > 本环境没有 Ren'Py SDK：上述 screen / 动作按 Ren'Py 8.x 文档生成，尚未实机验证；请在 Ren'Py 中运行 Lint 并按 [menus-and-splash-guide.md](menus-and-splash-guide.md) 的验收清单确认。
 
@@ -541,13 +542,14 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 ## 各功能深入说明
 
-### 时间轴（8 条轨道）
+### 时间轴（9 条轨道）
 
 | 轨道 | 放入的事件 | 片段长度 / 规则 |
 |---|---|---|
 | 对白 | `dialogue` | 起点到 `start + duration`；拖右缘改时长（最小 0.3s） |
 | NVL 段落 | `nvl` | 起点到 `start + duration`；拖右缘改时长（最小 0.5s） |
 | 画面 | `sprite`、`hide`、`background` | 立绘 / UI 的显示跨度**自动推导**到下一次同图层同 tag 的 `show`、对应 `hide` 或舞台结束；`hide` / `background` 为标记片段 |
+| UI 切换 | `ui_switch` | 标记片段（仅显示起点）；目标套件在检查器或右键菜单选择；执行后活动 UI 持续到下一个切换点 |
 | 演出 | `effect` | 起点到 `start + duration`；黑边最小 0.8s，其余最小 0.15s |
 | BGM | `audio`（`channel: bgm`） | 播放跨度自动推导到下一个 BGM 事件（任意 BGM play / stop）或舞台结束；stop 为标记 |
 | 音效 | `audio`（`channel: sfx`） | 播放事件按事件时长显示，可拖右缘改时长；stop 为标记 |
@@ -558,6 +560,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 - 点击 / 拖动刻度尺定位播放头；播放时时间轴会自动滚动跟随播放头（当其移出可视范围时）。
 - 在工具栏点插入按钮，在**当前播放头**处新增事件；工具栏右侧是吸附开关（0.1s 网格）、缩放滑杆（10–64 px/s，默认 24；右侧数值显示为相对 24 px/s 的百分比）、适应宽度。
+- 「UI切换」按钮在播放头处插入一个 UI 套件坐标点（默认选套件列表中当前套件的下一套）；点击时间轴上的坐标点，在检查器「切换为」中改目标，或在右键菜单里直接选择目标套件。
 - 拖动片段体改起点（保持时长）；拖片段右缘改时长；开启吸附时按 0.1s 取整。拖动过程中会自动暂停预览。
 - 双击片段跳转到起点；**右键片段**打开快捷菜单（快速编辑对白 / NVL、打开属性、跳到起点、复制、删除，以及对白 / NVL 片段的一键预制效果与音效）；`Delete` / `Backspace` 删除选中事件；`Esc` 取消选中；检查器顶部可复制事件（起点 +0.5s）。
 - 同一轨道内时间重叠的片段会自动分行显示（轨道高度自动增加）。
@@ -566,17 +569,18 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 ### 预览与调试
 
-- 预览永远只针对**当前舞台**，不会自动按默认后继跳到下一个舞台；只有点击分支选项才会跳转。走到舞台末尾时停止（开启循环时回到 0s 并清空分支携带的变量）。默认后继只影响导出脚本与路线图；要连续预览下一舞台，请手动切换舞台或通过选项跳转。
+- 预览永远只针对**当前舞台**，不会自动按默认后继跳到下一个舞台；只有点击分支选项才会跳转。走到舞台末尾时停止（开启循环时回到 0s 并清空分支携带的变量与 UI 基底）。默认后继只影响导出脚本与路线图；要连续预览下一舞台，请手动切换舞台或通过选项跳转。
+- 多套 UI 时，预览顶部会显示当前活动 UI 徽标：从当前舞台时间 0 的第一套 UI 开始模拟，经过「UI切换」点后改变；舞台按钮只显示活动套件的按钮。通过分支选项跳到下一舞台时会携带当前活动 UI 基底；手动切换舞台 / 重新开始 / 循环回到 0 会恢复该舞台默认 UI。真实游戏中活动 UI 跨舞台、读档持续，以生成脚本 / Ren'Py 为准。
 - 空格：播放 / 暂停（焦点在输入框、按钮或代码编辑器时，快捷键让位给控件）。焦点在按钮上按空格会触发按钮本身。
 - 回到开头并播放：从 0s 开始并立即播放；循环开关控制到达末尾后的行为。
 - 播放到下一个选项事件的起点会自动暂停，并把播放头停在选项起点；拖动播放头则按时间点重建画面，不触发选项暂停逻辑。
-- 调试 HUD 位于预览视口**上方**（不遮挡舞台画面）：活动 Cue（入场进度、特效相位、NVL 行数、BGM / SFX、等待分支）、接下来的 3 条 Cue、变量快照与当前时间。
+- 调试 HUD 位于预览视口**上方**（不遮挡舞台画面）：活动 Cue（当前 UI 套件、入场进度、特效相位、NVL 行数、BGM / SFX、等待分支）、接下来的 3 条 Cue、变量快照与当前时间。
 - 安全框：三分线与字幕安全区。
 - 预览的 ADV 对话框按事件 `duration` 显示；当 NVL 或分支出现时，底层 ADV 对白会隐藏。NVL 优先。
 - 背景切换支持 `dissolve / fade / pixellate / blinds / squares / wipeleft / wiperight` 的近似预览（擦除与淡入淡出）；选中的立绘入场用 ease-in 近似；镜头特效按分段相位叠加。背景是交叉淡化近似。
 - 预览音频是 HTMLAudio 近似：BGM 在播放 / 暂停与切歌时同步偏移，暂停即停；切换舞台或重新播放会重置；SFX 仅在播放头跨过起点时触发。**不模拟**淡入淡出音量包络、`sound` 通道重叠加断、文本逐字显示音等 Ren'Py 细节。最终以 Ren'Py 为准。
 - 任何弹窗打开时预览都会暂停，避免后台播放音频。
-- 调试 HUD 显示变量时：从当前舞台起点按变量事件的 `start` 依次重放；如果是从选项跳转过来的，会先以上一舞台带入的变量为基底。
+- 调试 HUD 显示变量时：从当前舞台起点按变量事件的 `start` 依次重放；如果是从选项跳转过来的，会先以上一舞台带入的变量为基底。UI 基底同理，与变量基底一起随选项跳转携带。
 
 ### 路线图
 
@@ -615,13 +619,13 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 | 文件 | 内容 |
 |---|---|
-| `script.rpy` | `label start` + 所有舞台的 `label stage_*`、事件语句、`jump` / `return` |
+| `script.rpy` | `label start`（多套 UI / 切换点存在时初始化默认 UI）+ 所有舞台的 `label stage_*`、事件语句（含 UI 切换赋值）、`jump` / `return` |
 | `stage_characters.rpy` | 所有角色的 `define`；旁白默认使用 `narrator` / `nvl_narrator`；NVL 角色带 `kind=nvl`；设置字体排版时追加 ADV / NVL 的 `style say_* / nvl_*`，角色字体与台词颜色写入 `who_font / what_font / what_color`（旁白自定义时生成 `Character(None, …)`） |
 | `stage_variables.rpy` | 所有变量的 `default` |
 | `stage_transforms.rpy` | `fx_shake`、`fx_zoom`、`fx_blur` 三个 ATL 变换 |
 | `stage_effects.rpy` | `init python: renpy.add_layer("ui", above="master")`；`fx_flash_alpha` / `fx_bar_fade` 变换；`fx_flash` / `fx_letterbox` screen |
-| `stage_ui.rpy` | 功能与 UI 按钮：Steam App ID 的 `define config.steam_appid`（合法非空时）、成就数据 / 解锁函数 / 成就浏览 screen、Steam / 本地成就注册与自动解锁回调、每个舞台的按钮 screen；由「界面」与「成就」页共同生成 |
-| `stage_frontend.rpy` | 开场 Logo（`label splashscreen` + `stagelab_splash_logo_*`）、四类菜单 screen（`stagelab_menu_*`）与入口 `main_menu` / `stagelab_menu_*`；由「开场菜单」页生成，含多套 UI 的条件分发 |
+| `stage_ui.rpy` | 功能与 UI 按钮：多套 UI / 切换点时的 `default stagelab_active_ui_set`、Steam App ID 的 `define config.steam_appid`（合法非空时）、成就数据 / 解锁函数 / 成就浏览 screen、Steam / 本地成就注册与自动解锁回调、每个舞台的按钮 screen（多套 UI 时含活动 UI / 备用条件分发）；由「界面」与「成就」页共同生成 |
+| `stage_frontend.rpy` | 开场 Logo（`label splashscreen` + `stagelab_splash_logo_*`）、四类菜单 screen（`stagelab_menu_*`）与入口 `main_menu` / `stagelab_menu_*`；由「开场菜单」页生成，多套 UI 时优先按活动 UI、活动 UI 为空时按备用条件 / 默认套件分发 |
 
 - 直接修改自动生成文件：第一次键盘输入即进入「手动覆盖」；覆盖内容优先于自动生成，导出的 ZIP 使用你的内容；数据模型继续更新，但覆盖文件不会自动跟随，直到你点「恢复自动生成」。导出弹窗会列出处于覆盖状态的文件。
 - 舞台 UI 按钮与菜单按钮还会导出 `game/ui/generated/stagelab_button_*_idle.svg` / `*_hover.svg` 背景；这些文件由导出时自动生成，不出现在脚本文件树中，也不属于可覆盖的 `.rpy`。
@@ -707,8 +711,8 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 - 单段立绘入场动画；无多段 ATL / 关键帧动画编辑器；无 `call / return` 子程序边（只支持 `jump` 连接）。
 - camera 同时只宜有一个主变换（震动 / 推拉 / 模糊）；`sound` 是单文件通道，重叠音效会互相打断。
 - 固定 1920×1080 设计空间：预览、位置坐标与安全框都按 1920×1080 计算，请在 Ren'Py 中新建 1920×1080 项目。数据模型虽有 `resolution` 字段，但当前预览画框不会随之改变。
-- UI 按钮是舞台级 UI，不是时间轴事件：在整个舞台期间显示，不能按时间点出现 / 消失；舞台按钮不会写入 Ren'Py 主菜单。成就条件与按钮可见条件使用工程变量表达式；自定义功能需要你自行提供 screen / menu / label。舞台按钮与菜单现在可以按 UI 套件分组，详见 [ui-editor-guide.md](ui-editor-guide.md) 与 [menus-and-splash-guide.md](menus-and-splash-guide.md)。`stage_ui.rpy`、按钮 SVG 与 `Frame(...)` 尚未在 Ren'Py SDK 中实机 Lint / 运行。
-- 开场 / 菜单 / 多套 UI：导出会生成 `stage_frontend.rpy`；只要工程有默认 UI 套件，开始菜单就会覆盖 Ren'Py 的 `screen main_menu()`。若目标工程已有 `label splashscreen` 而 StageLab 也添加了开场 Logo，会在 Lint / 运行时同名冲突，需先删除 / 改名旧 label（或清空 StageLab 开场）。游戏进行中 / 暂停菜单没有用来打开的自动按键，需要舞台按钮（「游戏内菜单入口」/「暂停菜单入口」功能）或目标项目自定义按键；浮层显示时 Esc / 右键会关闭当前浮层（`key "game_menu"`），不会打开原生游戏菜单，开始菜单不绑定该键。从游戏进行中 / 暂停菜单打开设置会先隐藏当前菜单，关闭设置直接回到游戏；设置里的偏好按钮保持设置打开，其它离开设置的动作为先隐藏设置再执行。浮层为 modal，不自动暂停 BGM / 音效。非默认 UI 套件的条件依赖「变量」页声明的变量。`stage_frontend.rpy`（含 `key "game_menu"`）、`Preference(...)`、浮层与菜单按钮 SVG 尚未在 Ren'Py SDK 中实机验证，详见 [menus-and-splash-guide.md](menus-and-splash-guide.md)。
+- UI 按钮是舞台级 UI，不是时间轴事件：单个按钮不能按时间点出现 / 消失，但整套按钮会随活动 UI 套件（默认 + 时间轴切换点）切换；舞台按钮不会写入 Ren'Py 主菜单。成就条件与按钮可见条件使用工程变量表达式；自定义功能需要你自行提供 screen / menu / label。舞台按钮与菜单按 UI 套件分组，详见 [ui-editor-guide.md](ui-editor-guide.md) 与 [menus-and-splash-guide.md](menus-and-splash-guide.md)。`stage_ui.rpy`、按钮 SVG 与 `Frame(...)` 尚未在 Ren'Py SDK 中实机 Lint / 运行。
+- 开场 / 菜单 / 多套 UI：导出会生成 `stage_frontend.rpy`；只要工程有默认 UI 套件，开始菜单就会覆盖 Ren'Py 的 `screen main_menu()`。若目标工程已有 `label splashscreen` 而 StageLab 也添加了开场 Logo，会在 Lint / 运行时同名冲突，需先删除 / 改名旧 label（或清空 StageLab 开场）。游戏进行中 / 暂停菜单没有用来打开的自动按键，需要舞台按钮（「游戏内菜单入口」/「暂停菜单入口」功能）或目标项目自定义按键；浮层显示时 Esc / 右键会关闭当前浮层（`key "game_menu"`），不会打开原生游戏菜单，开始菜单不绑定该键。从游戏进行中 / 暂停菜单打开设置会先隐藏当前菜单，关闭设置直接回到游戏；设置里的偏好按钮保持设置打开，其它离开设置的动作为先隐藏设置再执行。浮层为 modal，不自动暂停 BGM / 音效。新游戏默认使用第一套 UI，时间轴「UI切换」点改变活动套件并持续到下一个点；`stagelab_active_ui_set` 随存档 / 回滚保存；备用 `condition` 只在活动 UI 尚未设置（如开始游戏前）时生效，引用变量需在「变量」页声明。**时间轴 UI 切换的真实 screen 重绘 / 读档行为、`stage_frontend.rpy`（含 `key "game_menu"`）、`Preference(...)`、浮层与菜单按钮 SVG 尚未在 Ren'Py SDK 中实机验证**，详见 [menus-and-splash-guide.md](menus-and-splash-guide.md)。
 - Steam 成就：`achievement.register / grant / has / sync`、`config.steam_appid`、`config.start_interact_callbacks` 与 Steam Support 自动同步按 Ren'Py 8.x 约定生成，尚未在真实 Ren'Py / Steam 验证；StageLab 不调用 Steamworks Web / Admin API、不保存凭据、不创建成就或上传图标；清单 `STEAM_ACHIEVEMENTS.json` 不是 Steamworks 官方导入格式；`rare` 只是 StageLab / 清单标记，Steam 稀有展示由 Valve 按全球解锁率决定、不能由 API 强制；条件只在每次 interaction 开始时求值，解锁后本地 persistent 不撤销；API 名称发布后不可修改；App ID 为空 = 仅本地成就；`config.steam_appid` 与目标 `options.rpy` 只保留一处定义；E2E 的 App ID `480` 仅作示例。详见 [steam-achievements-guide.md](steam-achievements-guide.md) 第 10 节。
 - 本机 Ren'Py SDK 开发对接：只在本地启动器（`StageLab.bat` / `npm run launch` / `npm run preview`）下可用，静态托管、`npm run dev`、`npm run preview:vite`、局域网模式（`--lan` / `Writer.bat`）不可用。配置 `~/.stagelab/renpy-link.json` 按 OS 用户全局保存，不随 StageLab 工程切换；同步永远跳过目标工程的 `screens.rpy` / `options.rpy` / `gui.rpy`，`script.rpy` 会被覆盖（默认备份到目标工程的 `.stagelab-backup/`），不删除其它文件、不清理旧文件、不写 `RENPY_EXPORT_README.md` / `STEAM_ACHIEVEMENTS.json`；目标工程 `game/` 必须存在且可写。Lint 命令、`--error-code` 退出码与报告文件、detached 启动游戏尚未在真实 Ren'Py SDK 上验证（本环境用 fake SDK 通过 `npm run check:renpy` 自检），已启动游戏不由服务端跟踪 / 终止。详见 [renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md)。
 - 墨稿写作 App 当前只提供 PWA（`/writer/`）与 `Writer.bat` 局域网网页两种形态；独立 Android APK 已停止构建 / 分发（`window.StageWriter` 原生桥接仅作为未使用的旧兼容代码保留）。PWA 数据保存在浏览器 `localStorage`、按 origin 隔离，清理站点数据 / 换设备 / 卸载 PWA 前请导出备份；写作格式只覆盖场景 / 旁白 / 对白 / 选项 / 目标，不含 NVL、变量操作、条件、素材与演出；导入会新建或追加工程并重置撤销历史，占位背景 / 角色 / 选项目标需导入后检查。

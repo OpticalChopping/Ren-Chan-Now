@@ -7,6 +7,7 @@ import {
   Grid3X3,
   Image as ImageIcon,
   Pause,
+  PanelsTopLeft,
   Play,
   Repeat,
   RotateCcw,
@@ -25,6 +26,7 @@ import { usePreviewAudio } from './usePreviewAudio';
 import { IconButton, Select } from './common';
 import { buttonCssStyle, clampButtonCenter, clampButtonSize, featureActionSummary } from '../lib/ui';
 import { characterFontFamily, modeFontFamily } from '../lib/fonts';
+import { uiSetAtTime } from '../lib/frontend';
 import { ContextMenu, type ContextMenuState } from './ContextMenu';
 import { buildEventContextMenu, buildStageContextMenu } from './contextMenus';
 
@@ -482,6 +484,7 @@ function DebugHud({
   const cues = activeCueSummary(state);
   const upcoming = [...stage.events].filter((e) => e.start > state.time + 0.02).sort((a, b) => a.start - b.start).slice(0, 3);
   const vars = Object.entries(state.variables).slice(0, 8);
+  const activeUiSet = project.uiSets.find((s) => s.id === state.activeUiSetId);
   return (
     <div className="debug-hud" aria-label="调试 HUD">
       <div className="debug-hud-head">
@@ -495,10 +498,15 @@ function DebugHud({
       <div className="debug-grid">
         <div className="debug-block">
           <div className="debug-label">ACTIVE CUES</div>
-          {cues.length === 0 ? (
+          {cues.length === 0 && !activeUiSet ? (
             <div className="debug-muted">无活动中的演出提示</div>
           ) : (
             <div className="debug-chips">
+              {activeUiSet && (
+                <span className="debug-chip is-ui-set" title="当前生效的 UI 套件（默认 / 时间轴切换点 / 存档）">
+                  UI：{activeUiSet.name || activeUiSet.slug}
+                </span>
+              )}
               {cues.map((c, i) => (
                 <span key={i} className="debug-chip">{c}</span>
               ))}
@@ -631,7 +639,7 @@ function FeaturePreviewOverlay({
             )}
             {(feature.kind === 'settings_menu' || feature.kind === 'ingame_menu' || feature.kind === 'pause_menu') && (
               <p className="stage-feature-native-note">
-                实际外观由「开场与菜单」页的当前 UI 套件决定；可在那里编辑标题、背景与按钮，或为路线 / DLC 设置多套 UI。
+                实际外观由当前活动 UI 套件（默认第一套 + 时间轴「UI切换」点）决定；可在「开场菜单」页编辑标题、背景与按钮，或为路线 / DLC 时间轴切换设置多套 UI。
               </p>
             )}
             {feature.kind !== 'custom' && feature.kind !== 'settings_menu' && feature.kind !== 'ingame_menu' && feature.kind !== 'pause_menu' && (
@@ -663,6 +671,7 @@ function StageCanvas({ stage }: { stage: Stage }) {
   const showGuides = useApp((s) => s.showGuides);
   const selectedEventId = useApp((s) => s.selectedEventId);
   const previewVarsBase = useApp((s) => (s.previewVarsStageId === s.selectedStageId ? s.previewVarsBase : null));
+  const previewUiSetBase = useApp((s) => (s.previewVarsStageId === s.selectedStageId ? s.previewUiSetBase : null));
   const selectEvent = useApp((s) => s.selectEvent);
   const checkpoint = useApp((s) => s.checkpoint);
   const patchEventTransient = useApp((s) => s.patchEventTransient);
@@ -695,7 +704,10 @@ function StageCanvas({ stage }: { stage: Stage }) {
     return () => ro.disconnect();
   }, []);
 
-  const state = useMemo(() => getPreviewState(project, stage, playhead, previewVarsBase), [project, stage, playhead, previewVarsBase]);
+  const state = useMemo(
+    () => getPreviewState(project, stage, playhead, previewVarsBase, previewUiSetBase),
+    [project, stage, playhead, previewVarsBase, previewUiSetBase],
+  );
   const totalLength = useMemo(() => {
     let end = Math.max(8, stage.duration);
     for (const e of stage.events) {
@@ -709,9 +721,11 @@ function StageCanvas({ stage }: { stage: Stage }) {
   const camera = useMemo(() => computeCameraFx(state.effects), [state.effects]);
   const visibleStageButtons = useMemo(() => {
     const featureMap = new Map(project.features.map((f) => [f.id, f]));
+    const defaultSetId = project.uiSets[0]?.id;
     const result: Array<{ button: UiButtonDef; feature: FeatureDef }> = [];
     for (const button of project.uiButtons) {
       if (button.stageId !== stage.id || !button.featureId) continue;
+      if ((button.uiSetId || defaultSetId) !== state.activeUiSetId) continue;
       const feature = featureMap.get(button.featureId);
       if (!feature) continue;
       const condition = (button.visibleCondition || '').trim();
@@ -725,7 +739,7 @@ function StageCanvas({ stage }: { stage: Stage }) {
       result.push({ button, feature });
     }
     return result;
-  }, [project.uiButtons, project.features, stage.id, state.variables]);
+  }, [project.uiButtons, project.features, project.uiSets, stage.id, state.variables, state.activeUiSetId]);
   const openFeature = openFeatureId ? project.features.find((f) => f.id === openFeatureId) ?? null : null;
 
   const handleElementPointerDown = useCallback(
@@ -1036,8 +1050,14 @@ export function PreviewPanel() {
   const setMuted = useApp((s) => s.setMuted);
   const toggleDebug = useApp((s) => s.toggleDebug);
   const toggleGuides = useApp((s) => s.toggleGuides);
+  const previewVarsStageId = useApp((s) => s.previewVarsStageId);
+  const previewUiSetBase = useApp((s) => s.previewUiSetBase);
 
   const stage = project.stages.find((s) => s.id === selectedStageId);
+  const activeUiSetId = stage
+    ? uiSetAtTime(project, stage, playhead, previewVarsStageId === stage.id ? previewUiSetBase : null)
+    : '';
+  const activeUiSet = project.uiSets.find((s) => s.id === activeUiSetId);
   const totalLength = useMemo(() => {
     if (!stage) return 20;
     let end = Math.max(8, stage.duration);
@@ -1059,6 +1079,15 @@ export function PreviewPanel() {
             <span className="preview-stage-name">{stage?.name ?? '未选择舞台'}</span>
             {stage && <code className="preview-stage-label">{stage.label}</code>}
           </div>
+          {stage && project.uiSets.length > 1 && (
+            <span
+              className="preview-ui-set-badge"
+              data-ui-set-id={activeUiSetId}
+              title="当前活动 UI 套件：新游戏默认使用第一套，由时间轴「UI切换」点改变并持续生效"
+            >
+              <PanelsTopLeft size={11} /> UI · {activeUiSet?.name || activeUiSet?.slug || '未设置'}
+            </span>
+          )}
           <span className="preview-hint-inline">拖拽立绘 / UI 调整位置 · 右键舞台 / 对白快捷编辑 · 双击时间轴片段跳转</span>
         </div>
         <div className="preview-controls">

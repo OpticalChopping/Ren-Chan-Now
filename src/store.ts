@@ -76,6 +76,7 @@ import {
   logoFade,
   menuActionNeedsTarget,
   menuActionUsesFeature,
+  uiSetAtTime,
 } from './lib/frontend';
 import { UI_BUTTON_STYLE_DEFAULTS, clampButtonCenter, clampButtonSize, sanitizeUiIdentifier } from './lib/ui';
 
@@ -133,6 +134,8 @@ interface AppState {
   snapStep: number;
   previewVarsBase: VarState | null;
   previewVarsStageId: string | null;
+  /** 预览中从选项跳转时带入的当前 UI 套件 id；与 previewVarsStageId 一起判断 */
+  previewUiSetBase: string | null;
 
   selectedAssetId: string | null;
   assetFilter: AssetKind | 'all';
@@ -608,6 +611,7 @@ export const useApp = create<AppState>((set, get) => ({
   snapStep: 0.1,
   previewVarsBase: null,
   previewVarsStageId: null,
+  previewUiSetBase: null,
 
   selectedAssetId: null,
   assetFilter: 'all',
@@ -653,6 +657,7 @@ export const useApp = create<AppState>((set, get) => ({
       playing: false,
       previewVarsBase: null,
       previewVarsStageId: null,
+      previewUiSetBase: null,
       selectedScriptFile: getEffectiveDefaultFile(project),
       selectedVariableId: project.variables[0]?.id ?? null,
       activeTab: 'stage',
@@ -835,6 +840,7 @@ export const useApp = create<AppState>((set, get) => ({
         playing: false,
         previewVarsBase: null,
         previewVarsStageId: null,
+        previewUiSetBase: null,
         selectedVariableId: project.variables[0]?.id ?? null,
         selectedScriptFile: getEffectiveDefaultFile(project),
         selectedAssetId: null,
@@ -868,6 +874,7 @@ export const useApp = create<AppState>((set, get) => ({
       playing: false,
       previewVarsBase: null,
       previewVarsStageId: null,
+      previewUiSetBase: null,
       selectedVariableId: project.variables[0]?.id ?? null,
       selectedScriptFile: getEffectiveDefaultFile(project),
       selectedAssetId: null,
@@ -900,6 +907,7 @@ export const useApp = create<AppState>((set, get) => ({
       playing: false,
       previewVarsBase: null,
       previewVarsStageId: null,
+      previewUiSetBase: null,
       selectedVariableId: project.variables[0]?.id ?? null,
       selectedScriptFile: 'script.rpy',
       selectedAssetId: null,
@@ -927,6 +935,7 @@ export const useApp = create<AppState>((set, get) => ({
       playing: false,
       previewVarsBase: opts?.keepVars ? state.previewVarsBase : null,
       previewVarsStageId: opts?.keepVars ? state.previewVarsStageId ?? id : null,
+      previewUiSetBase: opts?.keepVars ? state.previewUiSetBase : null,
     });
   },
 
@@ -1057,7 +1066,7 @@ export const useApp = create<AppState>((set, get) => ({
       d.uiSets.push(newSet);
     });
     set({ selectedUiSetId: newSet.id, selectedUiButtonId: null });
-    state.showToast(`已新增 UI 套件「${newSet.name}」；请在右侧填写触发条件，否则它不会生效。`, 'success');
+    state.showToast(`已新增 UI 套件「${newSet.name}」；在时间轴插入「UI切换」点并选择它，之后即可持续使用。`, 'success');
     return newSet.id;
   },
 
@@ -1083,7 +1092,7 @@ export const useApp = create<AppState>((set, get) => ({
       d.uiSets.push(copy);
     });
     set({ selectedUiSetId: copy.id, selectedUiButtonId: null });
-    state.showToast(`已复制 UI 套件「${copy.name}」；请设置触发条件。`, 'success');
+    state.showToast(`已复制 UI 套件「${copy.name}」；可在时间轴插入「UI切换」点并选择它。`, 'success');
     return copy.id;
   },
 
@@ -1106,17 +1115,30 @@ export const useApp = create<AppState>((set, get) => ({
     const target = state.project.uiSets.find((s) => s.id === id);
     if (!target) return;
     if (state.project.uiSets[0]?.id === id) {
-      state.showToast('默认 UI 套件是兜底界面，不能删除；可以新建 / 复制其它套件并设置条件。', 'error');
+      state.showToast('默认 UI 套件是新游戏起始与兜底界面，不能删除；可以新建 / 复制其它套件，再在时间轴插入「UI切换」点使用它们。', 'error');
       return;
     }
     const setButtons = state.project.uiButtons.filter((b) => b.uiSetId === id).length;
+    const fallbackId = state.project.uiSets[0]?.id ?? '';
+    let retargeted = 0;
     state.mutate((d) => {
       d.uiSets = d.uiSets.filter((s) => s.id !== id);
       d.uiButtons = d.uiButtons.filter((b) => b.uiSetId !== id);
+      for (const stage of d.stages) {
+        for (const event of stage.events) {
+          if (event.type === 'ui_switch' && event.uiSetId === id) {
+            event.uiSetId = fallbackId;
+            retargeted += 1;
+          }
+        }
+      }
     });
     const fallback = get().project.uiSets[0]?.id ?? '';
     set({ selectedUiSetId: fallback, selectedUiButtonId: null });
-    state.showToast(`已删除 UI 套件「${target.name}」${setButtons ? `及 ${setButtons} 个舞台按钮` : ''}（可撤销）`, 'info');
+    state.showToast(
+      `已删除 UI 套件「${target.name}」${setButtons ? `及 ${setButtons} 个舞台按钮` : ''}${retargeted ? `；${retargeted} 个 UI 切换点已改为默认 UI` : ''}（可撤销）`,
+      'info',
+    );
   },
 
   moveUiSet: (id, dir) => {
@@ -1276,7 +1298,7 @@ export const useApp = create<AppState>((set, get) => ({
     const stage = getStage(state.project, state.selectedStageId);
     if (!stage) return;
     const len = computeStageLength(stage);
-    if (state.playhead >= len - 0.02) set({ playhead: 0, previewVarsBase: null, previewVarsStageId: null });
+    if (state.playhead >= len - 0.02) set({ playhead: 0, previewVarsBase: null, previewVarsStageId: null, previewUiSetBase: null });
     set({ playing: true });
   },
 
@@ -1306,7 +1328,7 @@ export const useApp = create<AppState>((set, get) => ({
     if (next >= len) {
       if (state.loop) {
         next = 0 % len;
-        set({ playhead: next, previewVarsBase: null, previewVarsStageId: null });
+        set({ playhead: next, previewVarsBase: null, previewVarsStageId: null, previewUiSetBase: null });
         return;
       }
       set({ playhead: len, playing: false });
@@ -1323,7 +1345,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   restartPreview: () => {
-    set({ playhead: 0, previewVarsBase: null, previewVarsStageId: null, playing: true });
+    set({ playhead: 0, previewVarsBase: null, previewVarsStageId: null, previewUiSetBase: null, playing: true });
   },
 
   setPlaybackRate: (rate) => set({ playbackRate: rate }),
@@ -1347,6 +1369,8 @@ export const useApp = create<AppState>((set, get) => ({
     const base = state.previewVarsStageId === stage.id ? state.previewVarsBase : null;
     let vars = computeVarsAt(state.project, stage, state.playhead, base);
     for (const a of option.actions || []) vars = applyVarAction(state.project, vars, a.variableId, a.op, a.value);
+    const uiBase = state.previewVarsStageId === stage.id ? state.previewUiSetBase : null;
+    const activeUiSetId = uiSetAtTime(state.project, stage, state.playhead, uiBase);
     const target = getStage(state.project, option.targetStageId);
     if (target) {
       set({
@@ -1356,6 +1380,7 @@ export const useApp = create<AppState>((set, get) => ({
         playing: true,
         previewVarsBase: vars,
         previewVarsStageId: target.id,
+        previewUiSetBase: activeUiSetId,
         activeTab: 'stage',
       });
       get().showToast(`已选择「${option.text}」→ 进入舞台「${target.name}」（变量已更新）`, 'success');

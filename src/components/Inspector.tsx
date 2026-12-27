@@ -14,6 +14,7 @@ import {
   Layers,
   MessageSquare,
   Music2,
+  PanelsTopLeft,
   Plus,
   Sparkles,
   Trash2,
@@ -41,6 +42,7 @@ import type {
   StageEvent,
   SpriteEvent,
   TransitionName,
+  UiSwitchEvent,
   VariableDef,
   VariableEvent,
 } from '../types';
@@ -77,6 +79,7 @@ import {
   IconButton,
 } from './common';
 import { ChoiceInspector } from './ChoiceEditor';
+import { uiSetAtTime } from '../lib/frontend';
 
 // ------------------------------------------------------------------------------------------------
 // shared bits
@@ -103,6 +106,8 @@ function eventIcon(type: StageEvent['type'], event?: StageEvent) {
       return <GitBranch size={size} />;
     case 'variable':
       return <VariableIcon size={size} />;
+    case 'ui_switch':
+      return <PanelsTopLeft size={size} />;
     default:
       return <Layers size={size} />;
   }
@@ -241,7 +246,7 @@ function CodeDetails({ project, stage, event }: { project: Project; stage: Stage
         <Code2 size={14} /> 查看此事件生成的 Ren'Py 代码
       </summary>
       <pre className="code-snippet">{snippet}</pre>
-      <div className="code-details-foot">按时间轴起点升序编译；同一时刻的多个事件会保持列表顺序。</div>
+      <div className="code-details-foot">按时间轴起点升序编译；同一时刻的 UI 切换点会先于其他事件执行，其余保持列表顺序。</div>
     </details>
   );
 }
@@ -870,6 +875,63 @@ function VariableEventInspector({ project, event, patch }: { project: Project; e
   );
 }
 
+function UiSwitchInspector({
+  project,
+  stage,
+  event,
+  patch,
+}: {
+  project: Project;
+  stage: Stage;
+  event: UiSwitchEvent;
+  patch: (p: Partial<StageEvent>, mergeKey?: string) => void;
+}) {
+  const beforeId = uiSetAtTime(project, stage, Math.max(0, event.start - 0.0001));
+  const beforeSet = project.uiSets.find((s) => s.id === beforeId);
+  const targetSet = project.uiSets.find((s) => s.id === event.uiSetId);
+  const defaultSet = project.uiSets[0];
+  return (
+    <>
+      <TimingFields
+        start={event.start}
+        onStart={(v) => patch({ start: Math.max(0, v) }, 'start')}
+        durationHint="UI 切换点是时间轴上的坐标点；duration 仅用于片段显示宽度，不影响切换时机。"
+      />
+      <Field
+        label="切换为"
+        hint="执行到这个坐标点后，后续舞台、菜单与舞台按钮持续使用所选 UI，直到下一个 UI 切换点。"
+      >
+        <Select value={event.uiSetId} onChange={(v) => patch({ uiSetId: v }, 'uiSetId')}>
+          {!targetSet && <option value={event.uiSetId}>（套件缺失）{event.uiSetId || '（空）'}</option>}
+          {project.uiSets.map((set, index) => (
+            <option key={set.id} value={set.id}>
+              {set.name || set.id}{index === 0 ? ' · 默认（新游戏开始）' : ''}{set.condition.trim() ? ' · 含备用条件' : ''}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      {!targetSet && (
+        <div className="callout is-warning">
+          <CircleAlert size={14} />
+          <div>此切换点引用的 UI 套件不存在；导出时会回退为默认 UI，请重新选择。</div>
+        </div>
+      )}
+      <div className="callout">
+        <PanelsTopLeft size={14} />
+        <div>
+          新游戏开始时默认使用 <b>「{defaultSet?.name ?? '默认 UI'}」</b>；执行到此点前生效的是
+          <b>「{beforeSet?.name ?? defaultSet?.name ?? '默认 UI'}」</b>，此后切换为
+          <b>「{targetSet?.name ?? '（套件缺失）'}」</b>并持续生效。导出为
+          <code> $ stagelab_active_ui_set = …</code>，随存档 / 回滚保存。
+        </div>
+      </div>
+      <Field label="导演备注（只写入注释）">
+        <TextInput value={event.note ?? ''} onChange={(v) => patch({ note: v }, 'note')} placeholder="可选" />
+      </Field>
+    </>
+  );
+}
+
 // ------------------------------------------------------------------------------------------------
 // stage settings
 // ------------------------------------------------------------------------------------------------
@@ -1108,6 +1170,9 @@ export function Inspector() {
         break;
       case 'variable':
         body = <VariableEventInspector project={project} event={event} patch={patch} />;
+        break;
+      case 'ui_switch':
+        body = <UiSwitchInspector project={project} stage={stage} event={event} patch={patch} />;
         break;
       default:
         body = null;

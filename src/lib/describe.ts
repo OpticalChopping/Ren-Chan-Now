@@ -69,6 +69,8 @@ export function eventTitle(event: StageEvent, project: Project): string {
       const val = typeof event.value === 'boolean' ? (event.value ? 'True' : 'False') : event.value;
       return `${v?.name ?? '未知变量'} ${opSymbol(event.op)} ${event.op === 'toggle' ? '' : val}`.trim();
     }
+    case 'ui_switch':
+      return `UI → ${project.uiSets.find((s) => s.id === event.uiSetId)?.name ?? '（套件缺失）'}`;
     default:
       return EVENT_LABEL[(event as StageEvent).type] ?? '事件';
   }
@@ -94,6 +96,8 @@ export function eventTypeShort(event: StageEvent): string {
       return '分支';
     case 'variable':
       return '变量';
+    case 'ui_switch':
+      return 'UI 切换';
     default:
       return '事件';
   }
@@ -119,6 +123,8 @@ export function typeBadgeClass(event: StageEvent): string {
       return 'is-choice';
     case 'variable':
       return 'is-var';
+    case 'ui_switch':
+      return 'is-ui-switch';
     default:
       return '';
   }

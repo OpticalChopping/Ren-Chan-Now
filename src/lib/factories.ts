@@ -23,6 +23,7 @@ import type {
   StudioLogoDef,
   UiButtonDef,
   UiSetDef,
+  UiSwitchEvent,
   VariableDef,
   VariableEvent,
 } from '../types';
@@ -30,7 +31,7 @@ import { deriveSteamApiName, uniqueSteamApiName } from './steamAchievements';
 import { FEATURE_KIND_LABEL } from '../types';
 import { labelOfStage, getCharacter } from './compiler';
 import { UI_BUTTON_STYLE_DEFAULTS, clampButtonCenter, clampButtonSize } from './ui';
-import { defaultUiSetId, logoDuration, logoFade } from './frontend';
+import { defaultUiSetId, logoDuration, logoFade, nextUiSetId, uiSetAtTime } from './frontend';
 
 export function uid(prefix = 'id'): string {
   const rnd =
@@ -121,7 +122,8 @@ export type InsertKind =
   | 'choice'
   | 'variable'
   | 'hide'
-  | 'background';
+  | 'background'
+  | 'ui-switch';
 
 export interface InsertResult {
   event: StageEvent;
@@ -319,6 +321,20 @@ export function createEventOfType(project: Project, stage: Stage, kind: InsertKi
         op: v.type === 'bool' ? 'toggle' : 'add', value: v.type === 'bool' ? true : 1,
       };
       return { event };
+    }
+    case 'ui-switch': {
+      if (!project.uiSets.length) throw new Error('还没有 UI 套件。请先在「开场菜单」页创建默认 UI 与其它套件。');
+      const currentId = uiSetAtTime(project, stage, Math.max(0, start - 0.0001));
+      const nextId = nextUiSetId(project, currentId);
+      const target = project.uiSets.find((s) => s.id === nextId) || project.uiSets[0];
+      const event: UiSwitchEvent = {
+        id,
+        type: 'ui_switch',
+        start,
+        duration: 0.4,
+        uiSetId: target.id,
+      };
+      return { event, message: `已插入 UI 切换点 →「${target.name}」；之后将持续使用该 UI，直到下一个切换点。` };
     }
     case 'hide': {
       let candidate: SpriteEvent | undefined;
@@ -736,7 +752,7 @@ export function makeDefaultUiSet(
     id: 'uiset-default',
     slug: 'default',
     name: '默认 UI',
-    description: '没有其它 UI 套件条件命中时使用的兜底界面。',
+    description: '新游戏默认使用的第一套界面，也是活动 UI 未设置时备用条件未命中后的兜底界面。',
     condition: '',
     menus: {
       main: makeDefaultMenuScreen('main', projectName, subtitle, backgroundAssetId, now),

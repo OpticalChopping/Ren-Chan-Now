@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Minus,
   Music2,
+  PanelsTopLeft,
   Plus,
   Sparkles,
   UserRound,
@@ -43,6 +44,7 @@ const LANE_ICONS: Record<string, React.ReactNode> = {
   sfx: <AudioLines size={12} />,
   choice: <GitBranch size={12} />,
   variable: <VariableIcon size={12} />,
+  'ui-switch': <PanelsTopLeft size={12} />,
 };
 
 const INSERT_BUTTONS: Array<{ kind: InsertKind; label: string; icon: React.ReactNode; hint: string }> = [
@@ -56,6 +58,7 @@ const INSERT_BUTTONS: Array<{ kind: InsertKind; label: string; icon: React.React
   { kind: 'sfx', label: '音效', icon: <AudioLines size={13} />, hint: '在播放头处插入音效' },
   { kind: 'choice', label: '分支', icon: <GitBranch size={13} />, hint: '在播放头处插入分支选择（menu）' },
   { kind: 'variable', label: '变量', icon: <VariableIcon size={13} />, hint: '在播放头处插入变量操作' },
+  { kind: 'ui-switch', label: 'UI切换', icon: <PanelsTopLeft size={13} />, hint: '在播放头处插入 UI 套件切换点：之后持续使用所选 UI，直到下一个切换点' },
   { kind: 'hide', label: '隐藏', icon: <EyeOff size={13} />, hint: '在播放头处插入 hide（隐藏最近显示的立绘/UI）' },
 ];
 
@@ -259,6 +262,7 @@ export function Timeline() {
                 key={b.kind}
                 type="button"
                 className={`tl-insert-btn tl-insert-${b.kind}`}
+                data-insert-kind={b.kind}
                 title={`${b.hint}（${playhead.toFixed(1)}s）`}
                 onClick={() => insertAtPlayhead(b.kind)}
               >

@@ -193,6 +193,16 @@ export interface VariableEvent extends BaseEvent {
   value: string | number | boolean;
 }
 
+/**
+ * 时间轴上的 UI 套件切换点：执行到这个时间点后，后续舞台 / 菜单 / 舞台按钮
+ * 持续使用所选 UI 套件，直到下一个 UI 切换点；新游戏开始时恢复默认套件。
+ */
+export interface UiSwitchEvent extends BaseEvent {
+  type: 'ui_switch';
+  /** 目标 UI 套件 id（Project.uiSets[].id）；编译为稳定的 slug 赋值 */
+  uiSetId: string;
+}
+
 export type StageEvent =
   | DialogueEvent
   | NvlEvent
@@ -202,7 +212,8 @@ export type StageEvent =
   | EffectEvent
   | AudioEvent
   | ChoiceEvent
-  | VariableEvent;
+  | VariableEvent
+  | UiSwitchEvent;
 
 export type EventType = StageEvent['type'];
 
@@ -463,7 +474,7 @@ export interface Project {
   features: FeatureDef[];
   /** 舞台级 UI 按钮（由 UI 编辑器维护，编译为 screens layer 上的按钮屏幕） */
   uiButtons: UiButtonDef[];
-  /** 多套 UI（第一套为默认 / 兜底；其余按 condition 依次匹配） */
+  /** 多套 UI（第一套为新游戏默认；时间轴 ui_switch 改变活动套件，condition 仅作备用） */
   uiSets: UiSetDef[];
   /** 开场工作室 Logo 显示 */
   opening: OpeningConfig;
@@ -515,6 +526,7 @@ export const EVENT_LABEL: Record<EventType, string> = {
   audio: '音频',
   choice: '分支选择',
   variable: '变量操作',
+  ui_switch: 'UI 切换',
 };
 
 export const EFFECT_LABEL: Record<EffectType, string> = {

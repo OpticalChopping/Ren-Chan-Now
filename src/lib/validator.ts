@@ -250,6 +250,15 @@ export function validateProject(project: Project): LintIssue[] {
       } else if (e.type === 'variable') {
         const v = getVariable(project, e.variableId);
         if (!v) add('error', 'variable-event-var', `变量事件引用了不存在的变量。`, { stageId: stage.id, eventId: e.id });
+      } else if (e.type === 'ui_switch') {
+        if (!project.uiSets.some((s) => s.id === e.uiSetId)) {
+          add(
+            'error',
+            'ui-switch-target',
+            `舞台「${stage.name}」的 UI 切换点引用了不存在的 UI 套件（${e.uiSetId || '(空)'}）；导出时会回退为默认 UI。`,
+            { stageId: stage.id, eventId: e.id },
+          );
+        }
       }
     }
     // camera effect overlap
@@ -487,11 +496,10 @@ export function validateProject(project: Project): LintIssue[] {
       // uiSets[0] is always the fallback/default set; its condition is ignored.
     } else {
       const condition = (set.condition || '').trim();
-      if (!condition) {
-        add('warning', 'ui-set-condition', `UI 套件「${set.name || set.id}」没有填写触发条件，不会在游戏中被启用（默认套件始终兜底）。`);
-      } else {
+      // 未填写条件的套件仍可通过时间轴「UI 切换」点启用；条件字段仅作为未设置活动 UI 时的备用选择。
+      if (condition) {
         const res = evaluateExpression(condition, scope);
-        if (!res.ok) add('error', 'ui-set-condition-syntax', `UI 套件「${set.name || set.id}」的触发条件无法解析：${res.error || '语法错误'}。`);
+        if (!res.ok) add('error', 'ui-set-condition-syntax', `UI 套件「${set.name || set.id}」的备用条件无法解析：${res.error || '语法错误'}。`);
       }
     }
     for (const kind of MENU_KIND_ORDER) {

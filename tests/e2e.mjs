@@ -88,6 +88,29 @@ async function setNativeColor(locator, value) {
   await locator.blur();
 }
 
+async function readCodeUntil(predicate, maxPages = 8) {
+  let text = '';
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('Control+Home');
+  await page.waitForTimeout(150);
+  for (let i = 0; i < maxPages; i++) {
+    text += '\n' + (await page.locator('.cm-content').innerText());
+    if (predicate(text)) return text;
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('PageDown');
+    await page.waitForTimeout(250);
+  }
+  return text;
+}
+
+async function readFullCode() {
+  await page.locator('.cm-content').click();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Control+C');
+  await page.waitForTimeout(150);
+  return await page.evaluate(() => navigator.clipboard.readText());
+}
+
 console.log('Ren\'Py StageLab E2E');
 await page.goto(BASE_URL, { waitUntil: 'networkidle' });
 await page.waitForSelector('.stage-workspace', { timeout: 15000 });
@@ -848,7 +871,13 @@ await step('开场与菜单：工作室 Logo、四类菜单与多套 UI 套件',
   assert.ok((frontTop + frontMid).includes('hard=True'));
   await page.keyboard.press('Control+End');
   await page.waitForTimeout(500);
-  const frontBottom = await page.locator('.cm-content').innerText();
+  let frontBottom = '';
+  for (let i = 0; i < 3; i++) {
+    frontBottom = (await page.locator('.cm-content').innerText()) + '\n' + frontBottom;
+    if (frontBottom.includes('screen main_menu():')) break;
+    await page.keyboard.press('PageUp');
+    await page.waitForTimeout(400);
+  }
   assert.ok(frontBottom.includes('screen main_menu():'));
   assert.ok(frontBottom.includes('screen stagelab_menu_pause():'));
   assert.ok(frontBottom.includes('use stagelab_menu_main_set_2'));
@@ -1061,7 +1090,96 @@ await step('右键快捷菜单：舞台属性、对白快速编辑与预制特�
   assert.equal(await page.locator('.quick-edit-dialog').count(), 0);
 });
 
+await step('时间轴 UI 切换：默认 UI 持续生效，切换点之后持续使用目标套件', async () => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await nav('舞台');
+  await page.locator('.stage-row').first().click();
+  await page.waitForTimeout(450);
+  await page.waitForFunction(() => !document.querySelector('.toast'), null, { timeout: 6000 }).catch(() => {});
+
+  // 默认持续使用第一套 UI（默认 UI）
+  await seekRuler(2.0);
+  const uiBadge = page.locator('.preview-ui-set-badge');
+  await uiBadge.waitFor({ state: 'visible' });
+  const defaultSetId = await uiBadge.getAttribute('data-ui-set-id');
+  assert.ok(defaultSetId, 'default UI set id should be visible');
+  assert.match(await uiBadge.innerText(), /默认 UI/);
+  assert.ok((await page.locator('.stage-button').count()) > 0, '默认 UI 的舞台按钮可见');
+
+  // 3.2s 插入第一个 UI 切换点：默认目标为下一套（夜篇 DLC）
+  await seekRuler(3.2);
+  await page.locator('[data-insert-kind="ui-switch"]').click();
+  await page.waitForTimeout(550);
+  assert.equal(await page.locator('.tl-clip.is-ui-switch').count(), 1);
+  const inspectorText = await page.locator('.inspector').innerText();
+  assert.ok(inspectorText.includes('切换为'));
+  assert.ok(inspectorText.includes('夜篇 DLC'));
+  const afterSwitchId = await uiBadge.getAttribute('data-ui-set-id');
+  assert.ok(afterSwitchId && afterSwitchId !== defaultSetId, 'active UI switches to second set');
+  assert.match(await uiBadge.innerText(), /夜篇 DLC/);
+  assert.equal(await page.locator('.stage-button').count(), 0, 'UI二号没有舞台按钮时默认 UI 按钮应隐藏');
+
+  // 4.0s 仍持续使用 UI二号；截图
+  await seekRuler(4.0);
+  await page.waitForTimeout(260);
+  assert.match(await uiBadge.innerText(), /夜篇 DLC/);
+  await page.locator('.inspector-scroll').evaluate((el) => { el.scrollTop = 0; });
+  if (await page.locator('.toast').count()) {
+    await page.locator('.toast-close').click();
+    await page.waitForTimeout(200);
+  }
+  await shot('36-ui-switch');
+
+  // 切换点之前仍是默认 UI
+  await seekRuler(2.5);
+  assert.match(await uiBadge.innerText(), /默认 UI/);
+  assert.ok((await page.locator('.stage-button').count()) > 0);
+  // 没有后续切换点时，7.5s 仍保持 UI二号
+  await seekRuler(7.5);
+  assert.match(await uiBadge.innerText(), /夜篇 DLC/);
+
+  // 5.0s 插入第二个切换点：默认目标回到第一套（默认 UI），之后持续使用
+  await seekRuler(5.0);
+  await page.locator('[data-insert-kind="ui-switch"]').click();
+  await page.waitForTimeout(550);
+  assert.equal(await page.locator('.tl-clip.is-ui-switch').count(), 2);
+  assert.match(await uiBadge.innerText(), /默认 UI/);
+  assert.ok((await page.locator('.stage-button').count()) > 0);
+  await seekRuler(8.0);
+  assert.match(await uiBadge.innerText(), /默认 UI/);
+  assert.ok((await page.locator('.stage-button').count()) > 0);
+
+  // 生成脚本：默认 UI 初始化、切换赋值、活动 UI 分发优先、备用条件回退仍在
+  await nav('脚本');
+  await page.waitForTimeout(450);
+  await page.locator('.script-file-item').filter({ hasText: 'stage_ui.rpy' }).click();
+  await page.waitForTimeout(450);
+  const uiCode = await readFullCode();
+  assert.ok(uiCode.includes('default stagelab_active_ui_set = ""'));
+  assert.ok(uiCode.includes('if stagelab_active_ui_set:'));
+  assert.ok(uiCode.includes('if stagelab_active_ui_set == "default":'));
+  assert.ok(uiCode.includes('use stagelab_ui_default_stage_classroom_dusk'));
+
+  await page.locator('.script-file-item').filter({ hasText: 'stage_frontend.rpy' }).click();
+  await page.waitForTimeout(450);
+  const frontendCode = await readFullCode();
+  assert.ok(frontendCode.includes('if stagelab_active_ui_set:'));
+  assert.ok(frontendCode.includes('if stagelab_active_ui_set == "set_2":'));
+  assert.ok(frontendCode.includes('elif route_akari:'), '备用条件分支保留');
+  assert.ok(frontendCode.includes('use stagelab_menu_main_set_2'));
+  assert.ok(frontendCode.includes('use stagelab_menu_main_default'));
+
+  await page.locator('.script-file-item').filter({ hasText: 'script.rpy' }).first().click();
+  await page.waitForTimeout(450);
+  const scriptCode = await readFullCode();
+  assert.ok(scriptCode.includes('$ stagelab_active_ui_set = "default"'), '默认 UI 在 label start 初始化');
+  assert.ok(scriptCode.includes('$ stagelab_active_ui_set = "set_2"'), '第一个切换点切到 UI二号');
+  assert.ok(scriptCode.includes('之后持续使用「夜篇 DLC」'));
+  assert.ok(scriptCode.includes('之后持续使用「默认 UI」'), '第二个切换点切回默认 UI');
+});
+
 await step('字体与排版：上传字体、ADV / NVL 分设字体并覆盖角色颜色', async () => {
+  await nav('舞台');
   await page.locator('.topbar button[aria-label="字体与排版"]').click();
   await page.waitForSelector('.typography-modal');
   assert.ok((await page.locator('.typography-modal').innerText()).includes('字体与排版'));

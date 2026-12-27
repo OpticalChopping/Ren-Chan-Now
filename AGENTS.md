@@ -24,7 +24,7 @@ For product documentation start at [docs/README.md](docs/README.md) and [README.
   (`idb-keyval`); local Node launcher (`scripts/serve.mjs`, built-ins only); Playwright E2E;
   Vitest unit tests.
 - **Current status**: all local checks pass as of the handoff date:
-  `typecheck`, `build`, Vitest **14 files / 102 tests**, E2E **27 steps**, `check:server`,
+  `typecheck`, `build`, Vitest **14 files / 108 tests**, E2E **28 steps**, `check:server`,
   `check:renpy`, `docs:check` (**17 Markdown files**). See HANDOFF for the exact verification log.
   Real Ren'Py SDK and real Steam/Steamworks have *not* been verified in this environment.
 
@@ -96,10 +96,10 @@ scripts/
   export-sample.mjs          regenerates samples/ using running server + Chrome
   check-docs.mjs             relative link / anchor checker
   gen_*.py                   procedural demo/icon generators
-tests/                       Vitest unit tests (14 files, 102 tests) + e2e.mjs + fixtures (incl. OFL Noto subsets)
+tests/                       Vitest unit tests (14 files, 108 tests) + e2e.mjs + fixtures (incl. OFL Noto subsets)
 docs/                        full documentation (15 files; docs/README.md is the index)
 samples/                     clean exported Ren'Py ZIP + extracted folder + writer demo JSON
-screenshots/                 35 PNG screenshots + small E2E artifacts
+screenshots/                 36 PNG screenshots + small E2E artifacts
 .github/workflows/           ci.yml + pages.yml
 README.md, CHANGELOG.md, LICENSE, THIRD_PARTY_NOTICES.md, AGENTS.md, HANDOFF.md, CLAUDE.md
 ```
@@ -119,6 +119,19 @@ validator and exporter. Keep that separation when changing features.
 - Seed demo: 4 stages, 2 routes, 3 NVL segments, 7 character variants, 6 variables,
   20 assets, 1 achievement feature with 5 achievements (one rare: `ach-remembered-rain`),
   empty Steam App ID, one opening logo, one default UI set (menu buttons 4/8/6/6).
+- Timeline UI switching: `UiSwitchEvent { type: 'ui_switch', uiSetId }` is a marker in the
+  `ui-switch` lane (9 timeline lanes: dialogue / nvl / visual / ui-switch / effect / bgm / sfx /
+  choice / variable). `uiSets[0]` is the new-game default UI; `usesUiSwitchingState(...)` (multiple
+  UI sets or any `ui_switch`) emits `default stagelab_active_ui_set = ""` in `stage_ui.rpy` and
+  initializes it in `label start` to the first set's slug. Each event compiles to
+  `$ stagelab_active_ui_set = "<slug>"` (same-time `ui_switch` events sort before other events).
+  Stage-button/menu dispatchers prefer the active UI; the legacy `condition` field is only a
+  fallback when the active value is empty (before `label start`). The active value persists across
+  stages and in saves/rollback; switching back to the first set requires another `ui_switch` point.
+  Preview state uses `activeUiSetId` (`uiSetAtTime`) and `previewUiSetBase` carries the active set
+  across branch jumps; `deleteUiSet` retargets `ui_switch` events to the default set. Real Ren'Py
+  screen refresh / save behavior is **not verified**; E2E step 26 only checks editor preview /
+  Inspector / generated text, not Ren'Py runtime.
 - `samples/rain-letter-renpy.zip` currently **2,723,268 bytes** (20 assets, 50 generated SVGs,
   includes `STEAM_ACHIEVEMENTS.json`). Its `generatedAt` timestamp can make a fresh export differ
   by a few bytes; if you regenerate it with `npm run sample`, update any byte counts in docs.
@@ -149,7 +162,8 @@ validator and exporter. Keep that separation when changing features.
   `style nvl_dialogue / nvl_label / nvl_thought` (NVL) and `Character(..., who_font / what_font / what_color)`
   (custom narrator font/text color uses `Character(None, …)`). Real Ren'Py font rendering / style init
   precedence is **not verified**; keep that caveat.
-- Help modal now has **13 quickstart steps** (step 13 typography / right-click; steps 10–11 unchanged).
+- Help modal now has **13 quickstart steps** (step 2 mentions the 9 timeline lanes and UI 切换;
+  step 9 explains default UI + timeline switching; step 13 typography / right-click; steps 10–11 unchanged).
 - No Android/APK: no `android/`, `release/`, APK scripts/XML/screenshots, APK docs or APK
   downloads. `Writer.bat` is LAN PWA only.
 
@@ -160,7 +174,7 @@ Node.js 20+ (Node 24 used here); npm; Chrome/Chromium for E2E and `check:renpy`.
 ```bash
 npm ci                 # or npm install
 npm run typecheck
-npm test               # Vitest: 14 files / 102 tests currently
+npm test               # Vitest: 14 files / 108 tests currently
 npm run build          # tsc -b && vite build; dist/ is ignored
 npm run docs:check     # currently 17 Markdown files, 0 problems
 ```
@@ -173,7 +187,7 @@ $env:TMP = $env:TEMP
 New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
 ```
 
-**E2E** (27 steps; requires the built app + local launcher + Chrome; not in CI):
+**E2E** (28 steps; requires the built app + local launcher + Chrome; not in CI):
 
 ```bash
 npm run build
@@ -187,11 +201,11 @@ it starts its own isolated launcher/random port/temp config dir and uses a fake 
 
 ### Screenshots / regenerated artifacts
 
-- Screenshot numbers: `01`–`22`, `25`–`35` (35 PNGs). **23/24 intentionally removed** with the
-  APK. `29`–`31` come from `npm run check:renpy`; `32`–`35` from E2E (`34` context menu, `35`
-  typography); `01`–`22` and `25`–`28` are E2E screenshots. `screenshots/e2e-export.zip` is a temporary E2E download (ignored);
+- Screenshot numbers: `01`–`22`, `25`–`36` (36 PNGs). **23/24 intentionally removed** with the
+  APK. `29`–`31` come from `npm run check:renpy`; `32`–`36` from E2E (`34` context menu, `35`
+  typography, `36` UI switch); `01`–`22` and `25`–`28` are E2E screenshots. `screenshots/e2e-export.zip` is a temporary E2E download (ignored);
   other `e2e-*.json/txt` artifacts are tracked.
-- `npm run e2e` overwrites `01`–`22`, `25`–`28`, `32`–`35`. `npm run check:renpy` overwrites
+- `npm run e2e` overwrites `01`–`22`, `25`–`28`, `32`–`36`. `npm run check:renpy` overwrites
   `29`–`31`.
 - **Path hygiene**: running `check:renpy` normally makes the fake SDK/config paths use the OS
   temp directory, which can expose a local Windows username in screenshots 29–31. The committed
@@ -224,7 +238,7 @@ it starts its own isolated launcher/random port/temp config dir and uses a fake 
 
 See [HANDOFF.md](HANDOFF.md) for the dated snapshot. Summary:
 
-- Verified locally: typecheck, build, 102 unit tests, 27-step E2E, `check:server`, `check:renpy`
+- Verified locally: typecheck, build, 108 unit tests, 28-step E2E, `check:server`, `check:renpy`
   (fake SDK), `docs:check`, sample 2,723,268 bytes, GitHub Pages-style static subpath load
   (editor + writer; expected `/api/session` 404).
 - **Not verified**: real Ren'Py SDK Lint/launch/Steam sync, real Ren'Py font loading / CJK glyph coverage / style precedence, real Steam client/Steamworks backend,

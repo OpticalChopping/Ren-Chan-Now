@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createSeedProject } from '../src/seed';
 import { buildTimelineLanes, timelineDisplayLength, TL_ROW_HEIGHT } from '../src/lib/lanes';
 import { computeStageLength } from '../src/lib/compiler';
+import { makeUiSet } from '../src/lib/factories';
 
 describe('时间轴轨道', () => {
   const project = createSeedProject();
@@ -9,8 +10,8 @@ describe('时间轴轨道', () => {
   const pps = 24;
   const lanes = buildTimelineLanes(project, stage, computeStageLength(stage), pps);
 
-  it('固定生成 8 条轨道', () => {
-    expect(lanes.map((l) => l.id)).toEqual(['dialogue', 'nvl', 'visual', 'effect', 'bgm', 'sfx', 'choice', 'variable']);
+  it('固定生成 9 条轨道', () => {
+    expect(lanes.map((l) => l.id)).toEqual(['dialogue', 'nvl', 'visual', 'ui-switch', 'effect', 'bgm', 'sfx', 'choice', 'variable']);
     expect(lanes.every((l) => l.height >= TL_ROW_HEIGHT + 8 - 1)).toBe(true);
   });
 
@@ -67,5 +68,19 @@ describe('时间轴轨道', () => {
     expect(variable.length).toBe(1);
     expect(variable[0].kind).toBe('is-var');
     expect(variable[0].minPx).toBeGreaterThan(30);
+  });
+
+  it('UI 切换点显示在 UI 切换轨道并标明目标套件', () => {
+    const p = createSeedProject();
+    const second = makeUiSet(p, 'UI二号');
+    p.uiSets.push(second);
+    p.stages[0].events.push({ id: 'ui-switch-1', type: 'ui_switch', start: 4, duration: 0.4, uiSetId: second.id });
+    const lane = buildTimelineLanes(p, p.stages[0], computeStageLength(p.stages[0]), pps).find((l) => l.id === 'ui-switch')!;
+    expect(lane.clips).toHaveLength(1);
+    expect(lane.clips[0].isMarker).toBe(true);
+    expect(lane.clips[0].kind).toBe('is-ui-switch');
+    expect(lane.clips[0].label).toContain('UI二号');
+    expect(lane.clips[0].start).toBe(4);
+    expect(lane.clips[0].end).toBe(4);
   });
 });

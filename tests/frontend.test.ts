@@ -137,6 +137,38 @@ describe('开场 Logo、菜单与多套 UI', () => {
     expect(ui).not.toContain('screen stagelab_ui_stage_rooftop_night():');
   });
 
+  it('时间轴 UI 切换优先于备用条件：默认从第一套开始，套件无需条件也可被切换', () => {
+    const p = createSeedProject();
+    const second = makeUiSet(p, 'UI二号');
+    p.uiSets.push(second); // condition 留空：仍应可通过时间轴切换使用
+    const extra = makeUiButton(p, p.features[0], p.stages[0].id, second.id);
+    extra.label = '二号按钮';
+    p.uiButtons.push(extra);
+
+    const compiled = compileProject(p);
+    const ui = compiled.files['stage_ui.rpy'];
+    expect(ui).toContain('default stagelab_active_ui_set = ""');
+    expect(ui).toContain('if stagelab_active_ui_set:');
+    expect(ui).toContain('if stagelab_active_ui_set == "default":');
+    expect(ui).toContain('elif stagelab_active_ui_set == "set_2":');
+    expect(ui).toContain('use stagelab_ui_set_2_stage_classroom_dusk');
+    expect(ui).toContain('use stagelab_ui_default_stage_classroom_dusk');
+    expect(ui).not.toContain('elif route_akari:');
+
+    const front = compiled.files['stage_frontend.rpy'];
+    expect(front).toContain('if stagelab_active_ui_set:');
+    expect(front).toContain('if stagelab_active_ui_set == "set_2":');
+    expect(front).toContain('use stagelab_menu_main_set_2');
+    expect(front).toContain('use stagelab_menu_pause_set_2');
+    expect(front).toContain('use stagelab_menu_main_default');
+    expect(front).not.toContain('elif route_akari:');
+
+    const script = compiled.files['script.rpy'];
+    expect(script).toContain('$ stagelab_active_ui_set = "default"');
+    // 只在 label start 初始化默认 UI；舞台切换 / 后续流程不重置活动 UI。
+    expect((script.match(/\$ stagelab_active_ui_set = "default"/g) || []).length).toBe(1);
+  });
+
   it('菜单按钮动作正确组合 Hide / ShowMenu / 自定义目标', () => {
     const p = createSeedProject();
     const main = p.uiSets[0].menus.main;
@@ -200,7 +232,8 @@ describe('开场 Logo、菜单与多套 UI', () => {
     const dlc = makeUiSet(p);
     p.uiSets.push(dlc);
     let issues = validateProject(p);
-    expect(issues.some((i) => i.code === 'ui-set-condition' && i.severity === 'warning')).toBe(true);
+    // 没有条件不再算警告：非默认套件可通过时间轴「UI切换」点启用。
+    expect(issues.some((i) => i.code === 'ui-set-condition')).toBe(false);
     dlc.condition = 'route_akari and';
     issues = validateProject(p);
     expect(issues.some((i) => i.code === 'ui-set-condition-syntax' && i.severity === 'error')).toBe(true);

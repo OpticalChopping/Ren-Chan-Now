@@ -2,7 +2,7 @@
  * 开场 / 菜单 / 多套 UI 的共享常量与命名工具。
  * 生成物：
  *   - 开场：label splashscreen + stagelab_splash_logo_<n> screens（stage_frontend.rpy）
- *   - 菜单：每个界面屏幕 stagelab_menu_<kind>_<setSlug>，以及按 UI 套件条件分发的 dispatcher
+ *   - 菜单：每个界面屏幕 stagelab_menu_<kind>_<setSlug>，以及按活动 UI / 备用条件分发的 dispatcher
  *   - 舞台按钮：按 UI 套件分组；多套时用「舞台名」dispatcher 切换
  * 所有名字只依赖稳定 slug / 舞台 label，重命名显示名不会破坏引用。
  * ---------------------------------------------------------------------------------------------- */
@@ -126,8 +126,51 @@ export function resolveUiSetForButton(project: Pick<Project, 'uiSets'>, uiSetId:
   return (uiSetId ? project.uiSets.find((s) => s.id === uiSetId) : undefined) || project.uiSets[0];
 }
 
+/** 时间轴 UI 切换使用的运行时键：稳定 slug（经 screen 标识符净化）。 */
+export function uiSetRuntimeKey(set: Pick<UiSetDef, 'slug'>): string {
+  return sanitizeUiIdentifier(set.slug, 'set');
+}
+
+/** 工程是否包含任何时间轴 UI 切换点。 */
+export function hasUiSwitchEvents(project: Pick<Project, 'stages'>): boolean {
+  return project.stages.some((stage) => stage.events.some((e) => e.type === 'ui_switch'));
+}
+
+/** 是否需要生成并初始化 `stagelab_active_ui_set`（多套 UI 或存在切换点）。 */
+export function usesUiSwitchingState(project: Pick<Project, 'uiSets' | 'stages'>): boolean {
+  return project.uiSets.length > 1 || hasUiSwitchEvents(project);
+}
+
+/** 在给定舞台的时间点解析当前生效的 UI 套件 id。 */
+export function uiSetAtTime(
+  project: Pick<Project, 'uiSets'>,
+  stage: Pick<Stage, 'events'>,
+  time: number,
+  baseUiSetId?: string | null,
+): string {
+  if (!project.uiSets.length) return '';
+  const base = baseUiSetId && project.uiSets.some((s) => s.id === baseUiSetId) ? baseUiSetId : project.uiSets[0].id;
+  let current = base;
+  const switches = stage.events
+    .map((e, idx) => ({ e, idx }))
+    .filter(({ e }) => e.type === 'ui_switch' && e.start <= time + 1e-6)
+    .sort((a, b) => (a.e.start !== b.e.start ? a.e.start - b.e.start : a.idx - b.idx));
+  for (const { e } of switches) {
+    if (e.type === 'ui_switch' && project.uiSets.some((s) => s.id === e.uiSetId)) current = e.uiSetId;
+  }
+  return current;
+}
+
+/** 按 UI 套件列表顺序，取当前套件之后的下一套（末尾回到第一套）；用于插入点默认目标。 */
+export function nextUiSetId(project: Pick<Project, 'uiSets'>, currentId?: string | null): string {
+  if (!project.uiSets.length) return '';
+  const index = project.uiSets.findIndex((s) => s.id === currentId);
+  if (index < 0) return project.uiSets[0].id;
+  return project.uiSets[(index + 1) % project.uiSets.length].id;
+}
+
 /**
- * 多套 UI 的生效顺序：先按列表顺序检查非默认套件的 condition（空条件视为未启用），
+ * 多套 UI 的备用生效顺序：先按列表顺序检查非默认套件的 condition（空条件视为未启用），
  * 最后回退到默认套件（uiSets[0]）；第一套永远作为兜底。
  */
 export function orderedConditionalUiSets(project: Pick<Project, 'uiSets'>): Array<{ set: UiSetDef; condition: string }> {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSeedProject, createBlankProject } from '../src/seed';
+import { makeUiSet } from '../src/lib/factories';
 import {
   compileProject,
   getEffectiveScriptFiles,
@@ -57,6 +58,31 @@ describe('Ren\'Py 编译器', () => {
     expect(chars).toContain('define me = Character("我", color="#c7d2fe")');
     // 原生 narrator 不需要重复定义
     expect(chars).not.toContain('define narrator = Character');
+  });
+
+  it('时间轴 UI 切换点编译为持续状态赋值，同一时刻先于对白执行', () => {
+    const p = createSeedProject();
+    const second = makeUiSet(p, 'UI二号');
+    p.uiSets.push(second);
+    p.stages[0].events.push(
+      { id: 'ui-switch-to-2', type: 'ui_switch', start: 3.2, duration: 0.4, uiSetId: second.id },
+      { id: 'ui-switch-back', type: 'ui_switch', start: 6.0, duration: 0.4, uiSetId: p.uiSets[0].id },
+    );
+    const script = compileProject(p).files['script.rpy'];
+    const toSecond = script.indexOf('$ stagelab_active_ui_set = "set_2"');
+    expect(toSecond).toBeGreaterThan(-1);
+    // 3.2s 的对白与切换点同起点：UI 切换必须先执行。
+    const sameTimeDialogue = script.indexOf('me "……又把钥匙忘在抽屉里了。"');
+    expect(sameTimeDialogue).toBeGreaterThan(toSecond);
+    const backToDefault = script.indexOf('$ stagelab_active_ui_set = "default"', toSecond);
+    expect(backToDefault).toBeGreaterThan(toSecond);
+    expect(script).toContain('UI 切换点 · 之后持续使用「UI二号」');
+
+    // 单套 UI 且没有切换点的工程保持原样，不生成活动 UI 状态。
+    const plain = compileProject(createSeedProject());
+    expect(plain.files['script.rpy']).not.toContain('stagelab_active_ui_set');
+    expect(plain.files['stage_ui.rpy']).not.toContain('stagelab_active_ui_set');
+    expect(plain.files['stage_frontend.rpy']).not.toContain('stagelab_active_ui_set');
   });
 
   it('分支菜单包含条件、变量操作与 jump', () => {

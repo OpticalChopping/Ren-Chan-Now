@@ -145,7 +145,21 @@ export function buildTimelineLanes(project: Project, stage: Stage, stageEnd: num
   }
   lanes.push(finalize('visual', '画面', 'tone-visual', visualClips));
 
-  // 4. 演出特效
+  // 4. UI 套件切换点
+  const uiSwitchClips = events
+    .filter((e): e is Extract<StageEvent, { type: 'ui_switch' }> => e.type === 'ui_switch')
+    .map((e) => {
+      const target = project.uiSets.find((s) => s.id === e.uiSetId);
+      const targetName = target?.name ?? '（套件缺失）';
+      return makeClip(e, e.start, e.start, 'is-ui-switch', `UI → ${targetName}`, {
+        minPx: 52,
+        isMarker: true,
+        title: `UI 切换点 → 「${targetName}」· ${e.start.toFixed(1)}s · 之后持续使用该 UI，直到下一个切换点`,
+      });
+    });
+  lanes.push(finalize('ui-switch', 'UI 切换', 'tone-ui-switch', uiSwitchClips));
+
+  // 5. 演出特效
   const fxClips = events
     .filter((e): e is Extract<StageEvent, { type: 'effect' }> => e.type === 'effect')
     .map((e) => makeClip(e, e.start, e.start + e.duration, `is-effect is-effect-${e.effect}`, eventTitle(e, project), {
@@ -156,7 +170,7 @@ export function buildTimelineLanes(project: Project, stage: Stage, stageEnd: num
     }));
   lanes.push(finalize('effect', '演出', 'tone-effect', fxClips));
 
-  // 5. BGM
+  // 6. BGM
   const bgmEvents = events
     .filter((e): e is Extract<StageEvent, { type: 'audio' }> => e.type === 'audio' && e.channel === 'bgm')
     .sort((a, b) => a.start - b.start);
@@ -184,7 +198,7 @@ export function buildTimelineLanes(project: Project, stage: Stage, stageEnd: num
   });
   lanes.push(finalize('bgm', 'BGM', 'tone-bgm', bgmClips));
 
-  // 6. SFX
+  // 7. SFX
   const sfxClips: TimelineClip[] = [];
   for (const e of events) {
     if (e.type === 'audio' && e.channel === 'sfx') {
@@ -204,7 +218,7 @@ export function buildTimelineLanes(project: Project, stage: Stage, stageEnd: num
   }
   lanes.push(finalize('sfx', '音效', 'tone-sfx', sfxClips));
 
-  // 7. 分支选择
+  // 8. 分支选择
   const choiceClips = events
     .filter((e): e is Extract<StageEvent, { type: 'choice' }> => e.type === 'choice')
     .map((e) => makeClip(e, e.start, e.start + e.duration, 'is-choice', eventTitle(e, project), {
@@ -215,7 +229,7 @@ export function buildTimelineLanes(project: Project, stage: Stage, stageEnd: num
     }));
   lanes.push(finalize('choice', '分支', 'tone-choice', choiceClips));
 
-  // 8. 变量
+  // 9. 变量
   const varClips = events
     .filter((e): e is Extract<StageEvent, { type: 'variable' }> => e.type === 'variable')
     .map((e) => makeClip(e, e.start, e.start, 'is-var', eventTitle(e, project), {

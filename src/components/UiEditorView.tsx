@@ -461,7 +461,7 @@ function UiEditorContent({ project, stage }: { project: Project; stage: Stage })
         </div>
         <div className="ui-guide-tip">
           <Info size={14} />
-          <p>按钮属于舞台级 UI（不是时间轴事件）：在舞台开始后显示，切换舞台时自动隐藏 / 替换；可通过可见条件控制是否出现。</p>
+          <p>按钮属于舞台级 UI（不是时间轴事件）：在舞台开始后显示，切换舞台时自动隐藏 / 替换；游戏开始时使用默认 UI 套件，时间轴「UI切换」点会切换当前套件并持续生效，按钮随活动套件切换。可通过可见条件控制单个按钮是否出现。</p>
         </div>
         <div className="ui-guide-tip is-warm">
           <Trophy size={14} />
@@ -1200,7 +1200,7 @@ function UiEditorContent({ project, stage }: { project: Project; stage: Stage })
                 value={selectedUiSet?.id ?? ''}
                 onChange={handleUiSetChange}
                 ariaLabel="UI 编辑器当前 UI 套件"
-                title="按钮属于当前选中的 UI 套件；其它套件可用于路线 / DLC 的差异化界面"
+                title="按钮属于当前选中的 UI 套件；游戏过程中由默认 UI 与时间轴「UI切换」点决定显示哪一套"
               >
                 {uiSets.map((s, index) => (
                   <option key={s.id} value={s.id}>

@@ -15,6 +15,7 @@ import type {
 } from '../types';
 import { getAsset, getVariable, getCharacter } from './compiler';
 import type { ExprValue } from './expr';
+import { uiSetAtTime } from './frontend';
 
 export type VarState = Record<string, string | number | boolean>;
 
@@ -76,6 +77,8 @@ export interface PreviewSfx {
 export interface PreviewState {
   stageId: string;
   time: number;
+  /** 当前生效的 UI 套件 id：从默认套件开始，时间轴 UI 切换点改变，之后一直持续 */
+  activeUiSetId: string;
   background: PreviewBackground;
   elements: PreviewElement[];
   dialogue?: PreviewDialogue;
@@ -172,6 +175,7 @@ export function getPreviewState(
   stage: Stage,
   time: number,
   varsBase?: VarState | null,
+  uiSetBase?: string | null,
 ): PreviewState {
   const t = Math.max(0, time);
   const w = project.resolution.width || 1920;
@@ -326,8 +330,9 @@ export function getPreviewState(
 
   // --- variables ---
   const variables = computeVarsAt(project, stage, t, varsBase);
+  const activeUiSetId = uiSetAtTime(project, stage, t, uiSetBase);
 
-  return { stageId: stage.id, time: t, background, elements, dialogue, nvl, choice, effects, bgm, sfx, variables };
+  return { stageId: stage.id, time: t, activeUiSetId, background, elements, dialogue, nvl, choice, effects, bgm, sfx, variables };
 }
 
 /** 从当前时间出发，找到下一个选项事件的起点（用于「播放遇到分支自动暂停」） */

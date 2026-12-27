@@ -4,6 +4,7 @@ import {
   Copy,
   Focus,
   Palette,
+  PanelsTopLeft,
   PencilLine,
   RectangleHorizontal,
   SlidersHorizontal,
@@ -50,6 +51,7 @@ const EVENT_TYPE_LABEL: Record<StageEvent['type'], string> = {
   audio: '音频',
   choice: '分支选择',
   variable: '变量操作',
+  ui_switch: 'UI 切换',
 };
 
 function eventMenuDetail(event: StageEvent, project: Project): string {
@@ -59,6 +61,10 @@ function eventMenuDetail(event: StageEvent, project: Project): string {
     return `${event.action === 'stop' ? '停止' : event.channel === 'bgm' ? 'BGM' : '音效'} · ${event.action === 'play' ? assetName(project, event.assetId) : ''}`.trim();
   }
   if (event.type === 'effect') return `${Math.round(event.intensity * 100)}% · ${event.duration.toFixed(1)}s`;
+  if (event.type === 'ui_switch') {
+    const target = project.uiSets.find((s) => s.id === event.uiSetId);
+    return `之后持续使用「${target?.name ?? '（套件缺失）'}」`;
+  }
   return `${event.start.toFixed(1)}s → ${(event.start + event.duration).toFixed(1)}s`;
 }
 
@@ -166,6 +172,27 @@ export function buildEventContextMenu(
           onSelect: () => st.insertPresetSfx(asset.id, event.start),
         });
       }
+    }
+  }
+
+  if (event.type === 'ui_switch') {
+    items.push(
+      { kind: 'separator' },
+      { kind: 'heading', label: '此切换点之后使用', detail: '持续生效' },
+    );
+    for (const set of project.uiSets.slice(0, 10)) {
+      const current = set.id === event.uiSetId;
+      items.push({
+        kind: 'action',
+        id: `ui-set-${set.id}`,
+        label: set.name || set.id,
+        detail: current ? '当前目标' : set.id === project.uiSets[0]?.id ? '默认 UI' : set.condition.trim() ? '备用条件' : '时间轴切换',
+        icon: <PanelsTopLeft size={14} />,
+        onSelect: () => {
+          st.updateEvent(event.id, { uiSetId: set.id });
+          st.showToast(`此 UI 切换点之后将使用「${set.name || set.id}」`, 'success');
+        },
+      });
     }
   }
 

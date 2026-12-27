@@ -739,6 +739,7 @@
 [data-theme='light'] .terminal-input { color: var(--term-fg); }
 [data-theme='light'] .terminal-foot { background: var(--term-bg); border-top-color: var(--term-line); color: var(--term-muted); }
 [data-theme='light'] .log-badge { border-color: var(--bg); }
+[data-theme='light'] .preview-ui-set-badge { color: #17657d; background: rgba(29, 127, 155, 0.08); border-color: rgba(29, 127, 155, 0.24); }
 
 /* ---------- right-click context menu / quick edit / typography ---------- */
 [data-theme='light'] .context-menu {

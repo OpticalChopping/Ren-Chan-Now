@@ -9,7 +9,7 @@
 2. 逐舞台播放一遍，重点检查：NVL 与前后 ADV 的衔接、分支选项在播放头处自动暂停、选项变量操作与目标舞台、BGM / 音效、镜头特效是否重叠、舞台末尾的默认后继。
 3. 如果修改过自动生成脚本：确认哪些文件处于「手动覆盖」状态（导出弹窗会列出）。手动覆盖的内容优先于数据模型，数据后续改动不会自动更新覆盖文件。
 4. 检查工程名、作者、素材名与导出路径；上传素材的大小会影响导出时间。
-5. 如果工程添加了开场 Logo 或自定义菜单：确认目标 Ren'Py 项目是否已有 `label splashscreen` / `screen main_menu`（见下文「开场、菜单与多套 UI」与「并入已有项目」）；确认多套 UI 条件引用的变量已在「变量」页声明。
+5. 如果工程添加了开场 Logo 或自定义菜单：确认目标 Ren'Py 项目是否已有 `label splashscreen` / `screen main_menu`（见下文「开场、菜单与多套 UI」与「并入已有项目」）；确认多套 UI 备用条件引用的变量已在「变量」页声明；时间轴「UI切换」点引用的套件仍然存在。
 
 ## 导出弹窗
 
@@ -141,7 +141,8 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
 - [ ] 开始菜单：显示自定义标题 / 副标题 / 背景 / 遮罩 / 按钮；`开始游戏` 进入起始舞台；`读取存档` 打开原生读档；`退出游戏` 弹出确认；
 - [ ] 设置菜单（从开始 / 进行中 / 暂停菜单或舞台按钮打开）：窗口 / 全屏、跳过已读 / 全部、转场开 / 关按钮生效且设置浮层保持打开；`更多设置（原生）` 打开 Ren'Py 自带 preferences；关闭 / 返回能隐藏设置浮层；
 - [ ] 游戏进行中 / 暂停菜单（通过舞台按钮的「游戏内菜单入口 / 暂停菜单入口」打开）：浮层为 modal，下层界面不可点；`继续游戏` 隐藏浮层返回游戏；保存 / 读取 / 返回开始菜单 / 退出等离开浮层的动作先 Hide 当前入口 screen 再执行；从浮层打开设置时先隐藏当前菜单，关闭设置后直接回到游戏；浮层显示时 Esc / 右键关闭当前浮层且不打开原生游戏菜单；开始菜单上的 Esc / 右键不触发该关闭键；
-- [ ] 多套 UI：按路线 / DLC 条件切换后，四类菜单与对应的舞台按钮（`stagelab_ui_<set>_<stage>`）按预期显示；默认套件兜底；条件不命中时不会出现空白或报错；两个条件同时为真时按列表顺序取第一个；
+- [ ] 多套 UI 切换：新游戏持续使用第一套 UI；经过时间轴「UI切换」点后，四类菜单与对应的舞台按钮（`stagelab_ui_<set>_<stage>`）按目标套件显示；经过下一个切换点再改变并持续；没有后续切换点时保持当前套件；新游戏重置为第一套；跨舞台 / 读档 / 回滚保持活动 UI；活动套件无按钮时该舞台不显示按钮；
+- [ ] 多套 UI 备用条件：活动 UI 尚未设置（进入新游戏前）时按列表顺序检查 `condition`，默认套件兜底；两个条件同时为真时取第一个；
 - [ ] BGM 切换、循环、音量与停止；音效触发；无 `sound` 通道重叠覆盖导致的意外静音；
 - [ ] 闪白 / 黑边自动淡入淡出并隐藏；镜头震动 / 推拉 / 模糊结束回到正常状态；
 - [ ] 所有素材路径正确、没有缺图；字体能显示中文；
@@ -192,7 +193,7 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
 | `label splashscreen` 重复定义 | 目标项目已有 `label splashscreen`；删除 / 改名其中一份，或清空 StageLab 的开场 Logo 后重新导出（无 Logo 时 StageLab 不生成该 label） |
 | 主菜单仍是默认样式 / `screen main_menu` 行为异常 | 检查 `stage_frontend.rpy` 是否已复制且未被覆盖；目标项目是否也定义了 `screen main_menu`（只保留一份并确认加载顺序）；Lint 是否报告 screen 相关错误；菜单 / 界面数据是否为空 |
 | `stage_frontend.rpy` 报 `Preference(...)` / `Start()` / `MainMenu` / `Quit` 错误 | 这些是 Ren'Py 内置 Screen Action / Preference 动作。确认目标 Ren'Py 版本为 8.x 且 `Preference("display" / "skip" / "transitions", ...)` 参数与官方一致；检查是否有人工改写过 `stage_frontend.rpy`（覆盖） |
-| 多套 UI 条件报 `NameError` / 永远不命中 | 条件里引用的变量没有在目标项目中声明（工程中应在「变量」页声明）；补齐 `stage_variables.rpy` 的 `default` 或目标项目变量后再 Lint / 实机验证 |
+| 多套 UI 备用条件报 `NameError` / 永远不命中 | 备用条件里引用的变量没有在目标项目中声明（工程中应在「变量」页声明）；补齐 `stage_variables.rpy` 的 `default` 或目标项目变量后再 Lint / 实机验证。游戏进行中不依赖备用条件，如需切换请用时间轴「UI切换」点 |
 | 菜单 / 开场图片不显示或比例不对 | 检查开场 Logo 与菜单背景的素材类型（必须是图片）并确认素材已复制；Logo 与菜单背景均按原始像素尺寸显示，不缩放，建议按 1920×1080 设计准备素材 |
 | SVG 在目标环境显示异常 | Ren'Py 8.x 支持 SVG，但某些平台 / 导出方式可能不理想；可上传 PNG / WEBP 替换背景与立绘（素材库允许上传常见位图与 SVG） |
 
@@ -456,10 +457,11 @@ screen stagelab_menu_pause():
 
 - **开场 Logo**：每个 Logo 一个 `screen stagelab_splash_logo_<N>`，`label splashscreen` 依次 `show screen ... [with Dissolve(fade)]` → `$ renpy.pause(duration)`（不允许跳过时为 `$ renpy.pause(duration, hard=True)`）→ `hide screen ...`；全部结束后 `return`。没有 Logo 时不生成 `label splashscreen` 与这些 screen；如果目标工程已有 `label splashscreen`，两者同名，必须先删除 / 改名旧的。标题 / 副标题 / 提示文字分别固定在 72% / 81% / 93% 高度，Logo 图片按原始像素尺寸显示在 38% 高度锚点（无缩放）。
 - **菜单内容 screen**：每套 UI 的四类菜单分别生成 `stagelab_menu_<kind>_<setSlug>`；背景色 `add Solid(...)`、可选背景图（不缩放、居中）、可选遮罩（`#rrggbb` + 两位十六进制透明度，仅在遮罩不透明度大于 0.005 时生成）、标题 / 副标题 `text`（中心锚点与归一化坐标换算为设计像素），以及按钮（`Frame("ui/generated/...svg", n, n)` 与 `hover_background`、居中 `text`、可见条件 `if`）。开始菜单默认标题字号 68，其余内容由数据决定并被夹紧。
-- **菜单入口**：开始菜单覆盖 `screen main_menu()` 并带 `tag menu`（不绑定关闭键）；设置菜单入口 `screen stagelab_menu_settings()` 为 `modal True`、`zorder 230` 并带 `key "game_menu" action Hide("stagelab_menu_settings")`；`stagelab_menu_ingame` / `stagelab_menu_pause` 为 `modal True`、`zorder 220` 并带各自的 `key "game_menu" action Hide("入口 screen")`。浮层显示时 Esc / 右键关闭当前浮层，不会打开 Ren'Py 原生游戏菜单；没有生成用来打开浮层的按键。入口 screen 对每个有效非默认 UI 套件条件生成 `if / elif`，最后 `else` 使用默认套件；没有有效条件时直接 `use` 默认套件。
+- **菜单入口**：开始菜单覆盖 `screen main_menu()` 并带 `tag menu`（不绑定关闭键）；设置菜单入口 `screen stagelab_menu_settings()` 为 `modal True`、`zorder 230` 并带 `key "game_menu" action Hide("stagelab_menu_settings")`；`stagelab_menu_ingame` / `stagelab_menu_pause` 为 `modal True`、`zorder 220` 并带各自的 `key "game_menu" action Hide("入口 screen")`。浮层显示时 Esc / 右键关闭当前浮层，不会打开 Ren'Py 原生游戏菜单；没有生成用来打开浮层的按键。多套 UI 时入口 screen 先 `if stagelab_active_ui_set:` 按活动套件 `use`，外层再按 `condition` 的 `if / elif` / `else` 回退默认套件；单套 UI 保持旧的直接 / 条件分发。
 - **菜单按钮动作**：`start → Start()`、`load/save/preferences → ShowMenu("load" / "save" / "preferences")`、`open_settings → Show("stagelab_menu_settings")`（在游戏进行中 / 暂停浮层中被包裹为 `[Hide("当前入口"), Show("stagelab_menu_settings")]`）、`close_menu → Hide("入口 screen")`、`main_menu → MainMenu(confirm=True)`、`quit → Quit(confirm=True)`、`pref_display_window/fullscreen → Preference("display", "window" / "fullscreen")`、`pref_skip_seen/all → Preference("skip", "seen" / "all")`、`pref_transitions_all/none → Preference("transitions", "all" / "none")`；`feature` 使用绑定功能的动作；`custom_screen / custom_menu / custom_jump → Show / ShowMenu / Jump("目标")`。开始菜单的 `close_menu` 与设置菜单的 `open_settings` 在编译时跳过，其余不适合当前菜单的动作在体检中给 warning 但仍会生成。
 - **浮层动作组合**：开始菜单内的动作直接输出，不包裹 `Hide`；浮层内的 `close_menu` 输出 `Hide("入口 screen")`；6 个 `pref_*` 直接输出并保持设置浮层打开；其余离开浮层的动作（包括 `open_settings`、`preferences`、`feature`、自定义动作、`start/load/save/main_menu/quit`）输出 `[Hide("入口 screen"), 动作]`。例如 `[Hide("stagelab_menu_ingame"), ShowMenu("save")]`、`[Hide("stagelab_menu_ingame"), Show("stagelab_menu_settings")]`、`[Hide("stagelab_menu_pause"), Show("stagelab_menu_settings")]`。因此从游戏进行中 / 暂停菜单打开设置时当前菜单先隐藏，关闭设置后直接回到游戏（不会回到原菜单，也避免在原生 save / load / preferences 界面上方叠两个 modal）；从开始菜单打开设置只是 `Show("stagelab_menu_settings")`，叠在主菜单上，关闭后回到开始菜单。设置内的 `preferences`（原生设置）、`feature`、自定义动作、`quit/main_menu` 等也先隐藏设置。设置 `zorder 230`、进行中 / 暂停 `zorder 220` 用于区分层级。
-- **多套 UI 的舞台按钮**：默认套件按钮保持 `stagelab_ui_<舞台 label>`；存在有效条件非默认套件的按钮时，为有按钮的舞台中的每个套件生成 `stagelab_ui_<setSlug>_<舞台 label>`，舞台级 `stagelab_ui_<舞台 label>` 变成带 `if / elif / else` + `use` 的分发器（`zorder 150`）；非默认套件没有有效条件时，该套件的舞台按钮不导出。
+- **多套 UI 的舞台按钮**：单套 UI 时保持 `stagelab_ui_<舞台 label>`；多套 UI 时为有按钮的舞台中的每个有按钮套件生成 `stagelab_ui_<setSlug>_<舞台 label>`，舞台级 `stagelab_ui_<舞台 label>` 变成带 `zorder 150` 的分发器：先按 `stagelab_active_ui_set` 使用对应套件按钮（该套件无按钮时不显示且不 fallback），活动 UI 为空时才按备用条件 / 默认套件。没有按钮的套件 / 舞台不会生成 screen。
+- **时间轴 UI 切换**：多套 UI 或存在 `ui_switch` 时 `stage_ui.rpy` 生成 `default stagelab_active_ui_set = ""`，`script.rpy` 的 `label start` 写入第一套 UI 的 slug；每个切换点生成 `$ stagelab_active_ui_set = "<目标 slug>"`，同一时刻的切换点先于其他事件执行。变量跨舞台保持、随存档 / 回滚保存；舞台 label 不重置它。目标套件缺失时回退第一套并报 `ui-switch-target`；备用 `condition` 只作为活动 UI 为空时的回退。
 - **菜单按钮 SVG**：导出 ZIP 时 `getGeneratedFrontendAssets(project)` 为每个有效菜单按钮生成 `ui/generated/stagelab_button_<按钮 id>_{idle,hover}.svg`（与舞台按钮同一命名规则与 96×96 9-slice 源图）；`stage_frontend.rpy` 用 `Frame(...)` 引用它们。这些 SVG 不受手动覆盖文本文件的影响，导出时始终按当前数据生成。
 - **注意**：以上 screen / action 均按 Ren'Py 8.x 文档编写并由生成器单元测试检查关键片段；本环境未安装 Ren'Py SDK，尚未运行官方 Lint 或实机。`stage_frontend.rpy` 的 `key "game_menu"` 只在浮层显示时关闭浮层，没有生成打开菜单的按键、音频暂停或自动弹出逻辑；游戏进行中 / 暂停菜单的入口按钮来自「界面」页的功能与舞台按钮（`settings_menu` / `ingame_menu` / `pause_menu`）。`key "game_menu"`、`Hide`/`Show` 顺序与 `Preference(...)` 等都需要在 Ren'Py 中按 [menus-and-splash-guide.md](menus-and-splash-guide.md) 的清单实机验收。
 
@@ -548,14 +550,14 @@ scene expression "bg/classroom_sunset.svg" as stage_bg  # [Ren'Py原生功能 | 
 
 ## 条件表达式子集与限制
 
-StageLab 的选项条件、UI 套件条件、菜单按钮可见条件、体检 / 预览使用同一个**安全表达式求值器**（`src/lib/expr.ts`），不执行任意 Python：
+StageLab 的选项条件、UI 套件备用条件、菜单按钮可见条件、体检 / 预览使用同一个**安全表达式求值器**（`src/lib/expr.ts`），不执行任意 Python：
 
 - 支持：整数 / 小数（可用下划线）、单双引号字符串、`True / False / None`、变量、`+ - * / % //`、`== != > < >= <=`、`and / or / not`、`in / not in`（右侧字符串时做子串判断）、括号；
 - 白名单函数：`abs`、`min`、`max`、`len`、`int`、`float`、`str`、`bool`；
 - 不支持：属性访问、下标 / 列表 / 字典字面量、赋值、三元表达式、f-string、方法调用、任意 Python 函数（如 `renpy.` 或自定义函数）。
 - 校验时以**变量的初值**作为作用域；未定义变量按 `undefined`（falsy）参与；条件为空视为 `True`。
 - 预览与选择分支使用运行时变量快照，语义与校验器一致。
-- UI 套件条件与菜单 / 舞台按钮可见条件在导出时原样写入 Ren'Py screen 的 `if / elif`；StageLab 只用变量初值做语法与预览校验，运行时按 Ren'Py store 中的当前值求值。因此条件里引用的变量必须在目标项目中存在（在 StageLab 中由「变量」页声明）。注意：非默认 UI 套件的条件为空时**不会启用**（生成器先跳过空条件，不适用「空条件视为 True」）；默认套件的条件始终被忽略。
+- UI 套件备用条件与菜单 / 舞台按钮可见条件在导出时原样写入 Ren'Py screen 的 `if / elif`；StageLab 只用变量初值做语法与预览校验，运行时按 Ren'Py store 中的当前值求值。因此条件里引用的变量必须在目标项目中存在（在 StageLab 中由「变量」页声明）。注意：非默认 UI 套件的条件为空时不会作为**备用条件**选中（生成器先跳过空条件，不适用「空条件视为 True」）；默认套件的条件始终被忽略。游戏开始后活动 UI（默认第一套 / 时间轴切换）优先于备用条件；`stagelab_active_ui_set` 才是主要分发依据。
 - 如果你的条件必须使用完整 Python（例如调用函数），可以：在 StageLab 中写一个近似条件用于校验 / 预览，导出后手动修改实际 `script.rpy`（并接管 `script.rpy` 为手动覆盖）；但这样 Ren'Py 与 StageLab 预览的判定可能不同，需要自行保证一致。
 
 ## Web / HTML5 发布说明
@@ -571,7 +573,7 @@ StageLab 的选项条件、UI 套件条件、菜单按钮可见条件、体检 /
 - 未包含 Ren'Py 官方 GUI（`gui.rpy` / `screens.rpy` / `options.rpy`），也不会覆盖已有 GUI；预览中的复古 NVL 与对话框只是 StageLab 的显示近似。
 - 字体与排版：仅 `.ttf` / `.otf` 字体素材会随工程导出到 `game/fonts/`；`stage_characters.rpy` 使用 `style say_* / nvl_*` 覆盖默认样式并可用 `Character(who_font / what_font / what_color)` 覆盖角色。目标工程已有同名 `style` 时的初始化顺序、缺少字形时的字体回退、`Character(who_font=...)` 对 `kind=nvl` 角色的实际效果均**未在真实 Ren'Py 8.x 中验证**；如与目标工程 GUI 冲突，请合并 / 调整 `stage_characters.rpy` 或目标 `screens.rpy`。浏览器预览使用 FontFace，不能代表 Ren'Py 的字体渲染。
 - 舞台 UI 按钮是舞台级（不是时间轴事件），不会写入 Ren'Py 主菜单；自定义功能不会自动生成目标界面；生成的 `Frame("*.svg", n, n)` 9-slice 与成就条件 `eval` 尚未在 Ren'Py 实机验证，请在 Lint 与点击测试中确认。主菜单 / 设置 / 进行中 / 暂停菜单由「开场菜单」页另行生成到 `stage_frontend.rpy`，开始菜单会覆盖 `screen main_menu()`；`label splashscreen` 与目标工程重名时需处理；菜单入口（进行中 / 暂停）依赖舞台按钮或项目自定义按键来打开，不生成打开按键；浮层显示时 `key "game_menu"` 让 Esc / 右键关闭浮层（开始菜单不绑定）。
-- 开场 / 菜单 / 多套 UI 的 screen 与 action 尚未在 Ren'Py SDK 中实机验收：生成器只做语法与结构检查；`Preference(...)` 偏好按钮、`modal` 叠层与 zorder、`key "game_menu"` 的 Esc / 右键行为、从游戏中 / 暂停菜单打开设置时先 Hide 当前入口的顺序、`if / elif / else` 的套件分发、`renpy.pause(..., hard=True)` 与菜单按钮 SVG 的 9-slice 需要按 [menus-and-splash-guide.md](menus-and-splash-guide.md) 的清单逐项确认。
+- 开场 / 菜单 / 多套 UI 的 screen 与 action 尚未在 Ren'Py SDK 中实机验收：生成器只做语法与结构检查；`Preference(...)` 偏好按钮、`modal` 叠层与 zorder、`key "game_menu"` 的 Esc / 右键行为、从游戏中 / 暂停菜单打开设置时先 Hide 当前入口的顺序、活动 UI / 备用条件的 `if / elif / else` 分发、`default stagelab_active_ui_set` 的 screen 重绘与存档 / 回滚 / 返回主菜单行为、时间轴 `$` 赋值与同刻顺序、`renpy.pause(..., hard=True)` 与菜单按钮 SVG 的 9-slice 需要按 [menus-and-splash-guide.md](menus-and-splash-guide.md) 的清单逐项确认。
 - Steam 成就的 `config.steam_appid`、`achievement.register / grant / has / sync`、`config.start_interact_callbacks`、Steam Support 自动同步、真实 Steamworks 后台成就 / 图标与 `run` 启动均**未在真实 Ren'Py / Steam 验证**；StageLab 不调用 Steamworks 管理 API、不上传图标、不创建成就；`rare` 只是 StageLab / 清单字段，Steam 稀有由 Valve 按全球解锁率判定；清单不是 Steamworks 官方导入格式；API 名称发布后不可改；直接 Ren'Py 对接同步不写清单 / README；`config.steam_appid` 与目标 `options.rpy` 只能保留一处；详见 [steam-achievements-guide.md](steam-achievements-guide.md) 第 10 节。
 - NVL 的 `pageBreakBefore` 字段、`config.nvl_paged_rollback` 等高级选项不会自动写入；可在目标项目手动添加。
 - 无 `call / return` 子程序、无 `label` 参数、无内嵌 Python 块、无 `show layer`、无多段 ATL；这些可在导出后的手写脚本或覆盖文件中补充。

@@ -214,7 +214,7 @@ StageLab 的时间轴负责「舞台演出」（背景、立绘、对白、NVL�
 
 ### 6.6 舞台页中的按钮与功能预览
 
-切到「舞台」页后（预览会按当前舞台显示**所有 UI 套件**的按钮，并按各自可见条件求值，不筛选套件；多套 UI 时不同套件的按钮可能同时出现——这是编辑器的近似，实际 Ren'Py 只显示条件命中的那一套）：
+切到「舞台」页后（预览只显示**当前活动 UI 套件**的舞台按钮，再按可见条件求值；活动套件由新游戏第一套、时间轴「UI切换」点与分支带入决定，顶部有「UI · 套件名」徽标；某个套件没有为该舞台配置按钮时切过去后按钮消失）：
 
 - 属于当前舞台的 UI 按钮会叠在舞台预览之上（包括 ADV / NVL / 选项 / 闪白之上），位置与尺寸和 UI 编辑器一致；
 - 按钮的可见条件会按当前预览变量求值；
@@ -289,7 +289,7 @@ screen stagelab_ui_stage_classroom_dusk():
 
 对每个生成过按钮 screen 的舞台都会先 `hide` 全部舞台按钮 screen，再 `show` 当前舞台的 screen；没有按钮的舞台只执行 `hide`（`hide screen` 对未显示的 screen 是空操作）。最后一个舞台若没有默认后继、在 `return` 前还会再 `hide` 当前舞台的 screen。这样按钮不会串到其它舞台。
 
-**多套 UI 时**（存在带有效条件的非默认套件按钮）：上面这个舞台级名称 `stagelab_ui_<舞台 label>()` 变成 `zorder 150` 的分发 screen，里面用 `if / elif / else` + `use` 选择套件；每个有按钮的套件生成 `screen stagelab_ui_<setSlug>_<舞台 label>()`。`script.rpy` 生成的 `hide screen` / `show screen` 仍然只使用舞台级名称，不直接出现套件名。只有默认套件有按钮时保持上面的旧命名与直接按钮 screen；非默认套件没有有效条件时，它的舞台按钮不导出。详细命名与示例见 [menus-and-splash-guide.md](menus-and-splash-guide.md)。
+**多套 UI 时**（工程有超过一套 UI，不论是否有条件）：上面这个舞台级名称 `stagelab_ui_<舞台 label>()` 变成 `zorder 150` 的分发 screen，优先用 `if stagelab_active_ui_set:` 按活动套件 `use`；活动 UI 为空（开始游戏前）时才用 `if / elif / else` + `use` 按备用条件与默认套件选择。每个有按钮的套件生成 `screen stagelab_ui_<setSlug>_<舞台 label>()`；活动套件在该舞台没有按钮 screen 时不显示按钮，且不会回退到其他套件的按钮。`script.rpy` 生成的 `hide screen` / `show screen` 仍然只使用舞台级名称，不直接出现套件名；`label start` 初始化第一套 UI。只有一套 UI 时保持上面的旧命名与直接按钮 screen。详细命名与示例见 [menus-and-splash-guide.md](menus-and-splash-guide.md)。
 
 按钮 screen 使用 `zorder 150` 位于 screens 层，因此位于 ADV / NVL / 选项等默认 screen 之上，也与镜头特效、`ui` 图层无关。功能预览 screen 使用 `modal True` 与 `zorder 200`，打开时阻挡下层按钮点击。
 
@@ -376,7 +376,7 @@ game/ui/generated/stagelab_button_<按钮 id>_hover.svg   # 悬停背景色
 - 圆角、描边、字号超出范围（warning；导出时会夹紧）；
 - 功能 / 成就 / 按钮内部 id 重复（error），功能重名、空成就列表、未命名等（warning / info）。
 
-开场 Logo、四类菜单、UI 套件、菜单按钮、`uiSets` 条件以及 `uiSetId` 的完整检查项见 [menus-and-splash-guide.md](menus-and-splash-guide.md) 的「校验与排错」一节。
+开场 Logo、四类菜单、UI 套件、菜单按钮、`uiSets` 备用条件、`ui-switch` 目标以及 `uiSetId` 的完整检查项见 [menus-and-splash-guide.md](menus-and-splash-guide.md) 的「校验与排错」一节。
 
 常见问题：
 
@@ -384,7 +384,7 @@ game/ui/generated/stagelab_button_<按钮 id>_hover.svg   # 悬停背景色
 |---|---|
 | 舞台页看不到按钮 | 确认按钮属于当前舞台；检查可见条件是否在当前预览变量下为 false；查看体检是否有 `ui-button-feature` 错误（未绑定功能时导出与舞台预览都会跳过） |
 | 切换 UI 套件后按钮列表为空 / 找不到按钮 | 按钮属于某个 UI 套件：用页面上方的「UI 套件」选择器切回它所属的套件；新建按钮会归入当前选中的套件 |
-| 多套 UI 时舞台页预览出现两套按钮 | 舞台页预览不按套件筛选，会画出当前舞台所有套件的按钮（按各自可见条件）；实际 Ren'Py 只显示条件命中的一套，请以 `stage_ui.rpy` 与 Ren'Py 为准 |
+| 多套 UI 时舞台页预览只出现一套 / 不出现某套按钮 | 舞台页预览只显示**当前活动 UI 套件**的舞台按钮；顶部「UI · 套件名」徽标就是活动套件。活动套件由新游戏第一套、时间轴「UI切换」点与分支带入决定；某个套件没有为该舞台配置按钮时，切过去后按钮消失是预期。编辑另一套按钮请在「界面」页切换「UI 套件」选择器（不改变运行时活动套件），或拖播放头经过切换点 |
 | 按钮位置 / 尺寸与输入值不一致 | 位置与尺寸会被夹在 1920×1080 画面内；尺寸限制宽 48–1600、高 32–600；检查是否打开了「锁定宽高比」 |
 | 舞台预览中按钮点击没有反应 / 打开的不是预期功能 | 按钮绑定功能可能被修改；在「界面」页选中按钮检查「绑定功能」；自定义功能的目标必须真实存在 |
 | 导出后 Ren'Py 提示找不到 screen / label | 自定义功能的目标没有定义；请先在脚本页或目标项目中实现，再重新导出 |
@@ -396,7 +396,7 @@ game/ui/generated/stagelab_button_<按钮 id>_hover.svg   # 悬停背景色
 
 - 单元测试：`tests/ui.test.ts`（比例标签、颜色规范化、尺寸夹紧、SVG 生成、预览样式与命名同步），`tests/compiler.test.ts` 新增成就 / 按钮 screen 与 SVG 资源断言，`tests/validator.test.ts` 新增功能 / 按钮体检断言，`tests/exporter.test.ts` 新增 `stage_ui.rpy` 与生成 SVG 的 ZIP 断言；
 - E2E 第 22 步：打开「界面」页 → 验证参考标准 → 选中示例按钮拖动 / 缩放 / 数值输入 / 预设 / 对齐 → 新建「设置」功能并改名 → 切到「天台」舞台导入按钮并设置尺寸与位置 → 成就列表增删 → 回到序章并在舞台预览点击成就按钮（校验 1/5 解锁）→ 脚本页检查 `stage_ui.rpy` 生成内容；截图见 `screenshots/16-ui-editor.png`、`17-stage-achievements.png`、`18-ui-generated-script.png`；
-- 开场 / 菜单 / 多套 UI 的生成由 `tests/frontend.test.ts`（7 项，含 `key "game_menu"` 关闭键与从暂停菜单打开设置的 `[Hide, Show]` 断言）覆盖，导出断言扩展到 `tests/exporter.test.ts` 第 7 项；Steam 成就的界面 / 数据共享、API 名称、图标、稀有与生成代码由 `tests/steamAchievements.test.ts`（14 项）覆盖；字体与排版由 `tests/fonts.test.ts`（8 项）覆盖；当前单元测试共 14 个文件 / 102 项（含 `tests/renpyLink.test.ts` 5 项）。E2E 第 23 步覆盖「开场菜单」页、第 24 步覆盖「成就」页、第 25 / 26 步覆盖右键快捷菜单与字体排版（详见 [testing-and-acceptance.md](testing-and-acceptance.md)）；
+- 开场 / 菜单 / 多套 UI 的生成由 `tests/frontend.test.ts`（8 项，含时间轴 UI 切换优先于备用条件、`key "game_menu"` 关闭键与从暂停菜单打开设置的 `[Hide, Show]` 断言）覆盖，导出断言扩展到 `tests/exporter.test.ts` 第 7 项；Steam 成就的界面 / 数据共享、API 名称、图标、稀有与生成代码由 `tests/steamAchievements.test.ts`（14 项）覆盖；字体与排版由 `tests/fonts.test.ts`（8 项）覆盖；当前单元测试共 14 个文件 / 108 项（含 `tests/renpyLink.test.ts` 5 项）。E2E 第 23 步覆盖「开场菜单」页、第 24 步覆盖「成就」页、第 25 步覆盖右键快捷菜单、第 26 步覆盖时间轴 UI 切换、第 27 步覆盖字体排版（详见 [testing-and-acceptance.md](testing-and-acceptance.md)）；
 - 1366×768 下检查顶部导航不溢出（加入「界面」后，自动保存在 1440px 以下收起）与页面各栏布局；白天模式下检查 UI 编辑器可读性；
 - **未做**：Ren'Py SDK Lint 与实机点击按钮 / 实际 `Frame("*.svg")` 渲染（本环境没有 Ren'Py SDK）。请把 [samples/rain-letter-renpy.zip](../samples/rain-letter-renpy.zip) 导入 Ren'Py 8.x 后执行 Lint 并逐一点击「成就浏览」按钮。
 

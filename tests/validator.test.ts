@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createSeedProject, createBlankProject } from '../src/seed';
 import { validateProject } from '../src/lib/validator';
+import { makeUiSet } from '../src/lib/factories';
 
 describe('工程体检', () => {
   it('演示工程完全通过', () => {
@@ -122,5 +123,21 @@ describe('工程体检', () => {
     const warnings = new Set(issues.filter((i) => i.severity === 'warning').map((i) => i.code));
     expect(warnings.has('ui-button-color')).toBe(true);
     expect(warnings.has('ui-button-position')).toBe(true);
+  });
+
+  it('UI 切换点必须指向存在的 UI 套件；无备用条件的套件仍可用于时间轴切换', () => {
+    const p = createSeedProject();
+    const second = makeUiSet(p, 'UI二号');
+    p.uiSets.push(second);
+    p.stages[0].events.push({ id: 'ui-bad', type: 'ui_switch', start: 4, duration: 0.4, uiSetId: 'missing-ui-set' });
+    let issues = validateProject(p);
+    expect(issues.some((i) => i.code === 'ui-switch-target' && i.severity === 'error')).toBe(true);
+    expect(issues.some((i) => i.code === 'ui-set-condition')).toBe(false);
+
+    const event = p.stages[0].events.find((e) => e.id === 'ui-bad')!;
+    if (event.type === 'ui_switch') event.uiSetId = second.id;
+    issues = validateProject(p);
+    expect(issues.some((i) => i.code === 'ui-switch-target')).toBe(false);
+    expect(issues.some((i) => i.code === 'ui-set-condition')).toBe(false);
   });
 });

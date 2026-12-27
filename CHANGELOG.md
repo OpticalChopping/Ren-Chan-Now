@@ -4,6 +4,32 @@
 
 > **历史说明**：下文 2026-12-19 之前关于 Android APK 的记录（构建、签名、版本、SHA-256、真机验证、APK 截图 23/24、旧文档与旧测试计数等）均为 APK 移除前的历史事实；APK 已不再构建或分发。旧条目中的文档数 / 截图数 / APK 计数为当时状态，当前状态以顶部记录与 [README.md](README.md) 为准。
 
+## 2026-12-27 · 时间轴 UI 套件切换（默认 UI 持续生效）
+
+在保持 `schemaVersion: 1`、版本 `1.0.1`、7 个生成 `.rpy` 不变的前提下，把游戏内 UI 套件从“按条件自动切换”改为“默认 UI 持续 + 时间轴坐标点切换”：
+
+- **数据与时间轴**（[types.ts](src/types.ts)、[factories.ts](src/lib/factories.ts)、[lanes.ts](src/lib/lanes.ts)、[Timeline.tsx](src/components/Timeline.tsx)）：
+  - 新增 `UiSwitchEvent { type: 'ui_switch', uiSetId }`（`EVENT_LABEL.ui_switch = 'UI 切换'`）；时间轴新增第 4 条轨道「UI 切换」（共 9 条），插入按钮「UI切换」在播放头处创建坐标点，默认目标从插入点之前的活动套件按 `uiSets` 列表循环取下一套；
+  - 检查器新增 `UiSwitchInspector`：起点、目标套件下拉、执行前后套件说明、缺失套件警告与导演备注；右键切换点可直接选择目标套件；
+  - `stageEventSort` 让同一时刻的 `ui_switch` 先于对白 / 画面等事件执行。
+- **新语义**：新游戏默认持续使用第一套 UI；每个切换点之后持续使用所选 UI，直到下一个切换点；没有后续切换点时不会自动恢复默认；新游戏再次从第一套开始。导出为 `default stagelab_active_ui_set = ""`（`stage_ui.rpy`）、`label start` 初始化为第一套 slug、每个事件 `$ stagelab_active_ui_set = "<slug>"`。变量跨舞台保持并随存档 / 回滚保存；旧的非默认套件 `condition` 保留为“活动 UI 尚未设置（进入新游戏前）”时的备用条件。
+- **编译器与分发**（[compiler.ts](src/lib/compiler.ts)、[frontend.ts](src/lib/frontend.ts)、[validator.ts](src/lib/validator.ts)）：
+  - `buildStageUiPlan` 在 `uiSets.length > 1` 时即为每个有按钮套件生成按钮 screen，舞台级分发器先按活动 UI `use`；活动套件在该舞台没有按钮时不显示按钮且不回退；活动 UI 为空时才按备用 `condition` / 默认套件；
+  - 菜单入口 screen 同样优先按活动 UI，备用条件保留为 `elif`；单套 UI 工程保持旧输出（不生成活动 UI 状态变量）；
+  - 新增校验 `ui-switch-target`（error）；不再对非默认套件缺少 `condition` 报 `ui-set-condition` warning，语法错误仍报 `ui-set-condition-syntax`；缺失目标的切换点导出时回退第一套；
+  - 删除 UI 套件时自动把指向它的 `ui_switch` 改回默认套件并在 Toast 显示数量；新建 / 复制套件不再提示填写条件。
+- **预览与编辑器**（[preview.ts](src/lib/preview.ts)、[store.ts](src/store.ts)、[PreviewStage.tsx](src/components/PreviewStage.tsx)、[Inspector.tsx](src/components/Inspector.tsx)、[contextMenus.tsx](src/components/contextMenus.tsx)）：
+  - `PreviewState.activeUiSetId` 用 `uiSetAtTime` 解析；舞台预览只显示活动 UI 套件的舞台按钮，多套 UI 时标题旁显示 `UI · 套件名` 徽标，Debug HUD 显示当前 UI；
+  - 分支选项跳转时变量与 UI 基底一起带入下一舞台（`previewUiSetBase`）；手动切舞台 / 重新开始 / 循环回到 0 重置为默认 UI；
+  - 预览不修改真实游戏状态；真实游戏中活动 UI 的跨舞台 / 读档持久性由生成的 `default stagelab_active_ui_set` 保证。
+- **界面文案与文档**：UI 套件编辑器、帮助步骤 2 / 9、脚本页文件说明、导出 README 与全部指南同步新语义（默认 UI、时间轴切换、备用条件）；README 新增「游戏内 UI 套件切换」小节与截图 `36-ui-switch.png`。
+- **测试、E2E 与截图**：
+  - 单测新增 6 项（compiler：切换赋值 / 同刻顺序 / 单套无状态变量；frontend：无条件套件活动分发 / `label start` 只初始化一次；preview：默认 + 切换点 + 持续到下一个点；preview：跨舞台基底与非法基底；lanes：UI 切换标记；validator：缺失目标 / 无备用条件不告警），共 **14 个文件 / 108 项** 通过；
+  - E2E 新增第 26 步「时间轴 UI 切换」（默认 UI 持续 → 3.2s 切到夜篇 DLC 并保持到 7.5s → 5.0s 切回默认 UI 并保持到 8.0s；检查器目标、预览徽标、舞台按钮过滤、`stage_ui.rpy` / `stage_frontend.rpy` / `script.rpy` 生成文本），字体排版顺延为第 27 步、写作为第 28 步；E2E 共 **28 步** 通过，新增截图 `36-ui-switch.png`，共 **36 张截图**（01–22、25–36）；
+  - 文档集仍为 17 个 Markdown 文件；同步更新 README、docs、AGENTS、HANDOFF 与 `RENPY_EXPORT_README` 模板；
+  - 本轮最终状态运行 `typecheck`、`test`、`docs:check`、`build`、28 步 E2E、`check:server`、`check:renpy`（详见 [HANDOFF.md](HANDOFF.md) 验证记录）。`samples/rain-letter-renpy.zip` 未重新生成（演示种子没有第二套 UI / 切换点，文件计数仍为 2,723,268 字节；其内嵌 README 描述为旧版）。
+- **未验证 / 边界**：真实 Ren'Py 8.x 中 `default stagelab_active_ui_set` 在 screen 条件里的重绘时机、同刻 `$` 赋值后的 UI 刷新、跨舞台 / 存档 / 回滚 / 返回主菜单 / `main_menu` 场景行为均**未实机验证**；E2E 第 26 步只覆盖编辑器预览、Inspector 与生成文本。预览仅模拟单舞台时间轴，直接手动切舞台会重置为该舞台默认 UI。
+
 ## 2026-12-20 · 右键快捷编辑与字体 / 角色排版
 
 在保持 `schemaVersion: 1`、版本 `1.0.1`、7 个生成 `.rpy` 与现有数据兼容的前提下，新增「剪辑软件式」右键操作与字体排版：

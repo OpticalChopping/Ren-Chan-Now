@@ -12,7 +12,7 @@
 
 - **开场工作室 Logo**：一个按顺序播放的 Logo 序列（图片、标题、副标题、时长、淡入淡出、是否允许跳过），导出为 `label splashscreen` + 一组 `screen stagelab_splash_logo_N()`。没有 Logo 时完全不生成 splashscreen，目标工程原有的开场不受影响。
 - **四类菜单**：开始菜单、设置菜单、游戏进行中菜单、暂停菜单。每类菜单都可以单独设计标题 / 副标题、背景图与背景色、压暗遮罩、标题 / 副标题位置与样式，以及自由摆放的按钮（拖拽、缩放、预设、数值、样式、可见条件、动作）。开始菜单会覆盖 Ren'Py 的 `screen main_menu()`；其余三类是 StageLab 生成的 modal 浮层。
-- **多套 UI 套件**：每个工程至少有一套默认 UI（列表第一套，永远是兜底）。可以新建 / 复制更多套件，用工程变量表达式（如 `route_akari`、`dlc_night == True`）在路线、DLC 或存档状态之间切换四类菜单与舞台按钮。第一套的条件被忽略；其余套件按列表顺序检查条件，第一个为真的生效。
+- **多套 UI 套件**：每个工程至少有一套默认 UI（列表第一套，新游戏默认从它开始）。可以新建 / 复制更多套件；在舞台时间轴放置「UI切换」坐标点来选择之后的 UI，切换状态会持续到下一个坐标点 / 新游戏。旧的条件字段保留为备用（仅在活动 UI 尚未设置时生效）。
 - **菜单入口功能**：在「界面」页的功能库里新增了 **设置菜单入口 / 游戏内菜单入口 / 暂停菜单入口** 三种功能，分别生成 `Show("stagelab_menu_settings")`、`Show("stagelab_menu_ingame")`、`Show("stagelab_menu_pause")`；把它们导入为任意舞台按钮，就能在游戏中通过舞台按钮打开对应浮层。
 
 它和已有的「界面」页分工如下：
@@ -20,7 +20,7 @@
 | 页面 | 管理内容 | 生成去向 |
 |---|---|---|
 | 界面 | 功能库（成就、存档、读档、设置、三种菜单入口、自定义）、舞台按钮（按舞台与 UI 套件分组）、参考标准 | `stage_ui.rpy` 与舞台按钮 SVG |
-| 开场菜单 | 开场 Logo、每个 UI 套件的四类菜单与菜单按钮、UI 套件列表与条件 | `stage_frontend.rpy` 与菜单按钮 SVG |
+| 开场菜单 | 开场 Logo、每个 UI 套件的四类菜单与菜单按钮、UI 套件列表与备用条件 | `stage_frontend.rpy` 与菜单按钮 SVG |
 | 舞台 | 时间轴、舞台背景、事件、路线图 | `script.rpy` 等 |
 
 两页共享同一个「当前 UI 套件」选择（切换后另一个页面也跟着切换）。开场 Logo 属于整个工程，**不随 UI 套件变化**；四类菜单与舞台按钮则**按套件分别保存**。
@@ -201,7 +201,7 @@ label splashscreen:
 - **开始菜单**：生成 `screen main_menu():` 并带 `tag menu`，直接覆盖 Ren'Py 的同名主菜单 screen。开始菜单里的动作都直接输出，不包裹隐藏动作（其中 `close_menu` 会被编译器跳过）。
 - **设置菜单**：生成 `screen stagelab_menu_settings():`，带 `modal True`、`zorder 230` 与 `key "game_menu" action Hide("stagelab_menu_settings")`。
 - **游戏进行中菜单 / 暂停菜单**：分别生成 `screen stagelab_menu_ingame():` 与 `screen stagelab_menu_pause():`，带 `modal True`、`zorder 220` 与 `key "game_menu" action Hide("stagelab_menu_ingame")` / `key "game_menu" action Hide("stagelab_menu_pause")`。
-- 浮层内的每个入口 screen 先按 UI 套件条件 `use` 对应的内容 screen（`stagelab_menu_<kind>_<setSlug>`）；没有非默认套件条件时直接 `use` 默认套件。`modal` / `zorder` / `key "game_menu"` 都在入口 screen 上，内容 screen 本身不带这些属性。
+- 多套 UI 的入口 screen 优先按活动 UI（`stagelab_active_ui_set`）`use` 对应的内容 screen（`stagelab_menu_<kind>_<setSlug>`）；活动 UI 尚未设置（开始游戏前）时才按备用条件 `use`，没有非默认套件条件时直接 `use` 默认套件。单套 UI 保留旧的直接 `use` 逻辑。`modal` / `zorder` / `key "game_menu"` 都在入口 screen 上，内容 screen 本身不带这些属性。
 - **Esc / 鼠标右键关闭浮层**：三个浮层入口 screen 都包含 `key "game_menu" action Hide("<入口 screen>")`。浮层显示时，Esc / 鼠标右键（Ren'Py 的 `game_menu` 键位）会触发 `Hide` 关闭当前浮层，而不是打开 Ren'Py 原生游戏菜单。开始菜单不绑定该键，主菜单上的 Esc / 右键仍按目标项目与 Ren'Py 默认行为处理。**没有生成打开浮层的按键**：这些 `key` 只负责关闭；打开仍靠舞台按钮 / 菜单按钮。该行为取决于 Ren'Py 的 `game_menu` 键位与 screen `key` 语义，尚未实机验证，请按验收清单确认。
 - **保持设置浮层打开**：6 个 `pref_*` 不包裹 `Hide`，点击后设置浮层保持可见。`close_menu` 本身就是 `Hide("入口 screen")`。设置内的「更多设置（原生）」（`preferences`）、`feature`、自定义动作、`quit`、`main_menu` 等离开设置的动作会先 `Hide("stagelab_menu_settings")` 再执行。
 - **离开浮层**：除开始菜单、`close_menu` 与 6 个 `pref_*` 外，浮层动作都会生成为 `[Hide("入口 screen"), 动作]` —— 先隐藏当前浮层，再执行动作；这包括 `start`、`load`、`save`、`preferences`、`main_menu`、`quit`、`feature`、三个自定义动作，以及 **`open_settings`**。例如：
@@ -282,73 +282,100 @@ label splashscreen:
 
 ## 5. 多套 UI 套件
 
-### 5.1 概念与生效顺序
+### 5.1 游戏内生效逻辑：默认持续 + 时间轴坐标点
 
-`Project.uiSets` 是一个数组，**数组第一套永远是默认套件（`uiSets[0]`）**：
+`Project.uiSets` 是一个数组，**数组第一套永远是默认 / 初始套件（`uiSets[0]`）**：
 
-- 默认套件是兜底界面：条件被忽略，不能删除、不能上移 / 下移；清理导入（sanitize）时它的 slug 固定为 `default`，条件强制为空。
-- 后续套件按列表顺序检查 `condition`：第一个条件为真的套件生效；所有非默认套件都不命中（或没有填写 / 条件无效）时回退到默认套件。
-- 非默认套件的 `condition` 为空时**永远不会生效**（体检 warning `ui-set-condition`）；条件无法解析时体检 error（`ui-set-condition-syntax`），生成器也会跳过该分支（等于不生效）。
-- 条件使用 StageLab 的工程变量表达式子集（数字 / 字符串 / 布尔、算术、比较、`and / or / not`、`in`、白名单函数、括号；不支持属性访问、下标、方法调用或任意 Python）。生成到 Ren'Py 中时，条件会原样写入 `if` / `elif`；因此条件里引用的变量必须存在于目标项目（在 StageLab 中即「变量」页声明并由 `stage_variables.rpy` 生成 `default`）。未定义变量在 StageLab 校验时按 falsy 处理、不会报语法错，但 Ren'Py 运行时可能出错或一直不命中，请先声明变量。
-- 应用了哪套 UI：四类菜单的入口 screen 与舞台按钮的分发 screen 都会在显示时按条件求值；条件依赖的变量在游戏过程中变化时，重新显示的菜单 / 舞台按钮会按新值选择套件。
+1. **新游戏默认持续使用第一套 UI**。`label start` 会把 `stagelab_active_ui_set` 初始化为第一套的 slug（如 `"default"`）。没有切换点时，之后的舞台、菜单与舞台按钮一直使用它。
+2. **时间轴坐标点切换**。舞台时间轴有独立的 **「UI 切换」轨道**；在时间轴顶部点「UI切换」会在播放头处插入一个 `ui_switch` 事件（坐标点）。在右侧检查器选择「切换为」哪一套 UI（也可右键坐标点直接选择目标）。
+3. **切换后持续生效**。执行到该坐标点后，`stagelab_active_ui_set` 改为目标套件的 slug；之后的舞台按钮、设置 / 游戏进行中 / 暂停菜单与后续舞台持续使用该套件，直到遇到下一个「UI切换」点。没有后续切换点时不会自动回到默认 UI。新游戏开始时再次回到第一套 UI。
+4. **再切回第一套**。在更晚的时间点再放一个「UI切换」点并选择默认 UI（或界面里命名为 UI一号的套件），后续就会持续使用第一套，直到另一个切换点。
+5. **保存与回滚**。`default stagelab_active_ui_set = ""` 是 Ren'Py 的默认变量，会随存档 / 回滚保存；读档后保持存档时的活动 UI；只有新游戏 `label start` 才会重置为第一套。空字符串表示“活动 UI 尚未设置”（通常发生在进入新游戏前的主菜单 / 外部入口），此时才回退到旧的条件选择逻辑。
+6. **旧 `condition` 字段保留为备用**。非默认套件仍可填写 `condition`（工程变量表达式子集）；一旦进入游戏，活动 UI 由默认值与时间轴切换点决定，不再按条件自动选择。活动 UI 为空时按列表顺序匹配条件，都不命中则默认套件兜底。
+
+**生效范围**：
+
+- **舞台按钮**：多套 UI 时，分发 screen 优先按 `stagelab_active_ui_set` 使用对应套件的按钮；活动套件没有配置按钮时该舞台不显示按钮。活动 UI 为空时才按备用条件 / 默认套件。
+- **四类菜单**：入口 screen（`main_menu` 与三个浮层入口）同样优先按活动 UI 使用对应套件的菜单，活动 UI 为空时按备用条件 / 默认套件。
+- **开始菜单**：进入新游戏前活动 UI 为空，因此开始菜单默认仍按旧条件逻辑；如果游戏进行中返回主菜单（活动 UI 非空），开始菜单会沿用当前活动 UI；新游戏重置为第一套。
+- **跨舞台**：舞台 `jump` 不会重置 `stagelab_active_ui_set`；切换状态持续后续舞台与分支跳转（预览中通过分支选项跳转会携带当前套件；直接手动切换舞台预览则从默认 UI 重新模拟）。
+- **开场 Logo**：不属于任何 UI 套件，始终对整个工程生效。
 
 每套 UI 拥有：
 
 - 四类菜单（开始 / 设置 / 游戏进行中 / 暂停）各自的画面与按钮；
 - 若干舞台按钮（`UiButtonDef.uiSetId` 指向套件；旧工程缺失时归入默认套件）。
 
-开场 Logo 不属于任何 UI 套件，始终对整个工程生效。
-
 ### 5.2 新建、复制、排序、删除
 
 在「开场菜单」页左栏的「UI 套件」区域：
 
-- **新建套件（＋）**：以默认套件的四类菜单与菜单按钮为模板，生成一套新的 UI；名称默认「路线 / DLC UI」（重名时自动加序号），slug 自动分配为 `set_2`、`set_3`……，条件留空（因此新建后**不会立即生效**，编辑器会提示填写触发条件）。菜单按钮会获得新的内部 id；**舞台按钮不会复制**。
-- **复制当前**：复制当前选中的套件（包括它的四类菜单与菜单按钮），新 slug、名称加「副本」、条件重置为空；菜单按钮也会重新生成 id。舞台按钮同样不会复制。
+- **新建套件（＋）**：以默认套件的四类菜单与菜单按钮为模板，生成一套新的 UI；名称默认「路线 / DLC UI」（重名时自动加序号），slug 自动分配为 `set_2`、`set_3`……；菜单按钮会获得新的内部 id；**舞台按钮不会复制**。新套件不需要填写条件：在时间轴插入「UI切换」点并选择它即可使用。
+- **复制当前**：复制当前选中的套件（包括它的四类菜单与菜单按钮），新 slug、名称加「副本」；菜单按钮也会重新生成 id。舞台按钮同样不会复制。
 - **套件名称**：只影响编辑器显示与报错信息，不会改变生成的 screen 名称；生成的名称只依赖稳定的 slug。slug 不能在界面中直接编辑（由创建 / 复制时自动生成）；如果手工改 JSON 的 slug，请同步检查生成名称相关的目标项目脚本。
-- **上移 / 下移**：调整非默认套件的条件优先级（默认套件始终在第 1 位）。顺序越靠前越先匹配。
-- **删除**：默认套件不能删除（点击会提示）；删除非默认套件会同时删除它的四类菜单、菜单按钮以及**属于该套件的舞台按钮**，确认框会显示将移除的舞台按钮数量；操作可撤销，删除后选中项回到默认套件。删除后其菜单内容不再生成。
+- **上移 / 下移**：调整备用条件与默认插入目标循环的顺序（默认套件始终在第 1 位）；时间轴切换点按套件 id 引用，不受排序影响。
+- **删除**：默认套件不能删除（点击会提示）；删除非默认套件会同时删除它的四类菜单、菜单按钮以及**属于该套件的舞台按钮**，并把指向它的所有「UI切换」点改为默认 UI（Toast 会显示重定向数量）；操作可撤销，删除后选中项回到默认套件。
+- **备用条件（可选）**：在套件属性里仍可填写 `condition`（如 `route_akari`、`dlc_night == True`）。它只在活动 UI 尚未设置时按列表顺序匹配；非默认套件留空不再产生体检警告，填写了但语法错误仍报 `ui-set-condition-syntax`。表达式使用 StageLab 表达式子集，引用变量应先在「变量」页声明。
 
 ### 5.3 在「界面」页使用 UI 套件
 
 「界面」页中栏上方同样有 **UI 套件** 下拉框（与「开场菜单」页共享当前选择）：
 
-- 「本舞台按钮」列表与预览只显示**当前舞台 + 当前 UI 套件**的按钮；
+- 「本舞台按钮」列表与预览只显示**当前舞台 + 当前 UI 套件**的按钮（这是编辑对象，不是运行时活动套件）；
 - 点击功能行的「＋ 按钮」导入按钮时，按钮会归属当前选中的 UI 套件；要创建另一套的按钮，先切换 UI 套件再导入；
 - 按钮检查器中没有「所属套件」字段，套件在创建时确定；
-- 「舞台」页的预览会显示当前舞台**所有套件**的按钮（按各自可见条件求值），因此多套 UI 时可能看到不同套件的按钮叠在一起；这是编辑器的近似，实际 Ren'Py 只会按条件显示其中一套的舞台按钮。请以导出脚本 / Ren'Py 为准。
+- 「舞台」页预览按**当前活动 UI**（默认第一套 + 时间轴切换点 + 分支带入）渲染，只显示活动套件的舞台按钮；切到没有按钮的套例会看到按钮消失。顶部会显示当前活动 UI 徽标（多套 UI 时可见），调试 HUD 的 ACTIVE CUES 也会显示 `UI：套件名`。
 
-### 5.4 舞台按钮的生成规则（重要）
+### 5.4 舞台按钮 / 菜单的生成规则（重要）
 
-`stage_ui.rpy` 里的舞台按钮 screen 名称取决于「是否存在有效的非默认舞台按钮」：
+`stage_ui.rpy` 与 `stage_frontend.rpy` 按「是否多套 UI」及「是否存在切换点」生成：
 
-- **只有默认套件有舞台按钮**（没有非默认套件按钮，或非默认套件按钮所在套件没有有效条件）：保持旧命名 `screen stagelab_ui_<舞台 label 净化字>`，行为不变；`script.rpy` 在每个舞台开头先 `hide` 全部旧 screen，再 `show` 当前舞台的。
-- **存在有效的非默认套件舞台按钮**：对所有有按钮的舞台，每个有按钮的套件生成 `screen stagelab_ui_<setSlug>_<舞台 label 净化字>()`；原本的 `screen stagelab_ui_<舞台 label>()` 变成 `zorder 150` 的分发 screen，用 `if / elif / else` + `use` 按条件选择套件（默认套件兜底；如果某舞台默认套件没有按钮，就没有 `else`，全部条件不命中时该舞台不显示按钮）。
-- 非默认套件没有填写有效条件时，属于该套件的舞台按钮**不会导出**（该套件永远无法生效）。
-- `script.rpy` 始终只 `hide` / `show` 舞台级分发 screen（`stagelab_ui_<舞台 label>`）；套件切换由分发 screen 的 `use` 完成。未配置按钮的舞台不会生成分发 screen。
-- 每个有效舞台按钮与菜单按钮都会生成 9-slice SVG 背景：`ui/generated/stagelab_button_<按钮 id>_{idle,hover}.svg`。
+- **单套 UI 且没有 UI 切换点**：保持旧生成结果（`screen stagelab_ui_<舞台>` 直接放按钮；菜单入口直接 `use stagelab_menu_*_default`）；不会生成 `stagelab_active_ui_set`。
+- **多套 UI 或存在 UI 切换点**：`stage_ui.rpy` 顶部生成 `default stagelab_active_ui_set = ""`；`script.rpy` 的 `label start` 写入第一套 UI 的 slug。
+- **舞台按钮**：多套 UI 时，所有有按钮的舞台都会为**每个有按钮的套件**生成 `screen stagelab_ui_<setSlug>_<舞台>()`，原本的 `screen stagelab_ui_<舞台>()` 变成 `zorder 150` 的分发器：
 
-### 5.5 路线 / DLC 示例
+  ```renpy
+  screen stagelab_ui_stage_classroom_dusk():
+      zorder 150
+      if stagelab_active_ui_set:
+          if stagelab_active_ui_set == "default":
+              use stagelab_ui_default_stage_classroom_dusk
+          elif stagelab_active_ui_set == "set_2":
+              use stagelab_ui_set_2_stage_classroom_dusk
+      elif route_akari:
+          use stagelab_ui_set_2_stage_classroom_dusk
+      else:
+          use stagelab_ui_default_stage_classroom_dusk
+  ```
 
-以路线切换为例：
+  活动 UI 非空时只进入内层 if/elif；若活动套件没有按钮 screen，则不会 fallback 到条件分支或默认按钮（该舞台不显示按钮）。活动 UI 为空时才执行外层 `elif condition` / `else` 备用逻辑。`script.rpy` 仍只在每个舞台开头 `hide` / `show` 舞台级分发 screen；未配置按钮的舞台不会生成分发 screen。
+- **菜单**：多套 UI 时入口 screen 先判断 `if stagelab_active_ui_set:`，按项目顺序匹配每套 UI 的 slug；活动 UI 为空时 `elif condition` / `else` 回退到备用条件与默认套件。单套 UI 时保留旧的直接 `use` / 条件逻辑。
+- **时间轴赋值**：每个 `ui_switch` 事件编译为 `$ stagelab_active_ui_set = "<目标套件 slug>"`；同一时刻的 UI 切换点先于对白 / 画面等事件执行，保证该时刻开始的语句已使用新 UI。
+- **体检**：`ui-switch-target`（error）检测切换点引用了不存在的套件；`ui-set-condition` 不再因留空报 warning，`ui-set-condition-syntax` 仍检测无效条件。导出时缺失目标的切换点回退为第一套 UI。
+- **SVG**：每个有效舞台按钮与菜单按钮仍生成 9-slice SVG 背景：`ui/generated/stagelab_button_<按钮 id>_{idle,hover}.svg`。
 
-1. 在「变量」页确认存在路线 bool `route_akari`（初值 False）；
+### 5.5 时间轴切换示例（推荐）
+
+1. 在「开场菜单」页新建第二套 UI（如命名「UI二号」或「夜篇 DLC」），编辑它的四类菜单；默认套件保持为新游戏起始 UI（可重命名为「UI一号」）。
+2. 到「界面」页，选择第二套 UI，为需要的舞台导入它自己的按钮（例如另一个成就按钮 / 菜单入口）。这一步可选：没有按钮的套件切换后该舞台不显示舞台按钮。
+3. 回「舞台」页选中舞台；把播放头放到需要切换的时间（例如 3.2s），点时间轴顶部 **「UI切换」**。默认会选中下一套 UI；在右侧检查器确认「切换为」目标。预览顶部的活动 UI 徽标与舞台按钮立即变化。
+4. 在更晚时间（例如 5.0s）再插入一个「UI切换」点，把目标改为「默认 UI / UI一号」；之后 8.0s 仍应保持该套件。
+5. 导出后检查：`script.rpy` 的 `label start` 有 `$ stagelab_active_ui_set = "default"`，3.2s / 5.0s 处分别有 `$ stagelab_active_ui_set = "set_2"` / `"default"`；`stage_ui.rpy` / `stage_frontend.rpy` 的入口 screen 含 `if stagelab_active_ui_set:` 与活动分支；条件分支仍在 `elif` 中作为备用。
+
+### 5.6 路线 / DLC 备用条件示例
+
+旧的条件切换仍可在“进入新游戏之前”工作（此时活动 UI 为空）；例如 DLC 条件要在开始菜单生效，请使用在进入 `main_menu` 之前已为真的变量（如在目标工程的启动流程里设置，或把 DLC 判定变量初值设为 True）：
+
+1. 在「变量」页确认存在路线 bool `route_akari`（初值 False）或 DLC bool；
 2. 在「开场菜单」页新建 UI 套件，命名「夜篇 DLC」，触发条件填 `route_akari`；
-3. 切到该套件，编辑它的四类菜单（标题、背景、按钮）；默认菜单会继承自默认套件；
-4. 到「界面」页，选择「夜篇 DLC」套件，为需要的舞台导入按钮（例如另一个成就按钮或菜单入口按钮）；
-5. 导出后检查 `stage_frontend.rpy`：四类菜单入口 screen 中出现 `if route_akari:` / `else:`；如果舞台按钮也按套件配置，`stage_ui.rpy` 中会出现 `screen stagelab_ui_set_2_<舞台>()` 与舞台级分发 screen。
+3. 切到该套件，编辑四类菜单与舞台按钮；
+4. 导出后检查 `stage_frontend.rpy`：活动 UI 为空时开始菜单按 `if route_akari:` 选择套件；活动 UI 非空（游戏进行中 / 返回主菜单）时优先使用当前活动 UI。
 
-以 DLC 为例：
+注意：
 
-1. 在「变量」页新建并声明 `dlc_night`（例如 bool，初值 `True`，视你的 DLC 发布方式而定）；
-2. UI 套件条件填 `dlc_night == True`；
-3. 验证与运行时都要求该变量存在。若变量未声明（只在条件里写名字），StageLab 不会报语法错误（按 falsy 求值），但 Ren'Py 中表达式会引用未定义变量，可能导致报错 / 条件永远不成立——**请先在「变量」页声明**。
-
-关于生效时机的提醒：
-
-- 条件在**运行时**按当前 store 变量值求值。`route_akari` 这类路线变量通常在一次游戏流程的选择后才变为 True，所以它适合控制**游戏进行中 / 暂停菜单与舞台上**的 UI；而游戏启动时的主菜单在还没有走路线之前通常 `route_akari` 仍为初值 False，主菜单会使用默认套件。如果希望开始菜单也随 DLC 状态切换，请使用在进入 `main_menu` 之前就已经为真的变量（例如在目标工程的启动流程里设置，或使用你的 DLC 判定变量并把初值设为 True）。
-- 如果两个非默认套件条件同时为真，列表中靠前的那个生效；请用上移 / 下移调整优先级，或给条件加上互斥判断。
-- StageLab 的编辑器 / 舞台预览**不会模拟**多套 UI 的实际切换（菜单预览只是当前套件；舞台预览会画出所有套件的按钮）。验证切换请检查生成脚本，或在 Ren'Py 中按变量值实测。
+- 条件在**运行时**按当前 store 变量值求值；如果两个条件同时为真，列表中靠前的生效。
+- 未在「变量」页声明的变量在 StageLab 校验时按 falsy 处理，但 Ren'Py 中可能引用未定义变量并报错 / 一直不命中——**请先声明**。
+- StageLab 的「开场菜单」页预览始终只显示当前选中的编辑套件；「舞台」页会按活动 UI 模拟切换并过滤按钮。最终以生成脚本 / Ren'Py 实机为准；**真实 Ren'Py 的 screen 重绘时机、`default` 存档 / 回滚与 `main_menu` 场景下的活动 UI 行为未在本环境验证**（本环境没有 Ren'Py SDK）；E2E 第 26 步只验证编辑器预览与生成文本。
 
 ## 6. 生成结果与命名
 
@@ -364,7 +391,7 @@ label splashscreen:
 6. `stage_ui.rpy`
 7. `stage_frontend.rpy`（新增：开场 Logo、四类菜单、多套 UI 分发）
 
-「脚本」页会列出全部 7 个文件，`stage_frontend.rpy` 的角色说明是「开场与菜单：label splashscreen / 工作室 Logo、开始 / 设置 / 游戏进行中 / 暂停菜单 screen 与多套 UI 条件分发」。和以前一样，你可以直接在脚本页输入以接管为手动覆盖，或点「恢复自动生成」。`stage_frontend.rpy` 的自动生成内容依赖 `opening`、`uiSets`，以及其中引用的素材与功能数据；导出时还会按当前菜单按钮数据重新生成菜单按钮 SVG。
+「脚本」页会列出全部 7 个文件，`stage_frontend.rpy` 的角色说明是「开场与菜单：label splashscreen / 工作室 Logo、开始 / 设置 / 游戏进行中 / 暂停菜单 screen 与多套 UI 活动 / 备用条件分发」。和以前一样，你可以直接在脚本页输入以接管为手动覆盖，或点「恢复自动生成」。`stage_frontend.rpy` 的自动生成内容依赖 `opening`、`uiSets`，以及其中引用的素材与功能数据；导出时还会按当前菜单按钮数据重新生成菜单按钮 SVG。
 
 `stage_frontend.rpy` 包含：
 
@@ -398,7 +425,7 @@ label splashscreen:
 
 ### 6.3 生成示例
 
-多套 UI 下的菜单入口（`stage_frontend.rpy` 节选；假设第二套 UI 的条件是 `route_akari`）：
+多套 UI 下的菜单入口（`stage_frontend.rpy` 节选；假设第二套 UI 的备用条件是 `route_akari`，由 `label start` 初始化默认 UI、由时间轴控制活动 UI）：
 
 ```renpy
 screen stagelab_menu_main_set_2():
@@ -410,7 +437,12 @@ screen stagelab_menu_main_set_2():
 
 screen main_menu():
     tag menu
-    if route_akari:
+    if stagelab_active_ui_set:
+        if stagelab_active_ui_set == "default":
+            use stagelab_menu_main_default
+        elif stagelab_active_ui_set == "set_2":
+            use stagelab_menu_main_set_2
+    elif route_akari:
         use stagelab_menu_main_set_2
     else:
         use stagelab_menu_main_default
@@ -418,7 +450,12 @@ screen main_menu():
 screen stagelab_menu_pause():
     modal True
     zorder 220
-    if route_akari:
+    if stagelab_active_ui_set:
+        if stagelab_active_ui_set == "default":
+            use stagelab_menu_pause_default
+        elif stagelab_active_ui_set == "set_2":
+            use stagelab_menu_pause_set_2
+    elif route_akari:
         use stagelab_menu_pause_set_2
     else:
         use stagelab_menu_pause_default
@@ -439,13 +476,18 @@ screen stagelab_ui_set_2_stage_classroom_dusk():
 
 screen stagelab_ui_stage_classroom_dusk():
     zorder 150
-    if route_akari:
+    if stagelab_active_ui_set:
+        if stagelab_active_ui_set == "default":
+            use stagelab_ui_default_stage_classroom_dusk
+        elif stagelab_active_ui_set == "set_2":
+            use stagelab_ui_set_2_stage_classroom_dusk
+    elif route_akari:
         use stagelab_ui_set_2_stage_classroom_dusk
     else:
         use stagelab_ui_default_stage_classroom_dusk
 ```
 
-`script.rpy` 仍然只关心舞台级分发名：`show screen stagelab_ui_stage_classroom_dusk` / `hide screen stagelab_ui_stage_classroom_dusk`。如果某舞台没有任何舞台按钮，就不会生成对应的分发 screen，也不会在 `script.rpy` 中出现 `show`。
+`script.rpy` 仍然只关心舞台级分发名：`show screen stagelab_ui_stage_classroom_dusk` / `hide screen stagelab_ui_stage_classroom_dusk`，并在 `label start` 初始化 `stagelab_active_ui_set`。如果某舞台没有任何舞台按钮，就不会生成对应的分发 screen，也不会在 `script.rpy` 中出现 `show`。当活动 UI 指向的套件在该舞台没有按钮时，内层 if/elif 不命中，舞台不显示按钮（不会改走备用条件分支）。
 
 ## 7. 导入 Ren'Py 目标工程
 
@@ -460,7 +502,7 @@ screen stagelab_ui_stage_classroom_dusk():
 - **图片尺寸**：Logo 与菜单背景均按原始像素尺寸显示；请按 2.4 节建议准备素材，或按目标分辨率调整生成的 screen。
 - **同名 screen**：`stagelab_splash_logo_*`、`stagelab_menu_*`、`main_menu`、`stagelab_ui_*` 由 StageLab 生成；与目标项目已有 screen 冲突时请重命名其一。功能 screen 仍为 `stagelab_feature_*`。
 - **保留开始菜单的默认逻辑**：StageLab 的 `main_menu` 只包含你设计的标题 / 背景 / 按钮，不包含 Ren'Py 默认主菜单的存档列表、更改语言等其它按钮；需要时请用菜单按钮的 `load`、`preferences` 或自定义动作补回，或在目标项目中合并默认 `screens.rpy` 的 `main_menu` 内容。
-- **`RENPY_EXPORT_README.md`**：ZIP 内说明已加入开场、菜单、多套 UI 的对照行与注意事项，包括 `label splashscreen` 冲突、`main_menu` 覆盖、`Preference(...)` 动作、多套 UI 的 `if / elif / else` 分发与舞台按钮 `use`。
+- **`RENPY_EXPORT_README.md`**：ZIP 内说明已加入开场、菜单、多套 UI 与时间轴 UI 切换的对照行与注意事项，包括 `label splashscreen` 冲突、`main_menu` 覆盖、`Preference(...)` 动作、活动 UI 分发 / 备用条件 `if / elif / else` 与舞台按钮 `use`。
 
 ### 7.2 合并已有项目时的清单
 
@@ -470,12 +512,12 @@ screen stagelab_ui_stage_classroom_dusk():
 - 检查 `label splashscreen` 是否重复；
 - 检查 `screen main_menu` 是否重复；
 - 检查 `stagelab_menu_*`、`stagelab_splash_logo_*`、`stagelab_ui_*`（含 `stagelab_ui_<set>_<stage>` 形式）与 `stagelab_feature_*`；
-- 多套 UI 条件中引用的变量必须在变量页 / 目标项目中声明；
+- 多套 UI 备用条件中引用的变量必须在变量页 / 目标项目中声明；时间轴「UI切换」点引用的套件必须仍然存在（删除套件时编辑器会自动把切换点改回默认 UI）；
 - 自定义菜单动作的 screen / menu / label 目标必须在目标项目中存在。
 
 ### 7.3 未在 Ren'Py 中验证
 
-StageLab 生成的是按 Ren'Py 8.x 文档书写的 screen / action；本环境没有 Ren'Py SDK，**没有运行官方 Lint，也没有实机点击**。以下内容尤其需要在 Ren'Py 中确认：`label splashscreen` 的调用与 `renpy.pause(..., hard=True)` 的行为、`screen main_menu()` 的覆盖效果、`Preference(...)` 动作、`modal` + `zorder` 的叠层与点击阻挡、`key "game_menu" action Hide("...")` 的 Esc / 右键行为、从进行中 / 暂停菜单打开设置时先隐藏当前菜单的顺序、多套 UI 条件求值、`Frame("ui/generated/*.svg", n, n)` 9-slice、按钮 SVG 的悬停态，以及菜单 / 开场的中文字体显示。
+StageLab 生成的是按 Ren'Py 8.x 文档书写的 screen / action；本环境没有 Ren'Py SDK，**没有运行官方 Lint，也没有实机点击**。以下内容尤其需要在 Ren'Py 中确认：`label splashscreen` 的调用与 `renpy.pause(..., hard=True)` 的行为、`screen main_menu()` 的覆盖效果、`Preference(...)` 动作、`modal` + `zorder` 的叠层与点击阻挡、`key "game_menu" action Hide("...")` 的 Esc / 右键行为、从进行中 / 暂停菜单打开设置时先隐藏当前菜单的顺序、多套 UI 备用条件求值、`default stagelab_active_ui_set` 在 screen 条件中的重绘 / 存档 / 回滚 / 返回主菜单行为、时间轴 `$` 赋值与同一时刻事件顺序、`Frame("ui/generated/*.svg", n, n)` 9-slice、按钮 SVG 的悬停态，以及菜单 / 开场的中文字体显示。
 
 ## 8. 校验与排错
 
@@ -490,8 +532,8 @@ StageLab 生成的是按 Ren'Py 8.x 文档书写的 screen / action；本环境�
 | `ui-set-slug` | error | slug 不是合法标识符（字母 / 数字 / 下划线，不能以数字开头） |
 | `ui-set-slug-duplicate` | error | 两个 UI 套件 slug 重复（生成的 screen 名会冲突） |
 | `ui-set-name` | warning | 套件缺少名称 |
-| `ui-set-condition` | warning | 非默认套件没有填写条件（不会生效） |
-| `ui-set-condition-syntax` | error | 非默认套件条件无法解析（导出时该分支被跳过） |
+| `ui-set-condition-syntax` | error | 非默认套件备用条件无法解析（导出时该分支被跳过；时间轴切换仍可使用该套件） |
+| `ui-switch-target` | error | 时间轴 UI 切换点引用的 UI 套件不存在（导出时回退为第一套 UI） |
 | `menu-missing` | error | 某套件缺少某类菜单数据 |
 | `menu-background` | warning | 菜单背景素材不存在（导出回退为背景色） |
 | `menu-background-kind` | warning | 菜单背景引用了音频等非图片素材（导出回退为背景色） |
@@ -528,10 +570,11 @@ StageLab 生成的是按 Ren'Py 8.x 文档书写的 screen / action；本环境�
 
 | 现象 | 排查与处理 |
 |---|---|
-| 新建的 UI 套件不生效 | 检查非默认套件是否填写了条件（留空永远不启用）、条件语法是否合法、引用变量是否已在「变量」页声明；确认它在套件列表中的顺序（靠前优先）；确认默认套件之外的菜单 / 按钮确实属于这个套件 |
-| 条件明明为真，但开始菜单还是默认套件 | 运行开始菜单时路线变量通常仍为初值；请使用在进入主菜单前就被设置好的变量（或 DLC 判定变量）并确保其初值 / 赋值时机正确 |
-| 舞台按钮没有按套件切换 | 检查按钮是否导入到了目标套件（在「界面」页切换 UI 套件查看）；非默认套件必须填写有效条件；查看 `stage_ui.rpy` 是否生成了 `stagelab_ui_<setSlug>_<舞台>` 与舞台级分发 screen；`script.rpy` 只 show 分发 screen |
-| 舞台页预览里不同套件的按钮叠在一起 | 编辑器近似：舞台预览不筛选 UI 套件；实际 Ren'Py 只显示条件命中的一套。请以导出脚本和 Ren'Py 为准 |
+| 新建的 UI 套件不生效 | 在「舞台」页时间轴的「UI切换」轨道插入坐标点并选中该套件；检查坐标点时间是否在当前播放头之前，以及其后是否有别的切换点；旧条件只在活动 UI 为空时备用，游戏开始后请使用时间轴切换 |
+| 条件明明为真，但开始菜单还是默认套件 | 开始菜单在进入新游戏前活动 UI 为空，才会按备用条件求值；请确认条件引用的变量在主菜单显示前已被设置，或改用时间轴切换。游戏开始后活动 UI 非空，会优先于条件 |
+| 舞台按钮没有按套件切换 | 检查按钮是否导入到了目标套件（在「界面」页切换 UI 套件查看）；确认当前活动 UI 与切换点目标；查看 `stage_ui.rpy` 是否生成了 `stagelab_ui_<setSlug>_<舞台>` 与舞台级分发 screen；活动套件在该舞台没有按钮时不显示按钮是预期。`script.rpy` 只 show 分发 screen |
+| 舞台页预览里切换点之后仍是默认 UI | 预览从当前舞台时间 0 的默认 UI 开始模拟，并会携带分支选项跳转的当前 UI；直接手动切换舞台会重置为该舞台默认 UI。先拖播放头经过「UI切换」点，查看顶部活动 UI 徽标；或检查该点是否在之后被另一个切换点覆盖。真实跨舞台 / 读档持久性请以生成脚本 / Ren'Py 为准 |
+| UI切换点引用的套件被删了 | 编辑器删除套件时会自动把相关切换点改为默认 UI；如果手工改 JSON 导致套件缺失，体检报 `ui-switch-target`，导出会回退为第一套 UI。重新选择目标套件或删除该切换点 |
 | 导出的工程 Ren'Py 报 `label splashscreen` 重复 | 目标工程已有同名 label。删除 / 改名旧 `label splashscreen`，或清空 StageLab 的开场 Logo 重新导出 |
 | 导出后主菜单仍是 Ren'Py 默认样式 | 确认 `stage_frontend.rpy` 已复制到 `game/` 且没有被覆盖 / 改写；确认目标项目中是否有自己的 `screen main_menu` 与之冲突；确认 Lint 没有阻止加载；重新运行游戏 |
 | 自定义菜单按钮点了没反应 / Lint 报找不到 screen / label | `custom_screen` / `custom_menu` / `custom_jump` 的目标必须真实存在于目标项目；目标必须是合法标识符；先修体检 error（`menu-button-target`），再检查 `stage_frontend.rpy` 是否被手动覆盖为旧内容；`feature` 动作要确认功能仍在且目标有效 |
@@ -560,7 +603,7 @@ StageLab 生成的是按 Ren'Py 8.x 文档书写的 screen / action；本环境�
    - `Preference("display" / "skip" / "transitions", ...)`、`MainMenu(confirm=True)`、`Quit(confirm=True)`、`Start()`；
    - `stagelab_menu_*` 的 `modal True` / `zorder` / `key "game_menu" action Hide("...")` / `if / elif / else` / `use`；
    - `Frame("ui/generated/stagelab_button_*.svg", n, n)` 与菜单按钮 `text` 缩进；
-   - 多套 UI 条件中引用的变量是否已声明。
+   - 多套 UI 备用条件中引用的变量是否已声明；`default stagelab_active_ui_set` 与时间轴 `$` 赋值、screen 内 `if stagelab_active_ui_set:` 是否被 Ren'Py 接受。
 
 启动游戏后逐项确认：
 
@@ -572,10 +615,12 @@ StageLab 生成的是按 Ren'Py 8.x 文档书写的 screen / action；本环境�
 - [ ] **游戏进行中菜单**：通过目标舞台上的「游戏内菜单入口」舞台按钮打开；`继续游戏` 关闭浮层并回到游戏；`保存进度` / `读取进度` 打开原生界面并正确返回；`返回开始菜单` / `退出游戏` 带确认；点击下层界面被 modal 阻挡；从该菜单打开设置时当前菜单先隐藏，关闭设置后直接回到游戏；
 - [ ] **暂停菜单**：通过「暂停菜单入口」舞台按钮打开独立的暂停菜单设计；`继续游戏` 关闭；若从暂停菜单打开设置，暂停菜单先隐藏，关闭设置后直接回到游戏（不会回到暂停菜单）；设置浮层显示时 Esc / 右键关闭它而不打开原生游戏菜单；设置里的偏好按钮保持设置打开，选择「更多设置（原生）」时先隐藏设置；
 - [ ] **按键**：Esc / 鼠标右键在设置 / 游戏进行中 / 暂停浮层显示时关闭当前浮层（`key "game_menu" action Hide("...")`），不会打开 Ren'Py 原生游戏菜单；开始菜单不绑定该键，无浮层时 Esc / 右键按目标项目设置处理；StageLab 不生成打开浮层的按键；
-- [ ] **多套 UI**：准备两个条件（例如 `route_akari`、`dlc_night == True`）；变量为真时对应套件的四类菜单与舞台按钮生效；两个都为真时列表中靠前的套件生效；全部为假时默认套件兜底；没有默认按钮的舞台不显示按钮；
+- [ ] **时间轴 UI 切换**：新游戏从一开始持续使用第一套 UI（舞台按钮 / 菜单均为第一套）；在时间轴播放经过第一个「UI切换」点后，对应套件的菜单与舞台按钮生效；经过下一个切换点后持续使用其后目标，直到再下一个点；没有后续切换点时保持当前套件；新游戏重新开始会回到第一套；
+- [ ] **跨舞台 / 读档保持**：从一个舞台 `jump` 到下一个舞台后活动 UI 不变；保存后读取存档，活动 UI 保持存档时的套件；回滚到切换点之前时 UI 回到切换前的套件；
+- [ ] **备用条件回退**：活动 UI 尚未设置时（例如进入新游戏前的主菜单）条件（如 `route_akari`、`dlc_night == True`）按列表顺序生效、全部不命中时默认套件兜底；进入游戏后切换 / 默认优先于备用条件；没有默认按钮的舞台在活动套件无按钮时不显示按钮且不改走备用分支；
 - [ ] **菜单按钮动作**：`open_settings` / `close_menu` / `main_menu` / `quit` / `start` / `load` / `save` / `feature` / 自定义 screen / menu / jump 均按 3.4 节生成并可点击；自定义目标存在且知道如何返回；
 - [ ] **SVG 与字体**：菜单按钮的 idle / hover 9-slice 背景显示正常；中文字体显示正常；按钮位置 / 尺寸与编辑器一致；
-- [ ] **存档与读档**：保存 / 读取后变量值与多套 UI 条件保持一致；读档后菜单入口按钮可用；`default` 变量参与存档与回滚；`screen` 的 modal 状态不会被写入存档（重新显示时按规则出现）；
+- [ ] **存档与读档**：保存 / 读取后变量值与多套 UI 的活动 / 备用条件状态保持一致；`stagelab_active_ui_set` 与舞台按钮 / 菜单入口的状态一致；读档后菜单入口按钮可用；`default` 变量参与存档与回滚；`screen` 的 modal 状态不会被写入存档（重新显示时按规则出现）；
 - [ ] **兼容性**：手动接管 `stage_frontend.rpy` 后 Lint 与实机仍正常；目标项目修改过分辨率 / 自定义 GUI 时按 7.1 节调整。
 
 验收记录模板可复用 [testing-and-acceptance.md](testing-and-acceptance.md) 的模板，并注明 Ren'Py 版本与 Lint 结果。

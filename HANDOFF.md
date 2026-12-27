@@ -1,6 +1,6 @@
 # HANDOFF.md — project handoff snapshot
 
-> Updated: 2026-12-20. This is the dated state snapshot for the next AI/maintainer.
+> Updated: 2026-12-27. This is the dated state snapshot for the next AI/maintainer.
 > Read [AGENTS.md](AGENTS.md) for the operating guide, constraints and commands.
 > Product docs: [README.md](README.md) and [docs/README.md](docs/README.md).
 
@@ -16,22 +16,35 @@
 | License | MIT ([LICENSE](LICENSE)); third-party notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 | Base commit | `20dea51` — `chore: initial commit (Ren'Py StageLab 1.0.1)` |
 | Handoff commit | `b148574` — `docs: add AI handoff guide and repository publishing info`; followed by `74eb425` (docs handoff record) |
-| Latest feature commit | `15234a0` — `feat: add right-click quick editing and typography controls`; pushed to `origin/main` (verified 2026-12-20) |
+| Latest feature commit | Pending 2026-12-27 commit for timeline UI switching (will be recorded after push); previous: `4ca4339` — docs record for right-click / typography |
 | Tech stack | React 18, TypeScript 5.9, Vite 6, Zustand, CodeMirror 6, JSZip, IndexedDB; Node local launcher; Vitest + Playwright |
 | Node / Chrome used | Node 24.20 (Node 20+ supported); Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe` (auto-detected by tests) |
 
 ## What is complete
 
 - **8 top-level tabs**: 舞台 / 路线图 / 界面 / 开场菜单 / 成就 / 素材库 / 变量 / 脚本.
+- **Timeline UI switching (2026-12-27)**: new `UiSwitchEvent { type: 'ui_switch', uiSetId }` in a
+  dedicated 9th lane (`ui-switch`, after 画面), inserted from the timeline toolbar; the Inspector
+  lets the user choose the target set (and the context menu lists targets). New games start on the
+  first UI set and keep it until a switch point; each point changes `stagelab_active_ui_set` and
+  the new set persists across later stages / events until the next point. Active state lives in
+  `default stagelab_active_ui_set = ""` (`stage_ui.rpy`) initialized in `label start`; stage-button
+  and menu dispatchers prefer the active set and fall back to the legacy optional `condition` /
+  default set only when it is empty. Deleting a set retargets its `ui_switch` events to the default
+  set. Preview shows an active-UI badge, filters stage buttons to the active set, carries the set
+  across branch jumps (`previewUiSetBase`), and Debug HUD shows `UI：套件名`. Generated code and
+  preview are tested; real Ren'Py screen refresh / save behavior is **not verified**.
 - **Right-click quick editing (2026-12-20)**: right-click stage canvas → stage properties / font & typography / character fonts & colors / duplicate / set start / delete (confirm); right-click timeline clips → quick edit dialogue / NVL, open properties, seek, duplicate, delete; right-click any dialogue or NVL clip (or the ADV box / NVL page in preview) → one-click preset effects (flash / shake / zoom / blur / letterbox) and SFX assets at the clip start; right-click preview sprites / UI overlays → their event menu. Generic `ContextMenu` portal with viewport clamping, keyboard navigation and `data-action` hooks; `QuickEditDialog` for dialogue and NVL pages.
 - **Typography (2026-12-20)**: TTF / OTF font assets in `fonts/` (≤ 20MB, uploaded in 字体与排版 or the asset library); `Project.typography.advFontId / nvlFontId`; per-character `fontId` / `textColor` alongside the existing name/theme `color`. Browser preview uses FontFace; `stage_characters.rpy` emits `style say_dialogue / say_label` and `style nvl_dialogue / nvl_label / nvl_thought` plus `Character(who_font / what_font / what_color)` (narrators with custom font/text color become `Character(None, …)`). Font files export to `game/fonts/`; E2E fixtures are Noto Sans / Serif SC subsets (OFL).
-- Stage editor: multi-track timeline (dialogue, NVL, sprites, UI, BGM, SFX, effects, choices,
-  variables), live preview, debug HUD, undo/redo, IndexedDB autosave, import/export project JSON.
+- Stage editor: multi-track timeline (dialogue, NVL, sprites, UI, UI-set switching, BGM, SFX,
+  effects, choices, variables), live preview, debug HUD, undo/redo, IndexedDB autosave,
+  import/export project JSON.
 - Route graph, variable manager, asset library, script editor (generated files + manual
   override/hand-written files), six-language-style Chinese inline comments option.
 - UI editor: 1920×1080 canvas, button placement/size, feature library (achievements, save/load/
   preferences, custom targets, menus), UI sets, 9-slice SVG backgrounds.
-- Opening logos, four menu screens (main/settings/ingame/pause), conditional UI sets.
+- Opening logos, four menu screens (main/settings/ingame/pause), UI sets switched by timeline
+  points (with legacy conditions as fallback before gameplay).
 - Steam achievement editor: Steam App ID, API names, name, description, rare flag, icon upload/
   selection, condition, wall preview, Steamworks checklist, JSON manifest download/copy.
   Generates `define config.steam_appid`, `achievement.register(..., steam=...)`, interaction
@@ -45,8 +58,8 @@
   local data, service worker); APK support **removed** (see below).
 - GitHub housekeeping: `.gitignore`, `.gitattributes`, `.editorconfig`, `.github/workflows/ci.yml`
   (typecheck/tests/docs/build), `.github/workflows/pages.yml` (build + deploy `dist/` to Pages).
-- Documentation set: 17 Markdown files (README, CHANGELOG, 15 under `docs/`), 35 screenshots
-  (01–22, 25–35; 34 = context menu, 35 = typography). Screenshots 29–31 regenerated with a temporary `V:` drive so no local username
+- Documentation set: 17 Markdown files (README, CHANGELOG, 15 under `docs/`), 36 screenshots
+  (01–22, 25–36; 34 = context menu, 35 = typography, 36 = UI switch). Screenshots 29–31 regenerated with a temporary `V:` drive so no local username
   path appears. Old APK screenshots 23/24 removed.
 - License: MIT for original code/docs/demo assets (`LICENSE`), `"license": "MIT"` in `package.json`,
   README 许可证 section, third-party notices with full MIT/ISC/Apache-2.0 texts.
@@ -68,17 +81,17 @@
   `https://github.com/OpticalChopping/Ren-Chan-Now.git`. Older instructions/messages may mention
   `opticalchopping/renpy-stagelab`; the public repo name is `Ren-Chan-Now`.
 
-## Verification record (2026-12-20, local Windows + Chrome)
+## Verification record (2026-12-27, local Windows + Chrome)
 
 | Check | Result / notes |
 |---|---|
 | `npm run typecheck` | pass |
 | `npm run build` | pass (Vite; `dist/` ignored; no APK copy anymore) |
-| `npm test` | **14 files / 102 tests pass** (added `tests/fonts.test.ts`: 8 tests) |
-| `npm run e2e` | **27 steps pass** (Chrome headless, 1600×1000; writer step 430×900). Step 25 right-click context menu, step 26 typography, step 27 writer PWA. Requires built `dist/` + local launcher at 4173 (with permission to spawn terminal child processes). E2E overwrites screenshots 01–22, 25–28, 32–35 and downloads `screenshots/e2e-*` artifacts. |
+| `npm test` | **14 files / 108 tests pass** (UI switching adds 6 tests across compiler / frontend / preview / lanes / validator) |
+| `npm run e2e` | **28 steps pass** (Chrome headless, 1600×1000; writer step 430×900). Step 25 right-click context menu, step 26 timeline UI switching, step 27 typography, step 28 writer PWA. Requires built `dist/` + local launcher at 4173 (with permission to spawn terminal child processes). E2E overwrites screenshots 01–22, 25–28, 32–36 and downloads `screenshots/e2e-*` artifacts. |
 | `npm run check:server` | pass (needs preview server; terminal API, auth, 409, stop/logs) |
 | `npm run check:renpy` | pass — isolated launcher random port, isolated temp config dir, fake SDK/fake project; API + UI; writes screenshots 29–31. Run with `TEMP`/`TMP` on temporary mapped drive `V:` for path-sanitized screenshots. |
-| `npm run docs:check` | **17 Markdown files, 0 problems** (after 2026-12-20 docs sync) |
+| `npm run docs:check` | **17 Markdown files, 0 problems** (after 2026-12-27 docs sync) |
 | `npm run sample` | not rerun after last source changes; existing sample is 2,723,268 bytes, includes `STEAM_ACHIEVEMENTS.json`, 20 assets, 50 SVGs |
 | Static GitHub Pages-style subpath | tested earlier with a local server at `/renpy-stagelab/`: editor + `/writer/` loaded, images loaded; only expected `/api/session` 404; **live GitHub Pages not verified** |
 | Git push | Base commit `20dea51`, maintainer README edit `7c7657d`, and handoff commit `b148574` are all on `origin/main`; remote page HTTP 200 verified. A follow-up docs commit recording this status may be the next local commit; check `git status -sb`. |
@@ -94,6 +107,10 @@
    while browser preview uses FontFace. Real Ren'Py font loading, CJK glyph coverage, NVL window
    screen fonts and init-order precedence against a target project's own `style` overrides are
    **not verified**; check them in a real project (Lint + run).
+   The 2026-12-27 timeline UI switching feature is also only tested via generated text,
+   unit tests and browser preview: `default stagelab_active_ui_set`, `label start` initialization,
+   `$` assignments on `ui_switch`, active-UI screen branches, cross-stage persistence, save /
+   rollback and `main_menu` behavior still need real Ren'Py Lint / runtime acceptance.
    Real acceptance checklists: `docs/renpy-sdk-integration-guide.md` §6,
    `docs/steam-achievements-guide.md` §10, `docs/menus-and-splash-guide.md`.
 2. **Real Steam/Steamworks not verified**: no Steam client/backend. StageLab does not call
@@ -128,6 +145,11 @@
       `tests/fixtures/e2e-adv-sans.otf` / `e2e-nvl-serif.otf` (Noto CJK subsets under SIL OFL,
       license in `tests/fixtures/OFL-NotoCJK.txt`) and asserts FontFace loading and generated
       `stage_characters.rpy`. The fixture fonts are tiny subsets for tests, not product fonts.
+    - 2026-12-27: `npm run e2e` now has 28 steps and writes `36-ui-switch.png`; step 26 inserts two
+      timeline UI switch points and verifies the preview badge / stage-button filtering plus
+      generated text in `stage_ui.rpy`, `stage_frontend.rpy`, and `script.rpy`; step 27 is
+      typography and step 28 is the writer import. `requirements` for UI switching: the E2E
+      step uses clipboard permissions to read complete script files.
 7. **License**: `Copyright (c) 2026 Ren'Py StageLab contributors` is generic; maintainer may
    replace with their legal name. Demo assets are original/procedurally generated; no third-party
    images/music. Dependencies are documented in `THIRD_PARTY_NOTICES.md`; update it if adding

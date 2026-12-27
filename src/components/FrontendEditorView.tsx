@@ -406,7 +406,7 @@ export function FrontendEditorView() {
       <div className="ui-side-tip">
         {section === 'logo'
           ? '开场 Logo 属于整个工程，会在进入开始菜单前按序列播放；它不随 UI 套件变化。'
-          : '四类菜单按当前 UI 套件分别保存；条件满足时有条件的套件优先，默认套件始终兜底。'}
+          : '四类菜单按当前 UI 套件分别保存；游戏开始后由时间轴「UI切换」点决定当前套件并持续生效，未设置活动 UI 时按备用条件 / 默认套件。'}
       </div>
     </div>
   );
@@ -473,12 +473,12 @@ export function FrontendEditorView() {
                 type="button"
                 className="frontend-set-main"
                 onClick={() => handleSelectSet(set.id)}
-                title={isDefault ? '默认套件（兜底）' : set.condition.trim() || '未设置触发条件'}
+                title={isDefault ? '默认套件（新游戏起始 + 兜底）' : set.condition.trim() ? `备用条件：${set.condition.trim()}` : '由时间轴「UI切换」点选择'}
               >
                 <span className="frontend-item-index">{index + 1}</span>
                 <span className="frontend-item-text">
                   <b>{set.name || '未命名套件'}</b>
-                  <em>{isDefault ? '默认 · 兜底' : set.condition.trim() ? set.condition.trim() : '未设置触发条件'}</em>
+                  <em>{isDefault ? '默认 · 新游戏起始' : set.condition.trim() ? `备用：${set.condition.trim()}` : '时间轴 UI 切换'}</em>
                 </span>
               </button>
               <div className="frontend-row-actions">
@@ -540,9 +540,9 @@ export function FrontendEditorView() {
       )}
       {selectedSet && selectedSetIndex > 0 ? (
         <Field
-          label="触发条件"
+          label="触发条件（备用）"
           className="frontend-field-set-condition"
-          hint="使用工程变量表达式；满足时优先于靠后的套件与默认套件。留空则此套件不会启用。"
+          hint="可选。仅在游戏尚未开始 / 活动 UI 未设置时使用；游戏过程中请在时间轴插入「UI切换」点选择套件并持续使用。"
         >
           <TextInput
             mono
@@ -560,11 +560,11 @@ export function FrontendEditorView() {
       ) : (
         <div className="frontend-note-box">
           <Info size={13} />
-          <span>默认套件是兜底界面，不参与条件判断，也不能删除或移动。新建 / 复制套件后，为它们填写触发条件即可按路线或 DLC 切换 UI。</span>
+          <span>默认套件是新游戏开始时的初始界面，也作为兜底，不参与条件判断，不能删除或移动。新建 / 复制套件后，在时间轴插入「UI切换」点即可切换并持续使用。</span>
         </div>
       )}
       <div className="ui-side-tip">
-        优先级从上到下：第一个条件为真的非默认套件生效；其余情况使用默认套件。舞台按钮也可以按套件分别配置（在「界面」页切换套件）。
+        游戏开始默认使用第 1 套；时间轴「UI切换」点之后的舞台、菜单与舞台按钮持续使用所选套件，直到下一个切换点。备用条件只在活动 UI 尚未设置时按列表顺序匹配。
       </div>
     </div>
   );
@@ -689,8 +689,8 @@ export function FrontendEditorView() {
           <span>
             <Info size={13} /> 套件「{selectedSet.name}」· 生成 <code>{menuSetScreenName(selectedSet.slug, menuKind)}</code>
             {selectedSetIndex === 0
-              ? '；入口 main_menu / stagelab_menu_* 始终会回退到此套件。'
-              : '；入口按条件选择，未命中时回退默认套件。'}
+              ? '；入口 main_menu / stagelab_menu_* 在未设置活动 UI 或目标缺失时作为兜底。'
+              : '；入口优先按活动 UI（时间轴切换点）选择；活动 UI 未设置时按备用条件，未命中时回退默认套件。'}
           </span>
           <span>
             本菜单 {menu.buttons.length} 个按钮 · 现有 {project.features.length} 个功能可用
@@ -1064,8 +1064,8 @@ export function FrontendEditorView() {
             <span>
               此画面导出为 <code>{menuSetScreenName(selectedSet.slug, menuKind)}</code>，入口为 <code>{menuDispatcherName(menuKind)}</code>。
               {selectedSetIndex === 0
-                ? ' 默认套件作为兜底。'
-                : ' 入口先检查非默认套件的 condition，再回退到默认套件。'}
+                ? ' 默认套件作为新游戏起始与兜底；时间轴「UI切换」点可切换并持续使用其它套件。'
+                : ' 游戏过程中由活动 UI（时间轴切换点）选择；未开始游戏 / 未设置活动 UI 时用备用条件与默认套件回退。'}
             </span>
           </div>
         </div>

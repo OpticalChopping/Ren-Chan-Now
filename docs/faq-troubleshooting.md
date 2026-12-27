@@ -105,8 +105,8 @@ npm run build; npm test; node tests/e2e.mjs
 ### 为什么我新建了功能，按钮没有自动出现在舞台？
 功能库是工程级的，新建功能只会加入功能列表；需要通过每行的「＋ 按钮」或右侧「导入为当前舞台按钮」把它绑定到一个舞台。先选择目标舞台再加入。
 
-### 为什么按钮不能按时间出现 / 消失？能用于转场吗？
-当前按钮是舞台级 screen，生命周期跟随所属舞台，不进入时间轴；它在转场（`with fade`）之后显示，并在下一个舞台开头被 `hide screen` / 替换。若要更复杂的定时显隐，可在导出的 `stage_ui.rpy` 中手动实现，或在「界面」页先设计按钮再把生成内容复制到自己的脚本中。
+### 为什么单个按钮不能按时间出现 / 消失？能用于转场吗？
+当前单个按钮是舞台级 screen，生命周期跟随所属舞台，不进入时间轴；它在转场（`with fade`）之后显示，并在下一个舞台开头被 `hide screen` / 替换。**整套按钮**会随时间轴「UI切换」点改变的当前 UI 套件切换（默认第一套），所以“在某个时间点换成另一套 UI 的按钮”请使用 UI 切换点，而不是给单个按钮设时间。若要更复杂的定时显隐，可在导出的 `stage_ui.rpy` 中手动实现，或在「界面」页先设计按钮再把生成内容复制到自己的脚本中。
 
 ### 按钮的圆角 / 文字在 Ren'Py 里和预览不完全一样？
 预览使用编辑器字体和 CSS 绘制；导出时背景 / 悬停 / 描边 / 圆角写成 9-slice SVG（`ui/generated/`），由 `Frame(..., n, n)` 使用；文字写入 `text ... bold True`，字形与行高取决于目标项目 GUI 字体（默认 GUI 字体可能缺中文字形，建议在 Ren'Py 项目中配置中文字体）。如果目标项目改过 `screens.rpy` / `gui.rpy`，按钮的最终视觉效果以实机为准。
@@ -132,10 +132,13 @@ npm run build; npm test; node tests/e2e.mjs
 这两类菜单不会自动出现，也没有用来打开它们的自动按键。在「界面」页点击「新建功能」→ 选择 **游戏内菜单入口**（`ingame_menu`）或 **暂停菜单入口**（`pause_menu`）；选好目标舞台 / UI 套件后，点击功能行右侧的「＋ 按钮」把入口导入为舞台按钮。导出后舞台按钮的动作分别是 `Show("stagelab_menu_ingame")` 与 `Show("stagelab_menu_pause")`，在 Ren'Py 中点击舞台按钮即可打开；浮层显示时 Esc / 鼠标右键会通过入口 screen 的 `key "game_menu"` 关闭它。设置菜单则可以从开始 / 游戏进行中 / 暂停菜单用「打开自定义设置菜单」按钮进入，或在舞台按钮上使用「设置菜单入口」功能。
 
 ### 为什么新建的 UI 套件没有生效？
-非默认套件必须填写**触发条件**（`condition`），留空时体检报 `ui-set-condition` warning 且永远不会启用；条件语法错误会报 `ui-set-condition-syntax` error 并在生成时跳过。还要确认：套件在列表中的顺序（靠前优先，默认套件始终兜底）、条件里引用的变量是否已在「变量」页声明、对应菜单 / 舞台按钮是否真的编辑在这一套里（在「开场菜单」页左栏或「界面」页顶部用「UI 套件」选择器切换检查）。
+游戏内 UI 由**默认第一套 + 时间轴「UI切换」坐标点**决定，不再依赖条件自动生效。请在「舞台」页时间轴的「UI切换」轨道插入坐标点，并在检查器 / 右键菜单选择目标套件；确认坐标点时间在当前播放头之前、后面没有被另一个切换点覆盖。条件字段只是活动 UI 尚未设置（进入新游戏前）时的备用：留空不再报 `ui-set-condition` warning，语法错误仍报 `ui-set-condition-syntax`。还要确认对应菜单 / 舞台按钮是否真的编辑在这一套里（在「开场菜单」页左栏或「界面」页顶部用「UI 套件」选择器切换检查）。
+
+### 怎样让一套 UI 之后持续生效，直到某个时间点再切回来？
+在需要切换的时间点插入「UI切换」坐标点并选择目标套件；游戏执行到该点后，舞台按钮、菜单与后续舞台都会持续使用目标套件，直到下一个「UI切换」点。再在更晚的时间插入一个坐标点并选择默认 UI / UI一号即可切回；没有后续切换点时不会自动恢复默认。新游戏会在 `label start` 重置为第一套，读档 / 回滚则保持存档时的活动 UI。删除被引用的套件时，编辑器会自动把相关切换点改回默认 UI。
 
 ### 为什么条件里写了 `route_akari`，开始菜单还是默认套件？
-条件在运行时按变量值求值。`route_akari` 这类路线变量通常在玩家做出选择后才变为 True；游戏启动进入主菜单时它仍是初值 False，所以开始菜单通常继续用默认套件，而游戏进行中 / 暂停菜单或舞台按钮会随路线切换。如果希望开始菜单就按 DLC 状态切换，请使用在进入主菜单前就为真的变量（例如 DLC 构建中初值为 True 的 `dlc_night`，或在目标项目启动流程中设置的变量）。条件里未声明的变量在 StageLab 校验时按 falsy 处理、不会报语法错，但 Ren'Py 运行时可能出错，请先在「变量」页声明。
+条件只在活动 UI 尚未设置（进入新游戏前，例如开始菜单）时按变量值求值。`route_akari` 这类路线变量通常在玩家做出选择后才变为 True；游戏启动进入主菜单时它仍是初值 False，所以开始菜单通常继续用默认套件。游戏开始后活动 UI 非空，以默认 + 时间轴切换为准；如果希望开始菜单按 DLC 状态切换，需要使用在进入主菜单前就为真的变量（例如 DLC 构建中初值为 True 的 `dlc_night`，或在目标项目启动流程中设置的变量）。条件里未声明的变量在 StageLab 校验时按 falsy 处理、不会报语法错，但 Ren'Py 运行时可能出错，请先在「变量」页声明。
 
 ### 导出的工程 Ren'Py 报 `label splashscreen` 重复，或开场 Logo 不播放？
 同一个工程只能有一个 `label splashscreen`。如果目标项目已有自己的 `label splashscreen`，同时 StageLab 工程又添加了开场 Logo，需要删除 / 改名目标项目中的旧 label，或清空 StageLab 的开场 Logo 后重新导出（没有 Logo 时 StageLab 不生成 `label splashscreen`，也不会改动目标项目原有的开场）。如果工程没有开场 Logo，不出现在 `stage_frontend.rpy` 中是预期行为。
@@ -158,14 +161,14 @@ npm run build; npm test; node tests/e2e.mjs
 ### 从开始菜单打开设置，关闭设置后回到哪里？
 回到开始菜单。开始菜单是覆盖后的 `screen main_menu()`（`tag menu`），不是 StageLab 浮层，所以 `open_settings` 直接生成 `Show("stagelab_menu_settings")`，设置叠在主菜单上；关闭设置只隐藏设置。设置里的 6 个偏好按钮（显示 / 跳过 / 转场）会保持设置浮层打开；选择「更多设置（原生）」（`preferences`）、绑定功能或自定义动作时，会先隐藏设置浮层再执行。
 
-### 舞台页预览里不同套件的按钮叠在一起 / 菜单没有预览？
-「舞台」页预览会显示当前舞台**所有 UI 套件**的按钮（按各自可见条件），不筛选套件；多套 UI 时可能看到不同套件的按钮同时出现，这是编辑器的近似。实际 Ren'Py 由 `stage_ui.rpy` 的舞台级分发 screen 按条件只 `use` 一套。菜单本身也不会在舞台预览中渲染（绑定菜单入口的按钮只显示动作说明），菜单 / 开场请使用「开场菜单」页的静态预览与 Ren'Py 实机验收。
+### 舞台页预览为什么只显示一套 UI 的按钮 / 菜单没有预览？
+「舞台」页预览按**当前活动 UI 套件**过滤舞台按钮（默认第一套 + 时间轴「UI切换」点 + 分支带入），顶部「UI · 套件名」徽标就是活动套件；活动套件在该舞台没有按钮时按钮消失是预期。切换到某个 UI 套件编辑其按钮并不会改变活动套件，请在「界面」页用「UI 套件」选择器切换编辑对象，或拖播放头经过切换点。真实游戏中跨舞台 / 读档的活动 UI 由 `stagelab_active_ui_set` 持久化，以生成脚本与 Ren'Py 为准。菜单本身不会在舞台预览中渲染（绑定菜单入口的按钮只显示动作说明），菜单 / 开场请使用「开场菜单」页的静态预览与 Ren'Py 实机验收。
 
 ### 按 Esc / 鼠标右键会发生什么？怎样让它打开自定义暂停菜单？
 设置 / 游戏进行中 / 暂停浮层打开时，入口 screen 里有 `key "game_menu" action Hide("入口 screen")`，所以 Esc / 鼠标右键（Ren'Py 的 `game_menu` 键位）会关闭当前 StageLab 浮层，而不是打开 Ren'Py 原生游戏菜单；开始菜单不绑定该键。没有浮层显示时，Esc / 右键仍由目标项目的键位与 `screens.rpy` 决定（通常是原生游戏菜单）。StageLab **不生成打开自定义菜单的按键**，请用舞台按钮（如「游戏内菜单入口 / 暂停菜单入口」功能）触发；如果必须用 Esc 打开暂停菜单，请在目标项目中自行添加 `key` 语句或修改 `_game_menu_screen`（不在 StageLab 导出范围内）。`key "game_menu"` 的行为尚未在 Ren'Py 实机验证，请在目标项目中确认。
 
 ### 重命名或删除 UI 套件会怎样？slug 能改吗？
-套件名称只是显示名，重命名不会改变生成 screen 名称；生成名只使用创建 / 复制时自动分配的稳定 slug（默认套件固定 `default`，新套件依次为 `set_2`、`set_3`……），界面中不能直接编辑 slug。默认套件不能删除、不能调整顺序，条件被忽略。删除非默认套件会同时删除它的四类菜单、菜单按钮与属于它的舞台按钮（有确认提示，可撤销）；只删菜单内容而保留舞台按钮是不支持的。
+套件名称只是显示名，重命名不会改变生成 screen 名称；生成名只使用创建 / 复制时自动分配的稳定 slug（默认套件固定 `default`，新套件依次为 `set_2`、`set_3`……），界面中不能直接编辑 slug。默认套件不能删除、不能调整顺序，条件被忽略。删除非默认套件会同时删除它的四类菜单、菜单按钮与属于它的舞台按钮，并把指向它的时间轴「UI切换」点改回默认 UI（有确认提示，可撤销）；只删菜单内容而保留舞台按钮是不支持的。
 
 ### 旧工程 JSON 没有 `uiSets` / `opening`，导入会丢数据吗？
 不会。`sanitizeImportedProject` 会在缺失 `uiSets` 时创建默认 UI 套件（含四类默认菜单、4 / 8 / 6 / 6 个默认按钮），把旧舞台按钮归入默认套件；缺失 `opening` 时按空开场处理；缺失 `features` / `uiButtons` 时补为空数组。原有舞台、事件、素材、角色与变量保留。导入后请按体检结果检查默认菜单内容是否是你想要的。
@@ -499,10 +502,10 @@ E2E 会自动探测 Windows 上的 Chrome / Edge 常见路径，以及 macOS / L
 自定义 Tooltip 在悬停时会把 `title` 临时移走（存成 `data-tooltip`），所以悬停后的元素可能不再有 `title`。`IconButton` 用 `title` 作为 `aria-label` 的回退，因此 E2E 统一使用 `aria-label^="撤销"` 等稳定属性。自己补 E2E 时请遵循这个约定。
 
 ### E2E 截图和 README 里的旧图不一致？
-每次 E2E 运行都会重写 `screenshots/` 中其步骤对应的截图（`01`–`22` 系列、`25-frontend-logo.png`、`26-frontend-main-menu.png`、`27-frontend-ui-sets.png`、`28-frontend-generated-script.png`、`32-achievements-editor.png`、`33-achievements-steamworks.png`、`34-context-menu.png`、`35-typography.png`，以及 `e2e-export.zip`、`e2e-log-export.txt`、`e2e-writer-draft.stagewriter.json` 与 `e2e-steam-achievements.json`）。`29-renpy-link-dialog.png`、`30-renpy-link-picker.png`、`31-renpy-link-sync-log.png` 由 `npm run check:renpy` 生成（fake SDK / fake 工程，不是真实 Ren'Py 界面）；当前共有 **35 张**截图（01–22、25–35；原 APK 截图 23/24 已随 APK 移除，不再由任何脚本生成）。`32`–`33` 是 E2E 状态（App ID 480、2 个稀有、21 个素材、512×512 提示），`34` / `35` 由 E2E 第 25 / 26 步生成（使用 `tests/fixtures/` 的 Noto CJK 子集字体夹具，按 SIL OFL 1.1）；不是纯种子或真实 Steamworks。README 与文档引用同一目录。若你只改了 UI 而没跑 E2E，截图会落后；跑一次 `npm run e2e` 更新即可（涉及对接弹窗时运行 `npm run check:renpy`；涉及成就页时 E2E 第 24 步会更新 32–33）。
+每次 E2E 运行都会重写 `screenshots/` 中其步骤对应的截图（`01`–`22` 系列、`25-frontend-logo.png`、`26-frontend-main-menu.png`、`27-frontend-ui-sets.png`、`28-frontend-generated-script.png`、`32-achievements-editor.png`、`33-achievements-steamworks.png`、`34-context-menu.png`、`35-typography.png`、`36-ui-switch.png`，以及 `e2e-export.zip`、`e2e-log-export.txt`、`e2e-writer-draft.stagewriter.json` 与 `e2e-steam-achievements.json`）。`29-renpy-link-dialog.png`、`30-renpy-link-picker.png`、`31-renpy-link-sync-log.png` 由 `npm run check:renpy` 生成（fake SDK / fake 工程，不是真实 Ren'Py 界面）；当前共有 **36 张**截图（01–22、25–36；原 APK 截图 23/24 已随 APK 移除，不再由任何脚本生成）。`32`–`33` 是 E2E 状态（App ID 480、2 个稀有、21 个素材、512×512 提示），`34` 由第 25 步、`36` 由第 26 步、`35` 由第 27 步生成（使用 `tests/fixtures/` 的 Noto CJK 子集字体夹具，按 SIL OFL 1.1）；不是纯种子或真实 Steamworks。README 与文档引用同一目录。若你只改了 UI 而没跑 E2E，截图会落后；跑一次 `npm run e2e` 更新即可（涉及对接弹窗时运行 `npm run check:renpy`；涉及成就页时 E2E 第 24 步会更新 32–33）。
 
 ### 单元测试需要浏览器吗？
-不需要。Vitest 在 Node 环境运行 `tests/**/*.test.ts`（当前 14 个文件 / 102 项，含 `tests/fonts.test.ts` 8 项与 `tests/steamAchievements.test.ts` 14 项）；只有 `tests/e2e.mjs` 需要 Chrome 与本地启动器（27 步，含右键菜单第 25 步、字体与排版第 26 步），`npm run check:renpy` 需要 Chrome + 最新 `dist/`（自己启动隔离服务器）。`npm test` 不会启动服务。
+不需要。Vitest 在 Node 环境运行 `tests/**/*.test.ts`（当前 14 个文件 / 108 项，含 `tests/fonts.test.ts` 8 项与 `tests/steamAchievements.test.ts` 14 项）；只有 `tests/e2e.mjs` 需要 Chrome 与本地启动器（28 步，含右键菜单第 25 步、时间轴 UI 切换第 26 步、字体与排版第 27 步），`npm run check:renpy` 需要 Chrome + 最新 `dist/`（自己启动隔离服务器）。`npm test` 不会启动服务。
 
 ## 性能与大工程
 

@@ -55,6 +55,8 @@ import {
   menuTitleSize,
   orderedConditionalUiSets,
   stageUiSetScreenName,
+  usesUiSwitchingState,
+  uiSetRuntimeKey,
 } from './frontend';
 import { getFontAsset, getTypography, isSupportedFontAsset } from './fonts';
 
@@ -532,6 +534,23 @@ function compileVariableEvent(e: Extract<StageEvent, { type: 'variable' }>, proj
   return out;
 }
 
+function compileUiSwitch(e: Extract<StageEvent, { type: 'ui_switch' }>, project: Project, annotations: boolean): string[] {
+  const target = project.uiSets.find((s) => s.id === e.uiSetId) || project.uiSets[0];
+  if (!target) {
+    return annotations ? [markAnnotation('UI 切换点 · 工程还没有 UI 套件，忽略此切换点')] : [];
+  }
+  const key = uiSetRuntimeKey(target);
+  const out: string[] = [];
+  if (annotations) {
+    out.push(markAnnotation(`UI 切换点 · 之后持续使用「${target.name}」（${key}），直到下一个 UI 切换点；新游戏开始恢复默认 UI`));
+  }
+  out.push(
+    `$ stagelab_active_ui_set = ${pyString(key)}` +
+      (annotations ? inlineAnnotation(`当前 UI 套件 → 「${target.name}」（更改后持续生效，并随存档 / 回滚保存）`) : ''),
+  );
+  return out;
+}
+
 function compileEvent(e: StageEvent, project: Project, annotations: boolean): string[] {
   switch (e.type) {
     case 'dialogue':
@@ -552,6 +571,8 @@ function compileEvent(e: StageEvent, project: Project, annotations: boolean): st
       return compileChoice(e, project, annotations);
     case 'variable':
       return compileVariableEvent(e, project, annotations);
+    case 'ui_switch':
+      return compileUiSwitch(e, project, annotations);
     default:
       return [];
   }
@@ -559,6 +580,9 @@ function compileEvent(e: StageEvent, project: Project, annotations: boolean): st
 
 export function stageEventSort(a: StageEvent, b: StageEvent): number {
   if (a.start !== b.start) return a.start - b.start;
+  // 同一时刻的 UI 切换点先于对白 / 画面等事件执行，保证该时刻出现的 UI 已经切换。
+  if (a.type === 'ui_switch' && b.type !== 'ui_switch') return -1;
+  if (a.type !== 'ui_switch' && b.type === 'ui_switch') return 1;
   return 0;
 }
 
@@ -664,26 +688,23 @@ function uniqueScreenName(base: string, used: Set<string>): string {
 
 /**
  * 舞台按钮的 UI 套件计划：
- * - 只有默认套件有按钮：保持旧的 screen stagelab_ui_<stage> 命名与行为；
- * - 有非默认套件（且填写了合法 condition）挂在舞台按钮上时：每个套件生成自己的按钮 screen，
- *   再用 stageUiScreenName(stage) 作为 zorder 150 的分发 screen，按 condition 依次 use。
+ * - 工程只有一套 UI：保持旧的 screen stagelab_ui_<stage> 命名与行为；
+ * - 存在多套 UI：每个有按钮的套件生成自己的按钮 screen，再用 stageUiScreenName(stage)
+ *   作为 zorder 150 的分发 screen：优先按活动 UI（stagelab_active_ui_set）选择，
+ *   活动 UI 尚未设置（游戏开始前）时回退到旧的条件分支 / 默认套件。
  */
 function buildStageUiPlan(project: Project): StageUiPlan {
   const defaultSet = project.uiSets[0];
   if (!defaultSet) return { multi: false, entries: [] };
   const buttons = validUiButtons(project);
+  const multiUi = project.uiSets.length > 1;
   const conditional = new Map<string, string>();
   for (const { set, condition } of orderedConditionalUiSets(project)) {
     if (evaluateExpression(condition).ok) conditional.set(set.id, condition);
   }
-  const hasNonDefaultButtons = buttons.some((b) => {
-    const setId = b.uiSetId || defaultSet.id;
-    return setId !== defaultSet.id && conditional.has(setId);
-  });
   const byStage = new Map<string, Map<string, UiButtonDef[]>>();
   for (const button of buttons) {
     const setId = button.uiSetId || defaultSet.id;
-    if (setId !== defaultSet.id && !conditional.has(setId)) continue;
     const setMap = byStage.get(button.stageId) ?? new Map<string, UiButtonDef[]>();
     const list = setMap.get(setId) ?? [];
     list.push(button);
@@ -695,7 +716,7 @@ function buildStageUiPlan(project: Project): StageUiPlan {
     .filter((x): x is { stage: Stage; setMap: Map<string, UiButtonDef[]> } => !!x.setMap && x.setMap.size > 0);
   const used = new Set<string>();
 
-  if (!hasNonDefaultButtons) {
+  if (!multiUi) {
     const entries: StageUiPlanEntry[] = [];
     for (const { stage, setMap } of stageSets) {
       const setButtons = setMap.get(defaultSet.id);
@@ -793,6 +814,15 @@ function generateUi(project: Project, annotations: boolean): string {
   out.push(...fileHeader('stage_ui.rpy（功能与 UI 按钮）', project, annotations,
     '由「界面」页与功能库生成：成就浏览库 screen、成就数据 / 辅助函数，以及每个舞台的 UI 按钮 screen（screens 层）。'));
   out.push('');
+
+  if (usesUiSwitchingState(project)) {
+    if (annotations) {
+      out.push(markAnnotation('活动 UI 套件 · 时间轴上的「UI 切换」点会修改 stagelab_active_ui_set；空字符串表示游戏尚未开始，回退到条件 / 默认 UI'));
+      out.push('# 游戏开始（label start）时设为默认 UI；之后一直沿用当前套件，直到下一个 UI 切换点。随存档 / 回滚保存。');
+    }
+    out.push('default stagelab_active_ui_set = ""');
+    out.push('');
+  }
 
   const steamAppId = normalizedSteamAppId(project);
   if (steamAppId) {
@@ -944,7 +974,7 @@ function generateUi(project: Project, annotations: boolean): string {
       out.push(markAnnotation('舞台 UI 按钮 screens · 使用 screens 层（zorder 150），按钮动作由功能决定；script.rpy 在每个舞台开头 hide / show'));
       out.push('# script.rpy 会在每个舞台开头 hide 所有 stagelab_ui_* screen，再 show 当前舞台的 screen；因此按钮只属于所在舞台。');
       if (stagePlan.multi) {
-        out.push('# 多套 UI：默认套件作为兜底，其余套件按 condition（工程变量的表达式子集）依次匹配；每个套件有独立按钮 screen，由舞台级分发 screen use。');
+        out.push('# 多套 UI：优先按活动 UI（stagelab_active_ui_set：第一套默认 + 时间轴 UI 切换点）分发；活动 UI 为空时才按 condition（工程变量的表达式子集）备用；每个套件有独立按钮 screen，由舞台级分发 screen use。');
       }
     }
     const features = new Map(project.features.map((f) => [f.id, f]));
@@ -977,21 +1007,23 @@ function generateUi(project: Project, annotations: boolean): string {
       }
       if (annotations) {
         out.push(markAnnotation(`screen ${entry.screenName} · 舞台「${entry.stage.name}」的 UI 套件分发器（zorder 150）`));
-        out.push('# 先检查非默认套件的 condition；全部不满足时回退到默认套件；没有默认按钮且无条件命中时该舞台无按钮。');
+        out.push('# 活动 UI（stagelab_active_ui_set）非空时只使用对应套件的按钮；活动套件没有按钮时该舞台不显示按钮。');
+        out.push('# 活动 UI 尚未设置（游戏开始前）时回退到旧的条件分支：按 condition 依次匹配，最后回退默认套件。');
       }
       out.push(`screen ${entry.screenName}():`);
       out.push('    zorder 150');
-      if (!entry.branches.length) {
-        if (entry.fallbackScreenName) out.push(`    use ${entry.fallbackScreenName}`);
-      } else {
-        entry.branches.forEach((branch, index) => {
-          out.push(`    ${index === 0 ? 'if' : 'elif'} ${branch.condition}:`);
-          out.push(`        use ${branch.screenName}`);
-        });
-        if (entry.fallbackScreenName) {
-          out.push('    else:');
-          out.push(`        use ${entry.fallbackScreenName}`);
-        }
+      out.push('    if stagelab_active_ui_set:');
+      entry.screens.forEach((screen, index) => {
+        out.push(`        ${index === 0 ? 'if' : 'elif'} stagelab_active_ui_set == ${pyString(uiSetRuntimeKey(screen.set))}:`);
+        out.push(`            use ${screen.screenName}`);
+      });
+      entry.branches.forEach((branch) => {
+        out.push(`    elif ${branch.condition}:`);
+        out.push(`        use ${branch.screenName}`);
+      });
+      if (entry.fallbackScreenName) {
+        out.push('    else:');
+        out.push(`        use ${entry.fallbackScreenName}`);
       }
       out.push('');
     }
@@ -1222,9 +1254,16 @@ function generateMenus(project: Project, annotations: boolean): string[] {
   const out: string[] = [];
   const defaultSet = project.uiSets[0];
   if (!defaultSet) return out;
+  const multiUi = project.uiSets.length > 1;
   const branches = orderedConditionalUiSets(project).filter(({ condition }) => evaluateExpression(condition).ok);
   if (annotations) {
-    out.push(markAnnotation('菜单界面 · 每个 UI 套件各有 4 个 screen；由同名入口 screen 按 condition 依次选择（默认套件兜底）'));
+    out.push(
+      markAnnotation(
+        multiUi
+          ? '菜单界面 · 每个 UI 套件各有 4 个 screen；入口优先使用活动 UI（默认 / 时间轴切换点），未设置时按 condition 选择（默认套件兜底）'
+          : '菜单界面 · 每个 UI 套件各有 4 个 screen；由同名入口 screen 按 condition 依次选择（默认套件兜底）',
+      ),
+    );
     out.push('# 入口：main_menu 覆盖 Ren\'Py 开始菜单；stagelab_menu_settings / ingame / pause 通过 Show("...") 打开。');
     out.push('# 浮层菜单为 modal True（进行中 / 暂停 zorder 220，设置 zorder 230）；close_menu 为 Hide("入口 screen")；从进行中 / 暂停菜单打开设置会先隐藏当前菜单。');
   }
@@ -1264,7 +1303,13 @@ function generateMenus(project: Project, annotations: boolean): string[] {
   for (const kind of ['main', 'settings', 'ingame', 'pause'] as MenuKind[]) {
     const dispatcher = menuDispatcherName(kind);
     if (annotations) {
-      out.push(markAnnotation(`screen ${dispatcher} · ${kind} 菜单入口；按 UI 套件 condition 依次选择（默认套件「${defaultSet.name}」兜底）`));
+      out.push(
+        markAnnotation(
+          multiUi
+            ? `screen ${dispatcher} · ${kind} 菜单入口；优先使用活动 UI（默认 / 时间轴切换点），未设置活动 UI 时按 condition 选择（默认套件「${defaultSet.name}」兜底）`
+            : `screen ${dispatcher} · ${kind} 菜单入口；按 UI 套件 condition 依次选择（默认套件「${defaultSet.name}」兜底）`,
+        ),
+      );
     }
     out.push(`screen ${dispatcher}():`);
     if (kind === 'main') {
@@ -1276,7 +1321,19 @@ function generateMenus(project: Project, annotations: boolean): string[] {
       // Escape / right-click closes this StageLab overlay instead of opening Ren'Py's native game menu.
       out.push(`    key "game_menu" action Hide(${pyString(dispatcher)})`);
     }
-    if (branches.length) {
+    if (multiUi) {
+      out.push('    if stagelab_active_ui_set:');
+      project.uiSets.forEach((set, index) => {
+        out.push(`        ${index === 0 ? 'if' : 'elif'} stagelab_active_ui_set == ${pyString(uiSetRuntimeKey(set))}:`);
+        out.push(`            use ${menuSetScreenName(set.slug, kind)}`);
+      });
+      branches.forEach(({ set, condition }) => {
+        out.push(`    elif ${condition}:`);
+        out.push(`        use ${menuSetScreenName(set.slug, kind)}`);
+      });
+      out.push('    else:');
+      out.push(`        use ${menuSetScreenName(defaultSet.slug, kind)}`);
+    } else if (branches.length) {
       branches.forEach(({ set, condition }, index) => {
         out.push(`    ${index === 0 ? 'if' : 'elif'} ${condition}:`);
         out.push(`        use ${menuSetScreenName(set.slug, kind)}`);
@@ -1292,13 +1349,16 @@ function generateMenus(project: Project, annotations: boolean): string[] {
 }
 
 /**
- * 生成 stage_frontend.rpy：开场工作室 Logo、四类菜单 screen（按 UI 套件分套 + 条件分发）。
+ * 生成 stage_frontend.rpy：开场工作室 Logo、四类菜单 screen（按 UI 套件分套 + 活动 UI / 备用条件分发）。
  * 台词侧不需要改动；舞台按钮的套件分发仍在 stage_ui.rpy。
  */
 function generateFrontend(project: Project, annotations: boolean): string {
   const out: string[] = [];
-  out.push(...fileHeader('stage_frontend.rpy（开场 · 菜单 · 多套 UI）', project, annotations,
-    '开场 Logo 使用 label splashscreen；四类菜单各自生成 screen，main_menu 覆盖开始菜单；UI 套件按 condition（工程变量表达式）依次选择，默认套件兜底。'));
+  const extra =
+    project.uiSets.length > 1
+      ? '开场 Logo 使用 label splashscreen；四类菜单各自生成 screen，main_menu 覆盖开始菜单；UI 套件优先使用活动 UI（stagelab_active_ui_set），未设置时回退到 condition（工程变量表达式）与默认套件。'
+      : '开场 Logo 使用 label splashscreen；四类菜单各自生成 screen，main_menu 覆盖开始菜单；UI 套件按 condition（工程变量表达式）依次选择，默认套件兜底。';
+  out.push(...fileHeader('stage_frontend.rpy（开场 · 菜单 · 多套 UI）', project, annotations, extra));
   out.push('');
   out.push(...generateSplash(project, annotations));
   out.push(...generateMenus(project, annotations));
@@ -1431,6 +1491,16 @@ function generateScript(project: Project, annotations: boolean): string {
     out.push(markAnnotation('label start · 游戏入口，前往工程设定的起始舞台；若嵌入已有工程，请把 jump 合并到你的 start 中'));
   }
   out.push('label start:');
+  const startUiSet = project.uiSets[0];
+  if (usesUiSwitchingState(project) && startUiSet) {
+    if (annotations) {
+      out.push(`    ${markAnnotation(`默认 UI 套件 · 新游戏开始时使用「${startUiSet.name}」；之后由时间轴上的 UI 切换点改变并持续生效`)}`);
+    }
+    out.push(
+      `    $ stagelab_active_ui_set = ${pyString(uiSetRuntimeKey(startUiSet))}` +
+        (annotations ? inlineAnnotation('默认 UI：第一套 UI 套件；时间轴切换点会改写此变量') : ''),
+    );
+  }
   const startStage = getStage(project, project.startStageId) || project.stages[0];
   if (startStage) {
     out.push(`    jump ${labelOfStage(startStage)}${annotations ? inlineAnnotation(`起始舞台 → ${labelOfStage(startStage)}（${startStage.name}）`) : ''}`);

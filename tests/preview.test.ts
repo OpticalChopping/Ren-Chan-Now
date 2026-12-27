@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSeedProject } from '../src/seed';
+import { makeUiSet } from '../src/lib/factories';
 import {
   getPreviewState,
   nvlLineTiming,
@@ -112,5 +113,30 @@ describe('舞台预览引擎', () => {
     const withEvent = computeVarsAt(project, classroom, 24, afterSet);
     expect(withEvent.courage).toBe(2);
     expect(withEvent.route_akari).toBe(true);
+  });
+
+  it('默认 UI 持续生效；UI 切换点之后改用目标套件并持续，直到下一个切换点', () => {
+    const p = createSeedProject();
+    const second = makeUiSet(p, 'UI二号');
+    p.uiSets.push(second);
+    p.stages[0].events.push(
+      { id: 'ui-switch-1', type: 'ui_switch', start: 3, duration: 0.4, uiSetId: second.id },
+      { id: 'ui-switch-2', type: 'ui_switch', start: 8, duration: 0.4, uiSetId: p.uiSets[0].id },
+    );
+    expect(getPreviewState(p, p.stages[0], 0).activeUiSetId).toBe(p.uiSets[0].id);
+    expect(getPreviewState(p, p.stages[0], 2.99).activeUiSetId).toBe(p.uiSets[0].id);
+    expect(getPreviewState(p, p.stages[0], 3).activeUiSetId).toBe(second.id);
+    expect(getPreviewState(p, p.stages[0], 7.9).activeUiSetId).toBe(second.id);
+    expect(getPreviewState(p, p.stages[0], 8).activeUiSetId).toBe(p.uiSets[0].id);
+  });
+
+  it('预览基底可跨舞台沿用当前 UI 套件（模拟选项跳转后的持久状态）', () => {
+    const p = createSeedProject();
+    const second = makeUiSet(p, 'UI二号');
+    p.uiSets.push(second);
+    // 没有切换点的另一个舞台沿用基底中的 UI二号，而不是退回默认 UI。
+    expect(getPreviewState(p, p.stages[1], 0, null, second.id).activeUiSetId).toBe(second.id);
+    // 非法 / 缺失基底回退第一套 UI。
+    expect(getPreviewState(p, p.stages[1], 0, null, 'missing-set').activeUiSetId).toBe(p.uiSets[0].id);
   });
 });

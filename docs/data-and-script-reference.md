@@ -22,7 +22,7 @@ interface Project {
   scriptOverrides: Record<string, string>; // key = 文件名，如 "script.rpy"
   features: FeatureDef[];                 // 可复用游戏功能（成就浏览库 / 存档 / 读档 / 设置 / 菜单入口 / 自定义）
   uiButtons: UiButtonDef[];               // 舞台级 UI 按钮（按 uiSetId 归属 UI 套件）
-  uiSets: UiSetDef[];                     // 多套 UI：第一套默认兜底，其余按 condition 依次匹配
+  uiSets: UiSetDef[];                     // 多套 UI：第一套是新游戏默认；时间轴 ui_switch 改变活动套件，condition 仅作备用
   opening: OpeningConfig;                 // 开场工作室 Logo 序列（label splashscreen）
   steam?: SteamSettings;                  // Steam 对接：{ appId: string }；空字符串 = 仅本地成就
   typography: TypographySettings;         // ADV / NVL 全局字体：{ advFontId, nvlFontId }（字体素材 id 或 null）
@@ -41,7 +41,7 @@ interface Project {
 | `startStageId` | 起始舞台；`label start` 跳转到它；无效时体检报 `start-stage`，编译回退到第一个舞台 |
 | `assets` / `characters` / `variables` / `stages` | 工程的四个核心集合 |
 | `features` / `uiButtons` | 「界面」页的功能库与舞台按钮；旧工程 JSON / IndexedDB 缺失时会自动补为空数组。字段见下文「功能与 UI 按钮」 |
-| `uiSets` / `opening` | 「开场菜单」页的多套 UI（四类菜单、菜单按钮、条件）与开场 Logo 序列；旧工程缺失时自动补默认 UI 套件 / 空开场。字段见下文「开场、菜单与多套 UI 套件」 |
+| `uiSets` / `opening` | 「开场菜单」页的多套 UI（四类菜单、菜单按钮、备用条件）与开场 Logo 序列；旧工程缺失时自动补默认 UI 套件 / 空开场。字段见下文「开场、菜单与多套 UI 套件」 |
 | `steam` | 可选；`{ appId: string }`，Steam App ID（纯数字字符串；空 = 仅本地成就）。旧工程缺失时补 `{ appId: '' }`；`appId` 非法非空由体检 `steam-app-id` 报 error；不影响 `schemaVersion`。字段见下文「Steam 成就与 Steamworks 清单」 |
 | `typography` | `TypographySettings`：`{ advFontId: string | null; nvlFontId: string | null }`。ADV（常规舞台）与 NVL（全屏文字页）分别引用的字体素材 id；`null` = 沿用目标工程 GUI 默认字体。旧工程缺失时归一化为两项 `null`；引用缺失 / 非 TTF·OTF 素材时体检 `typography-font-missing` 警告并回退默认。字段见下文「字体与排版」 |
 | `customFiles` | 手写 `.rpy` 文件数组（不参与自动生成） |
@@ -161,9 +161,9 @@ interface UiButtonDef {
 | 默认生成 | 点击功能行的「＋ 按钮」时：宽 320、高 80、中心 `(0.84, 0.10 + 0.09 × 该舞台已有按钮数)`（夹紧到 0.88 内）；名称与文案默认取自功能名；样式默认 `#1b2438 / #2c3a56 / #f7f1e6 / #ff9d72`、2px 描边、14px 圆角、26px 字号；存档 / 读档 / 设置偏蓝、自定义偏紫 |
 | 生成 screen 名称 | 仅默认套件有按钮时：`stagelab_ui_<舞台 label 净化后的标识符>`；例如 `stage_classroom_dusk` → `stagelab_ui_stage_classroom_dusk`。存在带有效条件的非默认套件按钮时：每个有按钮的套件生成 `stagelab_ui_<setSlug>_<舞台 label>`，舞台级 `stagelab_ui_<舞台 label>` 变成分发 screen（`zorder 150`，`if / elif / else` + `use`）。同一工程重复 label 时编译器会追加 `_2` 等后缀，但应优先修复 `stage-label-duplicate` |
 | 生成 assets | 每个有效舞台按钮输出 `ui/generated/stagelab_button_<按钮 id 净化后的标识符>_idle.svg` 与 `_hover.svg`（96×96 9-slice 源图）；菜单按钮也使用同一目录与命名规则 |
-| 引用清理 | 删除舞台时一并删除其按钮；复制舞台时按钮随舞台复制（新 id）；删除功能时连带删除引用它的舞台按钮与菜单按钮（编辑器会确认，可撤销）；删除非默认 UI 套件时连带删除属于它的舞台按钮 |
+| 引用清理 | 删除舞台时一并删除其按钮；复制舞台时按钮随舞台复制（新 id）；删除功能时连带删除引用它的舞台按钮与菜单按钮（编辑器会确认，可撤销）；删除非默认 UI 套件时连带删除属于它的舞台按钮，并把引用它的时间轴 `ui_switch` 事件改为默认 UI |
 
-> 按钮是**舞台级 UI**：不写入 `StageEvent[]`，不参与时间轴与预览 Cue 计算；编译时由 `script.rpy` 负责切舞台的 `hide screen` / `show screen`。详见 [ui-editor-guide.md](ui-editor-guide.md#7-导出后发生了什么)。多套 UI 的条件分发与生成名见 [menus-and-splash-guide.md](menus-and-splash-guide.md)。
+> 按钮是**舞台级 UI**：不写入 `StageEvent[]`，不参与时间轴与预览 Cue 计算；编译时由 `script.rpy` 负责切舞台的 `hide screen` / `show screen`。详见 [ui-editor-guide.md](ui-editor-guide.md#7-导出后发生了什么)。多套 UI 的活动分发、备用条件与时间轴切换见 [menus-and-splash-guide.md](menus-and-splash-guide.md)。
 
 ## 开场、菜单与多套 UI 套件
 
@@ -259,7 +259,7 @@ interface UiSetDef {
   slug: string;                  // 稳定 ASCII 标识（默认套件固定 default；新套件 set_2…）
   name: string;                  // 显示名；改名不影响生成 screen 名
   description?: string;
-  condition: string;             // 工程变量表达式；第一套忽略，非默认套件为空 = 不启用
+  condition: string;             // 备用条件；第一套忽略；活动 UI 为空（游戏尚未开始）时才参与匹配
   menus: Record<MenuKind, MenuScreenDef>;
   createdAt: number; updatedAt: number;
 }
@@ -269,10 +269,11 @@ interface UiSetDef {
 
 | 项 | 说明 |
 |---|---|
-| 默认 / 兜底 | `uiSets[0]` 为默认套件；条件被忽略，不能删除、不能移动，slug 在 sanitize 时强制为 `default`（id 缺省为 `uiset-default`，名称默认「默认 UI」） |
-| 生效顺序 | 非默认套件按数组顺序检查 `condition`；第一个为真者生效；都未命中时回退默认套件；条件为空或解析失败的非默认套件不参与（生成器只使用 `evaluateExpression(condition).ok` 的条件） |
+| 默认 / 初始 | `uiSets[0]` 为默认套件（新游戏从它开始）；条件被忽略，不能删除、不能移动，slug 在 sanitize 时强制为 `default`（id 缺省为 `uiset-default`，名称默认「默认 UI」） |
+| 游戏内生效顺序 | 新游戏 `label start` 写入 `stagelab_active_ui_set = <第一套 slug>`；之后每个 `ui_switch` 事件（时间轴「UI切换」坐标点）把活动套件改为目标 slug，并持续到下一个切换点。`stage_ui.rpy` / `stage_frontend.rpy` 的入口 screen 优先按活动 UI 选择套件；活动 UI 为空时才按备用条件回退 |
+| 备用条件 | 非默认套件按数组顺序检查 `condition`；第一个为真者生效；都未命中时回退默认套件。留空不再报 warning；语法错误报 `ui-set-condition-syntax` 且该分支跳过。生成器只使用 `evaluateExpression(condition).ok` 的条件 |
 | 条件作用域 | 使用 [条件表达式（expr）](#条件表达式expr)；校验时以变量初值为作用域，未声明变量按 falsy（不报语法错）；运行时写入 Ren'Py screen 的 `if` / `elif`，引用变量必须在目标项目中存在（在「变量」页声明） |
-| 四类菜单 screen | 每套都生成 `stagelab_menu_<kind>_<setSlug>`；入口 `main_menu` / `stagelab_menu_settings` / `stagelab_menu_ingame` / `stagelab_menu_pause` 按条件 `use` |
+| 四类菜单 screen | 每套都生成 `stagelab_menu_<kind>_<setSlug>`；入口 `main_menu` / `stagelab_menu_settings` / `stagelab_menu_ingame` / `stagelab_menu_pause` 多套 UI 时优先按活动 UI `use`，活动 UI 为空才按备用条件 / 默认套件 `use`；单套 UI 保留旧的直接 / 条件逻辑 |
 | 入口属性 | `main_menu` 带 `tag menu`（不绑定关闭键）；`stagelab_menu_settings` 为 `modal True` + `zorder 230` + `key "game_menu" action Hide("stagelab_menu_settings")`；`stagelab_menu_ingame` / `stagelab_menu_pause` 为 `modal True` + `zorder 220` + 各自的 `key "game_menu" action Hide("入口 screen")`。浮层显示时 Esc / 右键通过该 key 关闭浮层，而不是打开 Ren'Py 原生游戏菜单 |
 | 默认菜单标题 | 开始：工程名 / 工程副标题（缺省 `MAIN MENU`）；设置：`设置` / `SETTINGS`；游戏进行中：`游戏菜单` / `IN-GAME MENU`；暂停：`暂停` / `PAUSED` |
 | 默认画面字段 | 背景色 `#101522`、遮罩色 `#000000`；遮罩不透明度：开始 0.38、设置 0.45、游戏进行中 0.38、暂停 0.6；标题默认位置 / 字号：开始 (0.5, 0.26)/68、设置 (0.5, 0.12)/48、游戏进行中 (0.5, 0.13)/46、暂停 (0.5, 0.17)/56；副标题默认位置 / 字号：开始 (0.5, 0.35)/22、设置 (0.5, 0.20)/18、游戏进行中 (0.5, 0.21)/18、暂停 (0.5, 0.26)/20；标题色 `#fff6e9`、副标题色 `#e0b98a`。默认套件的 `backgroundAssetId` 在创建工程 / 导入旧工程时取工程首个背景（演示工程为「黄昏教室」，空白工程为 `null`）；之后新建 / 复制套件会继承默认套件 / 被复制套件的菜单（含背景） |
@@ -281,8 +282,8 @@ interface UiSetDef {
 | 默认按钮（游戏进行中） | 继续游戏（`close_menu`）、保存进度（`save`）、读取进度（`load`）、设置（`open_settings`）、返回开始菜单（`main_menu`）、退出游戏（`quit`）——6 个，420×68 |
 | 默认按钮（暂停） | 继续游戏（`close_menu`）、保存进度（`save`）、读取进度（`load`）、设置（`open_settings`）、返回开始菜单（`main_menu`）、退出游戏（`quit`）——6 个，420×68 |
 | 默认按钮样式 | 开始菜单偏暖（`#1b2438 / #2c3a56 / #f7f1e6 / #ff9d72`，字号 28）；设置偏青绿（`#122b30 / #1b3c43 / #eafff9 / #7fe0d0`，字号 26）；游戏进行中偏蓝（`#1d293c / #2e3f58 / #f4f7fb / #7fb6d9`，字号 24）；暂停偏红（`#2a1a22 / #3d2632 / #fff0f0 / #ffb7b7`，字号 24）；描边 2、圆角 14 |
-| 新建 / 复制套件 | `addUiSet()` 克隆默认套件的四类菜单与菜单按钮（新 id）、名称去重后的「路线 / DLC UI」、slug `set_N`、条件为空、不复制舞台按钮；`duplicateUiSet()` 克隆指定套件（名称加「副本」、slug 重新分配、条件清空、新 id）；显示名可改，slug 在界面中只读（自动生成） |
-| 删除 / 排序 | 默认套件拒绝删除与移动；删除非默认套件同时删除其菜单、菜单按钮与该套件的舞台按钮；`moveUiSet` 只改变非默认套件顺序（优先级） |
+| 新建 / 复制套件 | `addUiSet()` 克隆默认套件的四类菜单与菜单按钮（新 id）、名称去重后的「路线 / DLC UI」、slug `set_N`、备用条件为空、不复制舞台按钮；`duplicateUiSet()` 克隆指定套件（名称加「副本」、slug 重新分配、条件清空、新 id）；显示名可改，slug 在界面中只读（自动生成） |
+| 删除 / 排序 | 默认套件拒绝删除与移动；删除非默认套件同时删除其菜单、菜单按钮与该套件的舞台按钮，并将指向它的全部 `ui_switch.uiSetId` 改为默认套件；`moveUiSet` 只改变备用条件与默认插入目标循环顺序 |
 | 手动覆盖 | `stage_frontend.rpy` 被覆盖时导出尊重覆盖内容，但仍生成菜单按钮 SVG；需自行保证覆盖内容与 SVG 路径一致 |
 
 动作与生成结果（`menuActionExpression`）：
@@ -309,7 +310,7 @@ interface UiSetDef {
 - 浮层关闭键：三个入口 screen 生成 `key "game_menu" action Hide("入口 screen")`；浮层显示时 Esc / 鼠标右键（`game_menu` 键位）关闭当前浮层，不会打开原生游戏菜单；开始菜单不绑定该键。没有生成用来打开浮层的按键（由舞台按钮 / 菜单按钮的 `Show(...)` 触发）。
 - 菜单按钮可见条件解析失败 → 体检 error（`menu-button-condition`）且导出跳过；尺寸 / 颜色 / 描边 / 圆角 / 字号规则与舞台按钮相同（越界夹紧 / 回退，体检 warning / error）。
 - 菜单按钮 SVG：`ui/generated/stagelab_button_<按钮 id 净化字>_{idle,hover}.svg`，96×96 9-slice；`getGeneratedFrontendAssets(project)` 为每个有效菜单按钮生成，导出时写入 `game/ui/generated/`。
-- 舞台按钮套件规则：只有默认套件有有效按钮时保持 `stagelab_ui_<舞台 label>`（旧命名）；出现属于带有效条件非默认套件的按钮时，为每个有按钮的舞台的每个套件生成 `stagelab_ui_<setSlug>_<舞台 label>`（无 zorder），舞台级 `stagelab_ui_<舞台 label>` 成为 `zorder 150` 分发 screen（`if / elif` + 可选 `else` + `use`）；非默认套件没有有效条件时其舞台按钮不导出；没有任何按钮的舞台不生成 screen。
+- 舞台按钮套件规则：单套 UI 时保持 `stagelab_ui_<舞台 label>`（旧命名）与生成结果；多套 UI（或存在 UI 切换点）时，`stage_ui.rpy` 生成 `default stagelab_active_ui_set = ""`，每个有按钮的舞台的每个有按钮套件生成 `stagelab_ui_<setSlug>_<舞台 label>`（无 zorder），舞台级 `stagelab_ui_<舞台 label>` 成为 `zorder 150` 分发 screen：`if stagelab_active_ui_set:` 内按活动套件 `use`，外层 `elif condition` / `else` 作备用；活动套件没有按钮时不显示按钮且不 fallback；没有任何按钮的舞台不生成 screen。
 - 功能与菜单入口：`settings_menu` / `ingame_menu` / `pause_menu` 三种 `FeatureKind` 的 `featureActionExpression` 分别是 `Show("stagelab_menu_settings" / "stagelab_menu_ingame" / "stagelab_menu_pause")`；其它功能类型的动作见上文功能表。
 
 兼容性与清洗：
@@ -319,7 +320,7 @@ interface UiSetDef {
 - 旧 `uiButtons` 缺 `uiSetId`（或指向不存在的套件）→ 归入默认套件；其余字段与既有 `features` / `uiButtons` 清洗相同。
 - `sanitizeImportedProject` 只做清洗，不校验菜单条件语法、菜单按钮目标 / 动作是否合理；这些由体检和编译器处理。手工改 JSON 时请对照本节与 [menus-and-splash-guide.md](menus-and-splash-guide.md)。
 
-生成示例（`stage_frontend.rpy` 节选；假设第 2 套 UI slug 为 `set_2`、条件为 `route_akari`）：
+生成示例（`stage_frontend.rpy` 节选；假设第 2 套 UI slug 为 `set_2`、备用条件为 `route_akari`）：
 
 ```renpy
 screen stagelab_splash_logo_1():
@@ -336,7 +337,12 @@ label splashscreen:
 
 screen main_menu():
     tag menu
-    if route_akari:
+    if stagelab_active_ui_set:
+        if stagelab_active_ui_set == "default":
+            use stagelab_menu_main_default
+        elif stagelab_active_ui_set == "set_2":
+            use stagelab_menu_main_set_2
+    elif route_akari:
         use stagelab_menu_main_set_2
     else:
         use stagelab_menu_main_default
@@ -351,7 +357,12 @@ screen stagelab_menu_pause():
     modal True
     zorder 220
     key "game_menu" action Hide("stagelab_menu_pause")
-    if route_akari:
+    if stagelab_active_ui_set:
+        if stagelab_active_ui_set == "default":
+            use stagelab_menu_pause_default
+        elif stagelab_active_ui_set == "set_2":
+            use stagelab_menu_pause_set_2
+    elif route_akari:
         use stagelab_menu_pause_set_2
     else:
         use stagelab_menu_pause_default
@@ -579,7 +590,7 @@ interface BaseEvent {
 }
 ```
 
-一共 9 种事件：`dialogue`、`nvl`、`sprite`、`hide`、`background`、`effect`、`audio`、`choice`、`variable`。时间轴插入入口另外提供 `ui`（生成 `layer: 'ui'` 的 sprite 事件）与 `bgm` / `sfx`（生成 audio 事件）等快捷方式。
+一共 10 种事件：`dialogue`、`nvl`、`sprite`、`hide`、`background`、`effect`、`audio`、`choice`、`variable`、`ui_switch`。时间轴插入入口另外提供 `ui`（生成 `layer: 'ui'` 的 sprite 事件）与 `bgm` / `sfx`（生成 audio 事件）等快捷方式。
 
 ### dialogue 对白
 
@@ -758,6 +769,20 @@ interface VariableEvent extends BaseEvent {
 - 预览重放：按 `start` 升序、`start <= t` 的事件依次应用；预览的当前变量以工程初值为底，或以上一舞台带入的变量为底。`set` 对 int 截断 / float 转数字 / bool 按 truthy 解析；`toggle` 取反；`add / sub` 转数字计算。
 - 时间轴为标记片段；`start` 可拖动（拖动会同时改事件起点与变量生效时刻）。
 
+### ui_switch UI 套件切换点
+
+```ts
+interface UiSwitchEvent extends BaseEvent {
+  type: 'ui_switch';
+  uiSetId: string;   // 目标 UI 套件 id（Project.uiSets[].id）；编译时取稳定 slug
+}
+```
+
+- **时间轴**：在「UI 切换」轨道显示为标记片段（`is-ui-switch`），标题形如 `UI → 套件名`；点击选中后在检查器选择「切换为」，也可在右键菜单直接切换目标。时间轴顶部「UI切换」按钮在播放头处插入。默认目标从插入点之前当前活动 UI 按套件列表**循环取下一套**（如 默认 UI → set_2 → 默认 UI）。
+- **生成**：`$ stagelab_active_ui_set = "<目标套件 slug>"`；同一时刻的 `ui_switch` 先于对白 / 画面等事件编译（`stageEventSort`），其余事件保持列表顺序。目标套件不存在时导出回退为第一套 UI（体检 `ui-switch-target` error）。
+- **预览**：`getPreviewState(project, stage, time, varsBase?, uiSetBase?)` 返回 `activeUiSetId`（从第一套或基底开始，应用 `start <= time` 的切换点）；分支选项跳转时基底随变量一起带入下一舞台，重新开始 / 循环 / 手动切舞台时重置为第一套。默认值 `duration: 0.4`。
+- **状态持久**：`default stagelab_active_ui_set = ""` 定义在 `stage_ui.rpy`（需要多套 UI 或存在切换点时）；`label start` 初始化为第一套 slug；之后的切换点赋值跨舞台保持，并随存档 / 回滚保存。空字符串代表“尚未开始游戏”，此时菜单 / 舞台按钮才按备用 `condition` 选择。
+
 ## 事件插入默认值速查
 
 | 插入入口 | 默认起点 | 默认时长 | 默认内容 / 素材 | 依赖 |
@@ -772,6 +797,7 @@ interface VariableEvent extends BaseEvent {
 | 音效 | 播放头 | 素材时长或 2.0s | 第一个 SFX；音量 0.5；loop false | 有 SFX 素材 |
 | 分支 | 播放头 | 4.5s | 两个选项，指向第一个 / 第二个非当前舞台 | 无 |
 | 变量 | 播放头 | 0.4s | 第一个变量；bool toggle true，否则 add 1 | 有变量 |
+| UI切换 | 播放头 | 0.4s（仅标记宽度） | 从插入点之前活动套件循环取下一套；`uiSetId` 指向该套件 | 至少一套 UI（旧工程自动补默认套件） |
 | 隐藏 | 播放头 | 0.4s | 之前最近显示的 sprite / UI tag；dissolve | 之前存在 sprite / UI |
 
 起点统一取 `max(0, round(playhead × 10) / 10)`。素材抽屉拖放到画布的图片使用释放点坐标；双击 / 「插入当前舞台」使用默认坐标。
@@ -798,20 +824,21 @@ interface VariableEvent extends BaseEvent {
 - 特效：活动窗口 `start <= t < start + duration`；预览同时呈现多个。
 - 音频：BGM 取 t 前最后一个 BGM play / stop；SFX 活动窗口内存在；详情见上。
 - 变量：`computeVarsAt` 按起点重放变量事件；传入的 `varsBase` 优先于工程初值。
+- UI 套件：`activeUiSetId` 以第一套 UI（或传入的 `uiSetBase`）为底，按起点升序应用 `start <= t` 的 `ui_switch`；启动 / 循环 / 重新选舞台回到默认第一套，分支选项跳转会携带当前活动套件到下一舞台。
 - 窗口统一为**左闭右开** `[start, start + duration)`；舞台末尾不在窗口内。
 
 ### 播放规则
 
 - `tick(dt)` 每次最多推进 80ms（后台恢复不会跳跃）；播放速度 0.5× / 1× / 1.5× / 2×。
 - 到达下一个 choice 起点前会停在该起点（`nextChoiceAfter`），不自动选择。
-- 到舞台末尾：循环开启则回到 0 并清空跨舞台变量、继续播放；否则停在末尾并暂停。
-- 选择分支后跳转目标舞台，目标舞台从 0s 开始播放；变量基底保留；`activeTab` 设回 stage。
+- 到舞台末尾：循环开启则回到 0 并清空跨舞台变量与 UI 基底、继续播放；否则停在末尾并暂停。
+- 选择分支后跳转目标舞台，目标舞台从 0s 开始播放；变量基底与当前活动 UI 基底一起保留；`activeTab` 设回 stage。
 - 切换舞台、导入工程、新建工程、撤销 / 重做、重载演示都会重置播放头或播放状态（详见 Store 行为）。
 - 默认后继 `nextStageId` 不参与预览跳转，只在导出脚本与路线图 / 体检中使用。
 
 ## 条件表达式（expr）
 
-实现：`src/lib/expr.ts`，不使用 `eval` / `Function`。用于选项条件、舞台按钮 / 菜单按钮可见条件、成就解锁条件、UI 套件条件、体检与预览。注意：非默认 UI 套件条件为空时由调用方跳过（不会生效），不适用「空条件为真」。
+实现：`src/lib/expr.ts`，不使用 `eval` / `Function`。用于选项条件、舞台按钮 / 菜单按钮可见条件、成就解锁条件、UI 套件备用条件、体检与预览。注意：非默认 UI 套件的 `condition` 为空时由调用方跳过（不会作为备用条件选中），不适用「空条件为真」；活动 UI（默认 UI / 时间轴切换点）不依赖 `condition`。
 
 支持语法：
 
@@ -917,8 +944,8 @@ interface VariableEvent extends BaseEvent {
 | `ui-set-name` | warning | 套件缺少名称 |
 | `ui-set-slug` | error | slug 不是合法标识符（字母 / 数字 / 下划线，不能以数字开头） |
 | `ui-set-slug-duplicate` | error | 两个 UI 套件 slug 重复 |
-| `ui-set-condition` | warning | 非默认套件没有填写条件（不会启用） |
-| `ui-set-condition-syntax` | error | 非默认套件条件无法解析（导出跳过该分支） |
+| `ui-set-condition-syntax` | error | 非默认套件备用条件无法解析（导出跳过该分支；时间轴切换仍可用该套件） |
+| `ui-switch-target` | error | 时间轴 `ui_switch` 事件引用了不存在的 UI 套件（导出回退第一套） |
 | `menu-missing` | error | 套件缺少某类菜单数据 |
 | `menu-background` | warning | 菜单背景素材不存在（导出回退背景色） |
 | `menu-background-kind` | warning | 菜单背景引用音频等非图片素材（导出回退背景色） |
@@ -985,6 +1012,7 @@ interface VariableEvent extends BaseEvent {
 | `option-condition` | error | 选项条件表达式解析失败 |
 | `option-action-var` | error | 选项变量操作引用不存在的变量 |
 | `variable-event-var` | error | 变量事件引用不存在的变量 |
+| `ui-switch-target` | error | UI 切换点引用的套件不存在（导出回退第一套） |
 
 **体检不检查**：手写 / 覆盖 `.rpy` 的语法；Ren'Py GUI 兼容性；真实运行时分支逻辑；未定义变量的条件（求值为 falsy 而非报错）；`resolution`；`pageBreakBefore`；资源格式的平台兼容性；导出后 Lint 结果。
 
@@ -994,7 +1022,7 @@ interface VariableEvent extends BaseEvent {
 |---|---|
 | `KIND_LABEL` | background 背景、sprite 立绘、ui 界面 / 叠加、bgm BGM、sfx 音效、voice 语音、font 字体 |
 | `CATEGORY_LABEL` | route 路线、affection 好感度、flag 剧情标记、resource 资源 |
-| `EVENT_LABEL` | dialogue 对白、nvl NVL 段落、sprite 立绘 / 叠加图、hide 隐藏图像、background 背景切换、effect 演出特效、audio 音频、choice 分支选择、variable 变量操作 |
+| `EVENT_LABEL` | dialogue 对白、nvl NVL 段落、sprite 立绘 / 叠加图、hide 隐藏图像、background 背景切换、effect 演出特效、audio 音频、choice 分支选择、variable 变量操作、ui_switch UI 切换 |
 | `EFFECT_LABEL` | flash 闪白、shake 镜头震动、zoom 镜头推拉、blur 模糊、letterbox 电影黑边 |
 | `ENTRANCE_LABEL` | none 无动画（瞬间出现）、fade 淡入、slide_left 从左侧滑入、slide_right 从右侧滑入、slide_up 自下方升起、slide_down 自上方落下、zoom_in 放大入场、zoom_out 缩小入场 |
 | `TRANSITION_LABEL` | none 无转场、dissolve 溶解、fade 淡入淡出、pixellate 像素化、move 移动、vpunch 垂直震动、hpunch 水平震动、blinds 百叶窗、squares 方块、wipeleft / wiperight 擦除 |
@@ -1008,9 +1036,10 @@ interface ScriptFile { id: string; name: string; content: string; createdAt: num
 - 自动生成文件（7 个，固定顺序）：`script.rpy`、`stage_characters.rpy`、`stage_variables.rpy`、`stage_transforms.rpy`、`stage_effects.rpy`、`stage_ui.rpy`、`stage_frontend.rpy`。它们不出现在 `customFiles` 中，而是由编译器生成或由 `scriptOverrides` 覆盖。
 - 手写文件在 `customFiles` 中；`name` 可带子目录（如 `extras/e2e_note.rpy`），不能与生成文件同名，不能重复。
 - 代码视图 / 导出使用的最终集合由 `getEffectiveScriptFiles(project, { annotations })` 给出：7 个生成文件（覆盖优先）+ 手写文件（跳过与生成文件同名的项）。
-- `stage_ui.rpy` 包含：合法非空 Steam App ID 的 `define config.steam_appid = <数字>`；每个成就功能的 `init python` 数据（含 `steam / rare / icon`）、`*_rows()`（读取 `achievement.has`）/ `*_progress()` 函数与 `stagelab_feature_*()` screen（图标 56×56 / ★☆、`· 稀有`）；全局 `stagelab_achievement_entries`、`stagelab_achievements_check()`、`achievement.register(..., steam=...)` 与 `config.start_interact_callbacks`（仅当至少一个成就；位于成就 screen 之后、舞台按钮 screen 之前）；每个有效按钮所在舞台的 `stagelab_ui_*()` screen（按钮在 screens 层 `zorder 150`；仅默认套件有按钮时保持旧命名，存在有效非默认套件按钮时每个套件生成 `stagelab_ui_<setSlug>_<舞台>`，舞台级 `stagelab_ui_<舞台>` 变为分发 screen）。没有功能 / 按钮时只含文件头与说明注释（但合法 App ID 仍会生成 define）。
+- `stage_ui.rpy` 包含：多套 UI 或存在 `ui_switch` 时的 `default stagelab_active_ui_set = ""`；合法非空 Steam App ID 的 `define config.steam_appid = <数字>`；每个成就功能的 `init python` 数据（含 `steam / rare / icon`）、`*_rows()`（读取 `achievement.has`）/ `*_progress()` 函数与 `stagelab_feature_*()` screen（图标 56×56 / ★☆、`· 稀有`）；全局 `stagelab_achievement_entries`、`stagelab_achievements_check()`、`achievement.register(..., steam=...)` 与 `config.start_interact_callbacks`（仅当至少一个成就；位于成就 screen 之后、舞台按钮 screen 之前）；每个有效按钮所在舞台的 `stagelab_ui_*()` screen（按钮在 screens 层 `zorder 150`；单套 UI 保持旧命名；多套 UI 时每个有按钮套件生成 `stagelab_ui_<setSlug>_<舞台>`，舞台级 `stagelab_ui_<舞台>` 变为活动 UI / 备用条件分发 screen）。没有功能 / 按钮时仍含文件头与说明注释（但合法 App ID / 活动 UI 状态仍会生成）。
 - `stage_characters.rpy` 包含全部角色定义；启用字体排版时追加 `style say_dialogue / say_label`（ADV）与 `style nvl_dialogue / nvl_label / nvl_thought`（NVL）字体覆盖；角色独立字体 / 台词颜色写入对应 `Character(...)` 的 `who_font / what_font / what_color` 参数（旁白需要自定义时生成 `Character(None, …)`）。关闭注释时仍保留这些语句。
-- `stage_frontend.rpy` 包含：开场 `stagelab_splash_logo_*` screen 与 `label splashscreen`（仅当 `opening.logos` 非空）；每套 UI 的四类菜单内容 screen `stagelab_menu_<kind>_<setSlug>`；入口 `main_menu`（覆盖开始菜单）、`stagelab_menu_settings`、`stagelab_menu_ingame`、`stagelab_menu_pause`（后三者为 modal 浮层，带 `key "game_menu" action Hide("入口 screen")`，按 UI 套件条件分发）。没有默认 UI 套件时不会生成菜单部分（体检报 `ui-set-missing`），开场部分仍按 `opening.logos` 生成。
+- `script.rpy` 的 `label start` 在多套 UI / 有切换点时写入 `$ stagelab_active_ui_set = "<第一套 slug>"`，之后由各舞台的 `ui_switch` 赋值改变并持续生效。
+- `stage_frontend.rpy` 包含：开场 `stagelab_splash_logo_*` screen 与 `label splashscreen`（仅当 `opening.logos` 非空）；每套 UI 的四类菜单内容 screen `stagelab_menu_<kind>_<setSlug>`；入口 `main_menu`（覆盖开始菜单）、`stagelab_menu_settings`、`stagelab_menu_ingame`、`stagelab_menu_pause`（后三者为 modal 浮层，带 `key "game_menu" action Hide("入口 screen")`；多套 UI 时优先按活动 UI、活动 UI 为空时按备用条件 / 默认套件分发；单套 UI 保持旧的直接 / 条件逻辑）。没有默认 UI 套件时不会生成菜单部分（体检报 `ui-set-missing`），开场部分仍按 `opening.logos` 生成。
 - 额外生成资源（不进入脚本文件树）：每个有效舞台按钮与菜单按钮的 idle / hover 9-slice SVG，分别由 `getGeneratedUiAssets(project)` / `getGeneratedFrontendAssets(project)` 返回，路径 `ui/generated/stagelab_button_*_{idle,hover}.svg`；导出 ZIP 时写入 `game/` 下。
 - 输入规则：`scriptOverrides[name]` 一旦存在，自动生成内容被忽略，直到 `resetScriptOverride(name)`（代码视图「恢复自动生成」）；可撤销。
 - 导入本地 `.rpy`：若名称与生成文件相同 → 写入 `scriptOverrides` 并提示已接管；若与手写文件同名 → 返回错误；否则新建手写文件。不会解析脚本内容。
