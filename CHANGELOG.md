@@ -4,6 +4,22 @@
 
 > **历史说明**：下文 2026-12-19 之前关于 Android APK 的记录（构建、签名、版本、SHA-256、真机验证、APK 截图 23/24、旧文档与旧测试计数等）均为 APK 移除前的历史事实；APK 已不再构建或分发。旧条目中的文档数 / 截图数 / APK 计数为当时状态，当前状态以顶部记录与 [README.md](README.md) 为准。
 
+## 2026-12-28 · Git 版本管理、分支 Fork 与本地多版本并行
+
+按用户要求配置本地开发用的 Git 版本体系：当前只有本地开发环境（尚未部署到正式生产），新旧版本通过不同端口 / 不同 origin 隔离；特殊场景使用本仓库内的长期分支；版本标签由用户手动创建；不引入自动发布脚本。应用代码、UI、生成器、`schemaVersion: 1` 与 `package.json` 版本 `1.0.1` 均未改动：
+
+- **初始版本基线**：创建 annotated tag `v1.0.1`，指向 `ea81006`（当前可运行基线）；`main` 继续作为稳定线，后续发布由用户手动更新 `package.json` / `CHANGELOG.md`、提交、创建并推送标签。
+- **版本拓扑 SVG**（[scripts/generate-version-graph.mjs](scripts/generate-version-graph.mjs)、`npm run graph:versions`）：从本地 Git 分支 / 标签 / 父提交生成两张矢量图到 [docs/version-graphs/](docs/version-graphs/)：`version-topology.svg`（版本标签 / 分支尖端到最近版本祖先的压缩主图）与 `commit-topology.svg`（完整提交图）；不修改 Git 历史、不创建标签 / 提交 / 推送，远程跟踪分支不参与绘制。
+- **旧版本隔离预览**（[scripts/preview-version.mjs](scripts/preview-version.mjs)、`npm run preview:version -- <ref> --port 4174`）：基于 Git worktree，在忽略的 `.versions/<安全名称>` 中安装依赖、构建并启动旧版本；不同端口属于不同浏览器 origin，IndexedDB / localStorage 自动隔离；当前工作区与 `main` 不变。`--rebuild` 可强制重建；工作区已指向不同提交时不会自动重置，需先手动移除。
+- **分支与标签约定**：普通改动使用 `feature/<主题>`；特殊场景使用长期分支 `fork/<场景>` 与独立标签 `fork/<场景>/vX.Y.Z`；GitHub 的独立 Fork、Rulesets / 分支保护与 Required checks 属于网页设置，本次未代改。
+- **工程数据备份 / 恢复流程**：新增 [docs/git-versioning-guide.md](docs/git-versioning-guide.md) 第 9 节，按「工程菜单 → 导出工程 JSON」备份到被忽略的 `backups/`，回退或跨版本后按需「导入工程 JSON…」恢复；Git 不接触浏览器 IndexedDB，且提示 `schemaVersion` 兼容性风险。`.gitignore` 新增 `.versions/` 与 `backups/`。
+- **文档**：新增 Git 指南（文档集 **18 个 Markdown 文件**）；README、docs/README、AGENTS.md、HANDOFF.md、architecture、api-reference、testing-and-acceptance、user-guide 同步说明；新增 package scripts `graph:versions` / `preview:version`。
+- **验证（本轮）**：
+  - `npm run graph:versions` 在本仓库及含 `fork/dlc`、`fork/dlc/v1.0.0`、`feature/merge-demo`、合并提交与多版本标签的临时克隆中生成并渲染 SVG 成功；
+  - `npm run preview:version -- v1.0.1 --port 4174` 成功创建 worktree、安装依赖、构建并与 4173 的当前版本同时运行；浏览器测试确认 4173 写入的 localStorage 在 4174 不可见（反之亦然）；随后停止服务并移除测试 worktree；
+  - `npm run docs:check` 通过（18 个 Markdown 文件）；单测 **14 个文件 / 111 项**与 E2E **29 步**结果沿用上一功能提交（本次未改应用代码与 UI）。
+- **未覆盖 / 需要用户操作**：GitHub 网页侧的真正 Fork、分支保护 / Rulesets、Pull Request 审批规则尚未设置；正式生产环境的多版本部署（独立子域名 / 站点）尚未配置；工程数据仍由浏览器导出 / 导入手动备份，Git 无法自动回滚浏览器数据。
+
 ## 2026-12-28 · 对话界面：按 UI 套件自定义 ADV / NVL 与快捷按钮
 
 在保持 `schemaVersion: 1`、版本 `1.0.1`、7 个生成 `.rpy` 不变的前提下，新增顶部 **「对话界面」** 页（第 9 个顶层标签），把游戏内 ADV 对话框、说话人名牌、NVL 文字页与快捷按钮做成按 UI 套件保存的可视化数据，并可选地覆盖 Ren'Py 的 `say` / `nvl` screen：

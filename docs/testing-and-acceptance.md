@@ -18,7 +18,8 @@
 | Steam 成就自动化 | 单测 + E2E 第 24 步 + 生成文本 / JSON 断言 | 通过；**真实 Ren'Py / Steam / Steamworks 未验证**（本环境未安装 / 无权限） |
 | 启动器 / 终端 API | `npm run check:server`（需先运行 `npm run preview`） | 已验证 session、鉴权 401、跨站 403、`node -v` 流式输出、并发 409、停止命令树与后端日志（正式验收也由 E2E 第 21 步覆盖） |
 | Ren'Py 开发对接自检 | `npm run check:renpy`（需先 `npm run build` + Chrome） | **通过**（本功能未改其同步计划，仍为 78 文件 / 不含 README 与清单）：隔离启动器 + 临时配置目录 + fake SDK / fake 工程，覆盖 `/api/renpy/*` 与浏览器弹窗（API 与 UI 两段）；截图 29–31。**真实 Ren'Py SDK 未验证**（本环境未安装） |
-| 文档链接 / 锚点检查 | `npm run docs:check` | 通过：17 个 Markdown 文件 0 问题（文档更新后） |
+| 文档链接 / 锚点检查 | `npm run docs:check` | 通过：18 个 Markdown 文件 0 问题（文档更新后） |
+| Git 版本管理工具 | `npm run graph:versions`、`npm run preview:version -- v1.0.1 --port 4174` | 临时仓库的分支 / fork / 合并 / 标签拓扑生成通过；旧版本独立 worktree 构建并同时运行于 4173 / 4174，localStorage 隔离通过；**未配置生产多版本部署** |
 | 演示工程体检 | 应用内「体检」 | 0 错误 / 0 警告 |
 | Ren'Py 官方 Lint（真实 SDK） | — | **未执行**（本环境没有 Ren'Py SDK；`check:renpy` 的 Lint 由 fake SDK 代理） |
 | Ren'Py 实机运行（真实 SDK） | — | **未执行**（同上） |
@@ -207,6 +208,15 @@ npm run docs:check
 - API 段：无令牌访问 `/api/renpy/status` 断言 401；保存带引号 SDK 路径与 `<工程>/game`（断言归一化为工程根目录、版本检测 8.6.2）；`/browse` 返回 SDK / 工程候选与 roots；`sync/begin` 返回 `backupDir` / `protectedCore`；`sync/file` 新文件写入、覆盖 `script.rpy` 并备份旧 sentinel、`screens.rpy` 返回 403 且内容不变、`game/../escape.rpy` 与 `game/evil.txt` 返回 400、base64 SVG 写入；`sync/finish` 更新 `lastSync`；`lint` 通过（`passed:true`）与 fake `lint-fail.txt` 下的失败（`passed:false, exitCode:1`）；`launch` 写出 marker。
 - 浏览器 UI 段（1600×1000）：点击 `Ren'Py 对接` 打开弹窗，断言检测到 fake 8.6.2、工程含 `game/` 与「本次将发送」；点 SDK 的「浏览…」打开嵌套选择器，断言同时显示 SDK / 工程徽标，`Esc` 只关闭选择器而主弹窗保留；重新进入选择 fake `sdk` 文件夹并「选择此文件夹」，断言自动保存（输入框归一化为 SDK 路径）；点击 **同步并启动游戏** 后检查日志「同步完成」+「已启动 Ren'Py」、目标 `game/` 中有 `stage_frontend.rpy`、生成 SVG、`script.rpy` 被覆盖、`screens.rpy` / `options.rpy` 保持 sentinel、存在备份批次与 `script.rpy` 备份；点击 **运行 Lint** 检查日志含 fake Lint 文本且自动滚动到底部；断言无 pageerror / console error。截图 29–31 在此过程中写出。
 - 本环境该检查已通过（Steam 成就加入后同步计划不变，仍为 78 个文件 / 不含 README 与 Steam 清单），脚本打印「API」与「UI」两段结果和 `Ren'Py link check passed.`。fake lint 只向 stdout 输出、不会写 `last-lint.txt`，所以「报告文件优先读取 / 回退 stdout」的逻辑未在该自检中实际触发；它验证的是协议、同步 / 备份 / 保护逻辑、fake 进程调用与浏览器 UI，**不能证明真实 Ren'Py CLI、退出码、报告文件或游戏启动**；真实 SDK 验收见第 6 节与 [renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md)。
+
+### 4.4 Git 版本管理工具（本地开发流程）
+
+这不是产品 UI 的 E2E；它们验证本轮新增的版本管理辅助工具，不属于 Vitest 计数：
+
+- `npm run graph:versions`：在当前仓库生成 `docs/version-graphs/version-topology.svg` 与 `commit-topology.svg`，包含 `v1.0.1` 基线标签与 `main`。另用临时克隆构造 `fork/dlc`、`fork/dlc/v1.0.0`、`feature/merge-demo`、合并提交与 `v1.1.0` / `v1.2.0`，确认版本主图显示 fork 节点 / 合并祖先、完整图显示每个提交与分支；SVG 在 Chrome 中渲染正常。
+- `npm run preview:version -- v1.0.1 --port 4174`：在 `.versions/v1.0.1` 创建 detached worktree、执行 `npm ci` + `npm run build` 并在 4174 启动旧版本；同时 4173 运行当前版本。用浏览器确认 4174 可加载旧版页面，且 4173 写入的 localStorage 在 4174 不可见（反之亦然）；验证后停止服务并清理 worktree。首次准备约 1 分钟，后续复用。
+- 手动版本标签策略：本轮只创建 `v1.0.1` annotated tag；未引入自动发版 / 自动改版本号脚本。GitHub Fork 按钮、分支保护与 Required checks 属于 GitHub 网页设置，本地脚本没有代改；生产环境多版本部署也未配置。
+- 工程数据备份 / 恢复流程见 [git-versioning-guide.md](git-versioning-guide.md) §9；它是浏览器导出 / 导入 JSON 的手动流程，Git 无法自动访问 IndexedDB。
 
 ## 5. 浏览器人工检查（未全部自动化）
 

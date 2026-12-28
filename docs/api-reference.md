@@ -662,6 +662,8 @@ Vitest 测试直接从 `../src/lib/...` 导入纯函数；没有 DOM 环境（`e
 | `scripts/export-sample.mjs` | Playwright 打开预览页 → 导出演示工程 ZIP → 保存到 `samples/rain-letter-renpy.zip` 并解压；需预览服务与 Chrome |
 | `npm run sample` | 运行 `scripts/export-sample.mjs`（同 `node scripts/export-sample.mjs`） |
 | `scripts/check-docs.mjs` | 校验 README / CHANGELOG / `docs/*.md` 的相对链接与标题锚点；`npm run docs:check` |
+| `scripts/generate-version-graph.mjs` | 读取本地 Git 分支 / 标签 / 父提交，生成 `docs/version-graphs/version-topology.svg` 与 `commit-topology.svg`；`npm run graph:versions`（手动运行，不创建 tag / commit / push）；支持 `--repo` / `--out`（测试用） |
+| `scripts/preview-version.mjs` | 为指定 tag / 分支 / 提交建立 `.versions/<安全名称>` detached worktree，必要时 `npm ci` + `npm run build`，在第二个端口启动该版本；`npm run preview:version -- <ref> --port 4174`；不修改当前工作区，不自动发布 |
 | `scripts/check-renpy-link.mjs` | Ren'Py 对接自检：隔离启动器（随机端口、临时 `STAGELAB_CONFIG_DIR`、fake SDK / fake 工程）验证 `/api/renpy/*` 与浏览器弹窗；输出截图 29–31；`npm run check:renpy`（需先 `npm run build` + Chrome） |
 | `scripts/serve.mjs` | 本地启动器：静态 `dist/`、会话令牌、终端 NDJSON API、Ren'Py 对接 API、后端日志、端口回退、打开浏览器；`npm run preview` / `npm run launch` / `StageLab.bat` |
 | `scripts/check-server-api.mjs` | 启动器 API 冒烟测试（需服务已启动）：鉴权、跨站、流式执行、并发、停止、后端日志；`npm run check:server` |

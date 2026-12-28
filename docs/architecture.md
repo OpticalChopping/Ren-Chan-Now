@@ -136,7 +136,7 @@ renpy-stagelab/
 │     ├─ renpyLink.ts          # Ren'Py 对接客户端与同步计划
 │     └─ storage.ts            # IndexedDB 读写
 ├─ tests/                      # 14 个 Vitest 文件 / 111 项 + e2e.mjs + fixtures/（含 e2e 字体夹具与 OFL 许可）
-├─ scripts/                    # serve.mjs（本地启动器 / API）+ 演示素材 / PWA 图标生成器 + export-sample.mjs + check-docs.mjs + check-server-api.mjs + check-renpy-link.mjs
+├─ scripts/                    # serve.mjs（本地启动器 / API）+ 演示素材 / PWA 图标生成器 + export-sample.mjs + check-docs.mjs + check-server-api.mjs + check-renpy-link.mjs + generate-version-graph.mjs + preview-version.mjs
 ├─ logs/                       # 运行期生成：server.log（已 .gitignore）
 ├─ samples/                    # rain-letter-renpy.zip 与解压目录
 └─ screenshots/                # 37 张截图（01–22、25–37；原 APK 截图 23/24 已移除）+ 样例 ZIP

@@ -1,7 +1,7 @@
 # Ren'Py StageLab 文档中心
 
 > 面向 **Ren'Py 8.x** 的 Web 可视化舞台编辑器 / 导演台。  
-> 本文档集（共 17 个 Markdown 文件）对应代码状态：2026-12-28（含**对话界面页（按 UI 套件自定义对话框、名牌、NVL 文字页与快捷按钮）**、**时间轴 UI 切换（默认 UI 持续生效 → 「UI切换」坐标点切换并持续到下一个点）**、**右键快捷菜单 / 快速编辑 / 预制演出与音效**、**字体与角色排版（ADV / NVL 独立字体、角色字体与台词颜色）**、一键启动、日志 / 终端、UI 自定义编辑器与功能按钮、开场 Logo / 四类菜单 / 多套 UI 套件、**Steam 成就编辑器与 Steamworks 清单**、**本机 Ren'Py SDK 开发对接**、墨稿写作 PWA 与导入、29 步 E2E；Android 独立 APK 已移除）。
+> 本文档集（共 18 个 Markdown 文件）对应代码状态：2026-12-28（含 **Git 版本管理 / fork 分支 / SVG 版本拓扑 / 新旧版本同机并行**、**对话界面页（按 UI 套件自定义对话框、名牌、NVL 文字页与快捷按钮）**、**时间轴 UI 切换（默认 UI 持续生效 → 「UI切换」坐标点切换并持续到下一个点）**、**右键快捷菜单 / 快速编辑 / 预制演出与音效**、**字体与角色排版（ADV / NVL 独立字体、角色字体与台词颜色）**、一键启动、日志 / 终端、UI 自定义编辑器与功能按钮、开场 Logo / 四类菜单 / 多套 UI 套件、**Steam 成就编辑器与 Steamworks 清单**、**本机 Ren'Py SDK 开发对接**、墨稿写作 PWA 与导入、29 步 E2E；Android 独立 APK 已移除）。
 
 > **AI 协作者**：请先读仓库根目录 [AGENTS.md](../AGENTS.md)（硬约束 / 架构 / 验证命令 / 截图规范）与 [HANDOFF.md](../HANDOFF.md)（当前状态与待办）。本文档集是产品与技术说明；[README.md](../README.md) 是项目入口。
 
@@ -29,6 +29,8 @@ npm test             # Vitest：14 个文件 / 111 项
 npm run e2e          # Playwright + 本机 Chrome：29 步（需先运行 npm run preview）
 npm run check:renpy  # Ren'Py 对接隔离自检（fake SDK；需先 build + Chrome）
 npm run docs:check   # 检查本地文档链接与锚点
+npm run graph:versions  # 手动生成 docs/version-graphs/ 下的 SVG 版本拓扑
+npm run preview:version -- v1.0.1 --port 4174  # 独立 worktree 中运行旧版本
 ```
 
 要求 Node.js ≥ 20、npm；E2E 另需已安装 Chrome / Chromium（或用 `CHROME_PATH` 指定路径）。应用完全在浏览器本地运行，不上传服务器；工程保存在当前浏览器的 IndexedDB。
@@ -50,6 +52,7 @@ npm run docs:check   # 检查本地文档链接与锚点
 | [testing-and-acceptance.md](testing-and-acceptance.md) | 测试、验收、维护者 | 测试策略、111 项单元测试与 29 步 E2E 明细、`check:renpy` 隔离自检、37 张截图（01–22、25–37）清单、手工浏览器检查、Ren'Py / Steam 验收的步骤与局限、如何补测试 |
 | [faq-troubleshooting.md](faq-troubleshooting.md) | 所有人 | 安装与运行、浏览器存储、NVL、开场 / 菜单 / 多套 UI、Steam 成就、导出、脚本覆盖、快捷键 / Tooltip、主题、E2E、性能、浏览器的常见问题与处理方法 |
 | [launcher-and-terminal.md](launcher-and-terminal.md) | Windows 用户、想观察报错 / 运行命令的人 | `StageLab.bat` 一键启动、端口与环境变量、日志捕获范围、终端内置 / 系统命令、Ren'Py 对接本地 API、导出日志格式、本地 API 与安全模型 |
+| [git-versioning-guide.md](git-versioning-guide.md) | 想回退版本、管理 fork / 多分支、生成版本拓扑图、或同时运行新旧版本的人 | Git 新手流程、`feature/*` / `fork/<场景>` 分支、手动语义化标签、SVG 版本 / 提交拓扑、本机不同端口隔离新旧版本、工程 JSON 备份与恢复 |
 | [renpy-doc-notes.md](renpy-doc-notes.md) | 想追溯「为什么这样生成」的人 | Ren'Py 官方文档阅读笔记、achievement 模块 / Steamworks 事实、每个功能对应的官方章节链接、设计推导与取舍 |
 | [../README.md](../README.md) | 新访客 | 项目首页：亮点、截图、核心映射、五分钟上手、快速命令 |
 | [../CHANGELOG.md](../CHANGELOG.md) | 维护者 | 版本记录与本次 UI 升级内容 |
@@ -111,6 +114,7 @@ npm run docs:check   # 检查本地文档链接与锚点
 | 字体与排版自动化 | 单测 + E2E 第 28 步通过：TTF / OTF 上传与 FontFace、ADV / NVL / 角色字体与颜色、`stage_characters.rpy` 生成文本；**真实 Ren'Py 字体加载 / CJK 渲染未验证** |
 | Ren'Py 官方 Lint / 实机运行（真实 SDK） | **未执行**：本环境没有安装 Ren'Py SDK；`check:renpy` 仅使用 fake SDK / fake 工程，详见 [testing-and-acceptance.md](testing-and-acceptance.md#renpy-验收清单) 与 [renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md) |
 | 真实 Steam / Steamworks 验证 | **未执行**：本环境没有 Steam 客户端 / Steamworks 权限；E2E 使用 App ID `480` 仅作数值示例；StageLab 不调用 Steamworks 管理 API；详见 [steam-achievements-guide.md](steam-achievements-guide.md) 第 10 节 |
-| 文档链接 / 锚点检查 | **17 个 Markdown 文件 0 问题**（`npm run docs:check`） |
+| Git 版本化工具 | 生成器在含分支 / 合并 / 标签的临时仓库通过；`preview:version` 旧版本 worktree 与 4174 端口可同时运行；手动标签不自动发布 |
+| 文档链接 / 锚点检查 | **18 个 Markdown 文件 0 问题**（`npm run docs:check`） |
 
 > 关于中文文档站：`https://doc.renpy.cn/zh-CN` 在自动访问时返回 JS 安全验证页面（Security Verification），因此语法依据来自 **Ren'Py 官方当前文档（8.6.3）**，并对照了中文检索结果中的术语。详见 [renpy-doc-notes.md](renpy-doc-notes.md)。

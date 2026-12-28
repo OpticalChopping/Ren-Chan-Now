@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="212" viewBox="0 0 1360 212" role="img" aria-labelledby="graph-title graph-desc">
+<title id="graph-title">StageLab · 版本 / 分支拓扑</title>
+<desc id="graph-desc">11 个提交 · 1 个本地分支 · 1 个标签 · 生成基准 ea81006 · main　|　仅显示本地标签、分支尖端与分离 HEAD；连线 = 最近版本祖先。</desc>
+<style>
+    text { font-family: "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #2b251e; }
+    .title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { fill: #7c7264; font-size: 12.5px; }
+    .legend { font-size: 11px; fill: #4b4338; }
+    .legend .muted { fill: #7c7264; }
+    .col { fill: #9c9182; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; }
+    .row-label { font-size: 12px; }
+    .version-refs { font-size: 15px; font-weight: 600; }
+    .version-detail { font-size: 11.5px; }
+    .ref { font-weight: 700; }
+    .branch { fill: #1e6f9f; }
+    .tag { fill: #a45a00; }
+    .head { fill: #1f7a55; }
+    .sep, .muted { fill: #8b8173; }
+    .hash { font-family: "Cascadia Mono", Consolas, "Courier New", monospace; font-size: 10.5px; fill: #8b8173; }
+    .subject { fill: #2b251e; }
+    .footer { fill: #8b8173; font-size: 11px; }
+    .count { fill: #7c7264; font-size: 11px; }
+  </style>
+<rect width="1360" height="212" fill="#fffdf8"/>
+<text class="title" x="28" y="36">StageLab · 版本 / 分支拓扑</text>
+<text class="subtitle" x="28" y="59">11 个提交 · 1 个本地分支 · 1 个标签 · 生成基准 ea81006 · main　|　仅显示本地标签、分支尖端与分离 HEAD；连线 = 最近版本祖先。</text>
+<text class="legend" x="1332" y="35" text-anchor="end"><tspan fill="#1e6f9f">分支</tspan> · <tspan fill="#a45a00">版本标签</tspan> · <tspan fill="#1f7a55">HEAD 标记</tspan></text>
+<text class="legend muted" x="1332" y="54" text-anchor="end">节点颜色按轨道区分 · 上 → 较新 · 下 → 较旧</text>
+<line x1="28" y1="78" x2="1332" y2="78" stroke="#e8e0d3"/>
+<text class="col" x="38" y="88">拓扑</text>
+<text class="col" x="90" y="88">版本 / 分支（最近版本节点）</text>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8b8173"/></marker></defs>
+<circle cx="38" cy="135" r="13" fill="none" stroke="#c58a2c" stroke-width="1.5" opacity="0.85"/>
+<circle cx="38" cy="135" r="8.5" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
+<text class="version-refs" x="90" y="129"><tspan class="ref branch">[main]</tspan><tspan class="head"> (HEAD)</tspan><tspan class="sep"> </tspan><tspan class="ref tag">[v1.0.1]</tspan></text>
+<text class="version-detail" x="90" y="149"><tspan class="muted">2026-12-28</tspan><tspan class="muted"> · </tspan><tspan class="hash">ea81006</tspan><tspan class="muted"> · </tspan><tspan class="subject">docs: record dialogue UI push status</tspan></text>
+<text class="footer" x="28" y="195">节点 = 本地分支 / 标签或分离 HEAD；连线 = 最近的版本祖先（向下指向更旧版本）。完整历史见 commit-topology.svg。</text>
+<text class="footer" x="1332" y="195" text-anchor="end">npm run graph:versions · 本地 Git 历史</text>
+</svg>

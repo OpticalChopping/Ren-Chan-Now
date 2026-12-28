@@ -26,7 +26,9 @@
     "check:renpy": "node scripts/check-renpy-link.mjs",
     "sample": "node scripts/export-sample.mjs",
     "docs:check": "node scripts/check-docs.mjs",
-    "check:server": "node scripts/check-server-api.mjs"
+    "check:server": "node scripts/check-server-api.mjs",
+    "graph:versions": "node scripts/generate-version-graph.mjs",
+    "preview:version": "node scripts/preview-version.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.8.1",

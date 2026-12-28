@@ -716,6 +716,8 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 3. 清空浏览器站点数据（IndexedDB / localStorage）会删除本地工程与主题；请先导出 JSON。IndexedDB 不可用（隐私模式、存储被禁用）时顶部会显示「保存失败」，此时可以用工程 JSON 手动备份。
 4. 当前没有多工程列表：IndexedDB 只保存**一个**当前工程；要保留多个项目，使用工程 JSON 文件分别存档。
 
+> Git 版本回退、`fork/<场景>` 长期分支、版本标签、SVG 版本拓扑、以及新旧版本同机不同端口并行运行，见独立指南 [git-versioning-guide.md](git-versioning-guide.md)。Git 不保存浏览器中的工程数据；回退前请先按指南第 9 节把工程导出 JSON 备份（`backups/` 已被 Git 忽略）。
+
 ## 能力边界（使用前请知悉）
 
 - 预览是 StageLab 自研的确定性的舞台引擎（DOM + CSS + HTMLAudio），**不是嵌入的 Ren'Py 运行时**；最终效果以导出脚本在 Ren'Py 中的 Lint 与实机为准。

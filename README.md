@@ -8,7 +8,7 @@
 
 ## 完整文档
 
-项目的完整文档集在 **[docs/README.md](docs/README.md)**（文档中心，共 17 个 Markdown 文件）。常用入口：
+项目的完整文档集在 **[docs/README.md](docs/README.md)**（文档中心，共 18 个 Markdown 文件）。常用入口：
 
 | 文档 | 内容 |
 |---|---|
@@ -23,14 +23,28 @@
 | [技术架构](docs/architecture.md) | 技术栈、数据流、状态与撤销、编译器 / 预览 / 时间轴 / 路线图 / 主题 / Tooltip 实现、扩展指南 |
 | [API 与模块参考](docs/api-reference.md) | 库函数、Store Action、组件、数据属性、测试工具 |
 | [测试与验收](docs/testing-and-acceptance.md) | 111 项单测、29 步 E2E 与 `check:renpy` 隔离自检明细、37 张截图（01–22、25–37）清单、Ren'Py / Steam 验收清单、已知缺口 |
+| [Git 版本管理、分支 Fork 与多版本并行](docs/git-versioning-guide.md) | 新手 Git 流程、手动版本标签、`feature/*` / `fork/<场景>` 分支、SVG 版本 / 提交拓扑图、同机不同端口运行新旧版本、工程数据备份与恢复 |
 | [FAQ 与排错](docs/faq-troubleshooting.md) | 安装、存储、主题 / Tooltip、NVL、Steam 成就、脚本覆盖、导出、E2E、性能的常见问题 |
 | [一键启动、日志与终端](docs/launcher-and-terminal.md) | `StageLab.bat` 双击启动、端口 / 环境变量、页面内日志与终端、内置 / 系统命令、导出日志、API 与安全模型 |
 | [Ren'Py 文档阅读笔记](docs/renpy-doc-notes.md) | 官方章节出处、设计推导与取舍 |
 | [CHANGELOG.md](CHANGELOG.md) | 变更记录 |
 
+## Git 版本管理与多版本并行
+
+项目已接入 Git 并推送到远端；当前基线标签为 `v1.0.1`。日常改动走 `feature/<主题>`，特殊场景使用本仓库内的长期分支 `fork/<场景>`，版本发布由你**手动创建 Git 标签**（不引入自动发布脚本）。
+
+```bash
+npm run graph:versions                          # 生成 docs/version-graphs/ 下两张 SVG 拓扑图
+npm run preview -- --port 4173                  # 当前版本（仓库根目录）
+npm run preview:version -- v1.0.1 --port 4174   # 旧版本：独立 worktree + 端口
+```
+
+不同端口属于不同 origin，IndexedDB / localStorage 天然隔离。回退程序前请先用「工程菜单 → 导出工程 JSON」备份（保存到被忽略的 `backups/`），恢复时用「导入工程 JSON…」；Git 不会自动回退浏览器数据。完整操作、分支 / 标签命名约定、清理方式与边界见 [docs/git-versioning-guide.md](docs/git-versioning-guide.md)。
+
 ## 目录
 
 - [完整文档](#完整文档)
+- [Git 版本管理与多版本并行](#git-版本管理与多版本并行)
 - [右键快捷编辑与字体排版](#右键快捷编辑与字体排版)
 - [一键启动与日志终端](#一键启动与日志终端)
 - [UI 自定义编辑器与功能按钮](#ui-自定义编辑器与功能按钮)
@@ -447,7 +461,10 @@ npm test             # Vitest 单元测试：111 个用例，覆盖编译 / 体�
 npm run preview      # 本地启动器（含日志 / 终端 / Ren'Py 对接 API）http://127.0.0.1:4173；E2E 需要它
 npm run e2e          # Playwright + 本机 Chrome 端到端，29 步
 npm run check:renpy  # Ren'Py 对接隔离自检（fake SDK；需先 build + Chrome；生成截图 29–31）
-npm run docs:check   # 文档链接 / 锚点（17 个 Markdown 文件）
+npm run docs:check   # 文档链接 / 锚点（18 个 Markdown 文件）
+npm run graph:versions  # 手动生成 docs/version-graphs/ 下的版本 / 提交拓扑 SVG
+# 旧版本本地预览（独立 worktree + 端口；不自动发布）：
+npm run preview:version -- v1.0.1 --port 4174
 ```
 
 - **单元测试（14 个文件，111 项）**：
@@ -546,8 +563,8 @@ renpy-stagelab/
 │     ├─ writerImport.ts        # .stagewriter.json 校验、简写剧本解析、StageLab 转换计划
 │     └─ storage.ts             # IndexedDB 持久化
 ├─ tests/                       # 14 个 Vitest 文件 / 111 项 + Playwright E2E（29 步）+ 字体夹具
-├─ scripts/                     # serve.mjs 本地启动器 / 终端与 Ren'Py 对接 API；check-renpy-link.mjs；素材 / 图标生成器；export-sample.mjs；check-docs.mjs
-├─ docs/                        # 完整文档集（入口：docs/README.md）
+├─ scripts/                     # serve.mjs 本地启动器；generate-version-graph.mjs（SVG 拓扑）；preview-version.mjs（旧版本隔离预览）；其余检查 / 生成脚本
+├─ docs/                        # 完整文档集（入口：docs/README.md）；version-graphs/ 为自动生成的 SVG 拓扑图
 ├─ CHANGELOG.md                 # 变更记录
 ├─ logs/                        # 运行期生成：server.log 后端摘要日志（已 .gitignore）
 ├─ samples/                     # 演示工程导出的干净 Ren'Py ZIP（含 STEAM_ACHIEVEMENTS.json）
@@ -561,7 +578,7 @@ renpy-stagelab/
 
 仓库卫生：
 
-- `.gitignore` 排除 `node_modules/`、`dist/`、`.tmp/`、`logs/`、`*.tsbuildinfo`、本地密钥 / 证书（`*.keystore`、`*.jks`、`*.pem`、`*.key`、`.env*`）、E2E 临时导出包 `screenshots/e2e-export.zip` 与本地测试输出；
+- `.gitignore` 排除 `node_modules/`、`dist/`、`.tmp/`、`logs/`、`*.tsbuildinfo`、本地密钥 / 证书（`*.keystore`、`*.jks`、`*.pem`、`*.key`、`.env*`）、旧版本预览工作区 `.versions/`、工程数据备份 `backups/`、E2E 临时导出包 `screenshots/e2e-export.zip` 与本地测试输出；
 - `.gitattributes` 统一行尾（`.bat` 保持 CRLF，图片 / 音频 / ZIP / 密钥等标记为二进制）；
 - `.github/workflows/ci.yml` 在 push / PR 时运行 `typecheck`、Vitest、文档链接检查与生产构建；
 - `.github/workflows/pages.yml` 在 `main` 更新时构建并部署 GitHub Pages（需在仓库 Settings → Pages 将 Source 设为 **GitHub Actions**）；

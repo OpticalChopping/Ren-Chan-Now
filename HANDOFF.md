@@ -12,6 +12,7 @@
 | Repository | <https://github.com/OpticalChopping/Ren-Chan-Now> (public) |
 | Local folder | `renpy-stagelab/` (remote repo name is `Ren-Chan-Now`) |
 | Branch / remote | `main` → `origin/main` |
+| Version tag | `v1.0.1` (annotated, baseline `ea81006`; manual tag policy) |
 | Version | `1.0.1` (`package.json`) |
 | License | MIT ([LICENSE](LICENSE)); third-party notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 | Base commit | `20dea51` — `chore: initial commit (Ren'Py StageLab 1.0.1)` |
@@ -23,6 +24,19 @@
 ## What is complete
 
 - **9 top-level tabs**: 舞台 / 路线图 / 界面 / 开场菜单 / 对话界面 / 成就 / 素材库 / 变量 / 脚本.
+- **Git version management (2026-12-28, local-development setup)**: local `main` is the stable line,
+  baseline annotated tag `v1.0.1` points at `ea81006`; tags stay manual (no automatic release script
+  by user choice). Short-lived work uses `feature/<topic>`, long-lived scenario forks use in-repo
+  branches `fork/<scenario>` with independent tags `fork/<scenario>/vX.Y.Z`. `npm run graph:versions`
+  writes `docs/version-graphs/version-topology.svg` (branch tips / tags to nearest landmark
+  ancestors) and `commit-topology.svg` (all locally reachable commits); `npm run preview:version --
+  <ref> --port 4174` creates a detached worktree under ignored `.versions/<ref>`, installs/builds
+  if needed and serves the old version on a second port. Different ports = different browser
+  origins, so IndexedDB / localStorage are isolated; `.versions/` and `backups/` are ignored.
+  Browser project data stays manual via 工程 JSON export/import (documented in
+  `docs/git-versioning-guide.md`). Only local development exists; no production / GitHub Pages
+  multi-version deployment is configured, and GitHub-side fork / branch protection settings are
+  web-only.
 - **Dialogue / NVL UI sets (2026-12-28)**: `Project.dialogueUi.enabled` (default `false`);
   each `UiSetDef` now carries `dialogue` (window / namebox / quick buttons) and `nvl` (window /
   quick buttons / line spacing). The top `对话界面` page edits default center X/Y, base size,
@@ -70,7 +84,7 @@
   local data, service worker); APK support **removed** (see below).
 - GitHub housekeeping: `.gitignore`, `.gitattributes`, `.editorconfig`, `.github/workflows/ci.yml`
   (typecheck/tests/docs/build), `.github/workflows/pages.yml` (build + deploy `dist/` to Pages).
-- Documentation set: 17 Markdown files (README, CHANGELOG, 15 under `docs/`), 37 screenshots
+- Documentation set: 18 Markdown files (README, CHANGELOG, 16 under `docs/`), 37 screenshots
   (01–22, 25–37; 34 = context menu, 35 = typography, 36 = UI switch, 37 = dialogue UI). Screenshots 29–31 regenerated with a temporary `V:` drive so no local username
   path appears. Old APK screenshots 23/24 removed.
 - License: MIT for original code/docs/demo assets (`LICENSE`), `"license": "MIT"` in `package.json`,
@@ -103,7 +117,9 @@
 | `npm run e2e` | **29 steps pass** (Chrome headless, 1600×1000; writer step 430×900). Step 25 right-click context menu, step 26 timeline UI switching, step 27 dialogue UI, step 28 typography, step 29 writer PWA. Requires built `dist/` + local launcher at 4173 (with permission to spawn terminal child processes). E2E overwrites screenshots 01–22, 25–28, 32–37 and downloads `screenshots/e2e-*` artifacts. |
 | `npm run check:server` | pass (needs preview server; terminal API, auth, 409, stop/logs) |
 | `npm run check:renpy` | pass — isolated launcher random port, isolated temp config dir, fake SDK/fake project; API + UI; writes screenshots 29–31. This run's regenerated 29–31 contained local temp paths, so they were restored to the committed path-sanitized `V:` versions; future regeneration should use a temporary mapped drive `V:`. |
-| `npm run docs:check` | **17 Markdown files, 0 problems** (after 2026-12-28 docs sync) |
+| `npm run graph:versions` | pass — generated the two topology SVGs for this repo and for a temporary fixture with `fork/*`, `feature/*`, merges and slashes in tags; rendered in Chrome |
+| `npm run preview:version -- v1.0.1 --port 4174` | pass — detached worktree `.versions/v1.0.1`, `npm ci` + build (~1 minute first run), served concurrently with 4173; localStorage isolated across the two origins; stopped and removed the test worktree |
+| `npm run docs:check` | **18 Markdown files, 0 problems** (after 2026-12-28 versioning docs sync) |
 | `npm run sample` | not rerun after last source changes; existing sample is 2,723,268 bytes, includes `STEAM_ACHIEVEMENTS.json`, 20 assets, 50 SVGs; its embedded README predates the optional dialogue / NVL UI row (seed has `dialogueUi.enabled = false`, so generated scripts / SVG counts are unchanged) |
 | Static GitHub Pages-style subpath | tested earlier with a local server at `/renpy-stagelab/`: editor + `/writer/` loaded, images loaded; only expected `/api/session` 404; **live GitHub Pages not verified** |
 | Git push | Success: `git push origin main` sent `0715bdc` and its handoff docs follow-up to `origin/main`; the remote reported the repository moved to `https://github.com/OpticalChopping/Ren-Chan-Now.git`. Never paste tokens into the repo. |
@@ -173,6 +189,13 @@
       dialogue / NVL UI sets page and checks generated `screen say` / `screen nvl` text, while
       typography and writer import moved to steps 28 / 29. The `nav()` helper matches tab labels
       by prefix because `对话界面` now contains `界面`; if adding more tabs, keep using that helper.
+    - 2026-12-28 (Git versioning): manual tags only (no release / version-bump script). Run
+      `npm run graph:versions` after tag / branch changes and commit `docs/version-graphs/`;
+      `npm run preview:version -- <ref> --port 4174` creates ignored `.versions/<ref>` worktrees,
+      runs `npm ci` + build on first use and serves an old version; clean up with
+      `git worktree remove --force .versions/<ref>`. `.versions/` and `backups/` are gitignored;
+      project data backups are manual JSON exports/imports. Current baseline tag is `v1.0.1` at
+      `ea81006`.
 7. **License**: `Copyright (c) 2026 Ren'Py StageLab contributors` is generic; maintainer may
    replace with their legal name. Demo assets are original/procedurally generated; no third-party
    images/music. Dependencies are documented in `THIRD_PARTY_NOTICES.md`; update it if adding

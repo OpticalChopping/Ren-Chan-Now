@@ -26,7 +26,7 @@ For product documentation start at [docs/README.md](docs/README.md) and [README.
   Vitest unit tests.
 - **Current status**: all local checks pass as of the handoff date:
   `typecheck`, `build`, Vitest **14 files / 111 tests**, E2E **29 steps**, `check:server`,
-  `check:renpy`, `docs:check` (**17 Markdown files**). See HANDOFF for the exact verification log.
+  `check:renpy`, `docs:check` (**18 Markdown files**). See HANDOFF for the exact verification log.
   Real Ren'Py SDK and real Steam/Steamworks have *not* been verified in this environment.
 
 ## User decisions / hard constraints
@@ -98,9 +98,11 @@ scripts/
   check-renpy-link.mjs       isolated API + browser check with fake SDK/project
   export-sample.mjs          regenerates samples/ using running server + Chrome
   check-docs.mjs             relative link / anchor checker
+  generate-version-graph.mjs manual SVG version / commit topology generator
+  preview-version.mjs        isolated local preview of an old tag / branch (worktree + port)
   gen_*.py                   procedural demo/icon generators
 tests/                       Vitest unit tests (14 files, 111 tests) + e2e.mjs + fixtures (incl. OFL Noto subsets)
-docs/                        full documentation (15 files; docs/README.md is the index)
+docs/                        full documentation (16 files; docs/README.md is the index); version-graphs/ = generated SVG topology
 samples/                     clean exported Ren'Py ZIP + extracted folder + writer demo JSON
 screenshots/                 37 PNG screenshots + small E2E artifacts
 .github/workflows/           ci.yml + pages.yml
@@ -185,6 +187,19 @@ validator and exporter. Keep that separation when changing features.
 - Help modal now has **14 quickstart steps** (step 2 mentions the 9 timeline lanes and UI 切换;
   step 9 explains default UI + timeline switching; step 13 typography / right-click; step 14 adds
   the dialogue / NVL UI sets page; steps 10–11 unchanged).
+- Git versioning (user decision, 2026-12-28): keep **manual tags only** — do **not** add an automatic
+  release/version-bump script or auto-tag workflow. Current local baseline tag `v1.0.1` points at
+  `ea81006`; main is the stable line. Long-lived special scenarios use in-repo branches
+  `fork/<scenario>` with fork tags `fork/<scenario>/vX.Y.Z`; ordinary changes use `feature/*`.
+  `docs/git-versioning-guide.md` is the authoritative guide. Generated SVG topology:
+  `npm run graph:versions` → `docs/version-graphs/version-topology.svg` (tags/branch tips, nearest
+  landmark ancestors) and `commit-topology.svg` (all local-reachable commits); run manually after
+  tagging / branch changes. `npm run preview:version -- <ref> --port 4174` creates a detached Git
+  worktree under ignored `.versions/<ref>`, installs deps/builds if needed and serves an old version
+  on another port. Different ports = different browser origins = isolated IndexedDB/localStorage;
+  `.versions/` and `backups/` are ignored. Browser project data is backed up/restored manually via
+  the in-app 工程 JSON export/import (documented in the guide), never by Git. Only local development
+  exists today; GitHub Pages / production multi-version deployment is not configured.
 - No Android/APK: no `android/`, `release/`, APK scripts/XML/screenshots, APK docs or APK
   downloads. `Writer.bat` is LAN PWA only.
 
@@ -197,7 +212,8 @@ npm ci                 # or npm install
 npm run typecheck
 npm test               # Vitest: 14 files / 111 tests currently
 npm run build          # tsc -b && vite build; dist/ is ignored
-npm run docs:check     # currently 17 Markdown files, 0 problems
+npm run docs:check     # currently 18 Markdown files, 0 problems
+npm run graph:versions # manual version / commit topology SVG generation
 ```
 
 On Windows in constrained environments (Node/esbuild/Playwright may fail on system TEMP):
@@ -219,6 +235,8 @@ npm run e2e            # terminal B
 `check:server` needs a running preview server. `check:renpy` needs `npm run build` + Chrome;
 it starts its own isolated launcher/random port/temp config dir and uses a fake SDK/project.
 `npm run sample` needs a running launcher at 4173 + Chrome and overwrites `samples/`.
+`npm run preview:version -- <tag|branch> --port 4174` previews an old version from a detached
+worktree in `.versions/`; it is a local preview helper, not a release script.
 
 ### Screenshots / regenerated artifacts
 
@@ -277,4 +295,6 @@ See [HANDOFF.md](HANDOFF.md) for the dated snapshot. Summary:
 - Do not add a runtime backend, upload project data, or expose `/api/*` over LAN.
 - Do not break the 7 generated `.rpy` contract, `schemaVersion: 1`, or existing sample/screenshot
   references without updating docs and tests.
+- Do not hand-edit `docs/version-graphs/*.svg`; rerun `npm run graph:versions`. Do not commit
+  `.versions/`, `backups/`, or create automatic release/tag scripts against the user's manual-tag decision.
 - Do not edit `.git/` internals or generated `dist/` by hand.
