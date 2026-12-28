@@ -16,7 +16,7 @@
 | License | MIT ([LICENSE](LICENSE)); third-party notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 | Base commit | `20dea51` — `chore: initial commit (Ren'Py StageLab 1.0.1)` |
 | Handoff commit | `b148574` — `docs: add AI handoff guide and repository publishing info`; followed by `74eb425` (docs handoff record) |
-| Latest feature commit | `1df07f8` — `feat: add timeline-driven UI set switching` (local, 2026-12-27); **not pushed** — `git push origin main` failed with `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS` in this environment. Previous pushed commit: `4ca4339`. |
+| Latest feature commit | `0715bdc` — `feat: add dialogue and NVL UI set editor` (local, 2026-12-28); **not pushed** — prior `git push origin main` attempts failed with `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS` in this environment. Previous pushed commit: `4ca4339`. |
 | Tech stack | React 18, TypeScript 5.9, Vite 6, Zustand, CodeMirror 6, JSZip, IndexedDB; Node local launcher; Vitest + Playwright |
 | Node / Chrome used | Node 24.20 (Node 20+ supported); Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe` (auto-detected by tests) |
 
@@ -106,7 +106,7 @@
 | `npm run docs:check` | **17 Markdown files, 0 problems** (after 2026-12-28 docs sync) |
 | `npm run sample` | not rerun after last source changes; existing sample is 2,723,268 bytes, includes `STEAM_ACHIEVEMENTS.json`, 20 assets, 50 SVGs; its embedded README predates the optional dialogue / NVL UI row (seed has `dialogueUi.enabled = false`, so generated scripts / SVG counts are unchanged) |
 | Static GitHub Pages-style subpath | tested earlier with a local server at `/renpy-stagelab/`: editor + `/writer/` loaded, images loaded; only expected `/api/session` 404; **live GitHub Pages not verified** |
-| Git push | Feature commit `1df07f8` is local only; `git push origin main` failed with `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS` (2026-12-27). Use the maintainer's credential manager to push `main` (and this docs follow-up); never paste tokens into the repo. |
+| Git push | Feature commit `0715bdc` is local only; prior `git push origin main` attempts failed with `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS`. Use the maintainer's credential manager to push `main` (and this docs follow-up); never paste tokens into the repo. |
 
 ## Known limitations / open items
 
@@ -141,8 +141,8 @@
    `check:renpy` (needs Chrome + launcher); run locally as above.
 4. **APK removed** — do not restore; writing PWA is the only mobile deliverable. `window.StageWriter`
    native bridge remains unused legacy code in `public/writer/app.js`.
-5. **Git state**: feature commit `1df07f8` (2026-12-27) is local only; `git push origin main`
-   failed in this environment with `schannel: AcquireCredentialsHandle failed:
+5. **Git state**: feature commit `0715bdc` (2026-12-28) is local only; `git push origin main`
+   previously failed in this environment with `schannel: AcquireCredentialsHandle failed:
    SEC_E_NO_CREDENTIALS`. The maintainer's credential manager must push `main` (including this
    docs follow-up). No Git identity/token should be changed or exposed by an AI. The GitHub
    remote reports its canonical URL as `https://github.com/OpticalChopping/Ren-Chan-Now.git`
