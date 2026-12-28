@@ -5,6 +5,13 @@ import type {
   Asset,
   AssetKind,
   CharacterDef,
+  DialogueNameboxDef,
+  DialogueQuickAction,
+  DialogueUiButtonDef,
+  DialogueUiDef,
+  DialogueUiMode,
+  DialogueUiPanelDef,
+  NvlUiDef,
   EffectType,
   FeatureDef,
   FeatureKind,
@@ -49,6 +56,7 @@ import {
   createPresetSfxEvent,
   cloneUiButton,
   defaultMenuButtonStyle,
+  makeDialogueUiButton,
   makeDefaultOpening,
   makeDefaultUiSet,
   makeFeature,
@@ -69,6 +77,20 @@ import {
   type InsertKind,
 } from './lib/factories';
 import { normalizeTypography } from './lib/fonts';
+import {
+  DIALOGUE_QUICK_ACTIONS,
+  clampDialogueBorderWidth,
+  clampDialogueCenterX,
+  clampDialogueCenterY,
+  clampDialogueHeight,
+  clampDialogueImageBorder,
+  clampDialogueLineSpacing,
+  clampDialogueOpacity,
+  clampDialoguePadding,
+  clampDialogueRadius,
+  clampDialogueScale,
+  clampDialogueWidth,
+} from './lib/dialogueUi';
 import {
   MENU_ACTIONS_BY_KIND,
   MENU_KIND_ORDER,
@@ -207,6 +229,25 @@ interface AppState {
   duplicateMenuButton: (setId: string, kind: MenuKind, buttonId: string) => string | null;
   updateMenuButton: (setId: string, kind: MenuKind, buttonId: string, patch: Partial<MenuButtonDef>, opts?: MutateOptions) => void;
   deleteMenuButton: (setId: string, kind: MenuKind, buttonId: string) => void;
+  setDialogueUiEnabled: (enabled: boolean) => void;
+  updateDialoguePanel: (
+    setId: string,
+    mode: DialogueUiMode,
+    part: 'window' | 'namebox',
+    patch: Partial<DialogueUiPanelDef> & { enabled?: boolean },
+    opts?: MutateOptions,
+  ) => void;
+  updateDialogueNvlSettings: (setId: string, patch: Partial<Pick<NvlUiDef, 'lineSpacing'>>, opts?: MutateOptions) => void;
+  addDialogueButton: (setId: string, mode: DialogueUiMode) => string | null;
+  duplicateDialogueButton: (setId: string, mode: DialogueUiMode, buttonId: string) => string | null;
+  updateDialogueButton: (
+    setId: string,
+    mode: DialogueUiMode,
+    buttonId: string,
+    patch: Partial<DialogueUiButtonDef>,
+    opts?: MutateOptions,
+  ) => void;
+  deleteDialogueButton: (setId: string, mode: DialogueUiMode, buttonId: string) => void;
 
   // playback
   play: () => void;
@@ -414,12 +455,143 @@ function sanitizeMenuScreen(
   };
 }
 
+function sanitizeDialoguePanel(raw: unknown, fallback: DialogueUiPanelDef): DialogueUiPanelDef {
+  const r = raw && typeof raw === 'object' ? (raw as Partial<DialogueUiPanelDef>) : {};
+  const num = (value: unknown, fb: number) => (typeof value === 'number' && Number.isFinite(value) ? value : fb);
+  const str = (value: unknown, fb: string) => (typeof value === 'string' ? value : fb);
+  return {
+    backgroundAssetId:
+      typeof r.backgroundAssetId === 'string'
+        ? r.backgroundAssetId
+        : r.backgroundAssetId === null
+          ? null
+          : fallback.backgroundAssetId,
+    backgroundColor: str(r.backgroundColor, fallback.backgroundColor),
+    borderColor: str(r.borderColor, fallback.borderColor),
+    borderWidth: clampDialogueBorderWidth(num(r.borderWidth, fallback.borderWidth)),
+    radius: clampDialogueRadius(num(r.radius, fallback.radius)),
+    backgroundOpacity: clampDialogueOpacity(num(r.backgroundOpacity, fallback.backgroundOpacity)),
+    padding: clampDialoguePadding(num(r.padding, fallback.padding)),
+    imageBorder: clampDialogueImageBorder(num(r.imageBorder, fallback.imageBorder)),
+    x: clampDialogueCenterX(num(r.x, fallback.x)),
+    y: clampDialogueCenterY(num(r.y, fallback.y)),
+    width: clampDialogueWidth(num(r.width, fallback.width)),
+    height: clampDialogueHeight(num(r.height, fallback.height)),
+    scale: clampDialogueScale(num(r.scale, fallback.scale)),
+  };
+}
+
+function sanitizeDialogueNamebox(raw: unknown, fallback: DialogueNameboxDef): DialogueNameboxDef {
+  const r = raw && typeof raw === 'object' ? (raw as Partial<DialogueNameboxDef>) : {};
+  return {
+    ...sanitizeDialoguePanel(r, fallback),
+    enabled: typeof r.enabled === 'boolean' ? r.enabled : fallback.enabled,
+  };
+}
+
+function sanitizeDialogueButton(
+  raw: unknown,
+  fallback: DialogueUiButtonDef,
+  usedIds: Set<string>,
+): DialogueUiButtonDef {
+  const r = raw && typeof raw === 'object' ? (raw as Partial<DialogueUiButtonDef>) : {};
+  let id = typeof r.id === 'string' && r.id && !usedIds.has(r.id) ? r.id : uid('duibtn');
+  if (usedIds.has(id)) id = uid('duibtn');
+  usedIds.add(id);
+  const num = (value: unknown, fb: number) => (typeof value === 'number' && Number.isFinite(value) ? value : fb);
+  const str = (value: unknown, fb: string) => (typeof value === 'string' ? value : fb);
+  const size = clampButtonSize(num(r.width, fallback.width), num(r.height, fallback.height));
+  const center = clampButtonCenter({
+    x: num(r.x, fallback.x),
+    y: num(r.y, fallback.y),
+    width: size.width,
+    height: size.height,
+  });
+  const action: DialogueQuickAction =
+    typeof r.action === 'string' && (DIALOGUE_QUICK_ACTIONS as string[]).includes(r.action)
+      ? (r.action as DialogueQuickAction)
+      : fallback.action;
+  return {
+    id,
+    label: str(r.label, fallback.label),
+    action,
+    x: center.x,
+    y: center.y,
+    width: size.width,
+    height: size.height,
+    backgroundColor: str(r.backgroundColor, fallback.backgroundColor),
+    hoverColor: str(r.hoverColor, fallback.hoverColor),
+    textColor: str(r.textColor, fallback.textColor),
+    borderColor: str(r.borderColor, fallback.borderColor),
+    borderWidth: Math.max(0, Math.min(6, num(r.borderWidth, fallback.borderWidth))),
+    radius: Math.max(0, Math.min(32, num(r.radius, fallback.radius))),
+    fontSize: Math.max(12, Math.min(72, num(r.fontSize, fallback.fontSize))),
+    note: str(r.note, fallback.note ?? ''),
+    createdAt: num(r.createdAt, fallback.createdAt),
+    updatedAt: num(r.updatedAt, fallback.updatedAt),
+  };
+}
+
+function sanitizeDialogueButtons(
+  raw: unknown,
+  fallback: DialogueUiButtonDef[],
+  usedIds: Set<string>,
+  mode: DialogueUiMode,
+): DialogueUiButtonDef[] {
+  const fallbackButton = fallback[0] ?? makeDialogueUiButton(mode, []);
+  const items = Array.isArray(raw) ? raw.filter((x) => x && typeof x === 'object') : fallback.map(() => ({}));
+  return items.map((item, index) => sanitizeDialogueButton(item, fallback[index] ?? fallbackButton, usedIds));
+}
+
+function sanitizeDialogueUi(raw: unknown, fallback: DialogueUiDef, usedIds: Set<string>): DialogueUiDef {
+  const r = raw && typeof raw === 'object' ? (raw as Partial<DialogueUiDef>) : {};
+  return {
+    window: sanitizeDialoguePanel(r.window, fallback.window),
+    namebox: sanitizeDialogueNamebox(r.namebox, fallback.namebox),
+    buttons: sanitizeDialogueButtons(r.buttons, fallback.buttons, usedIds, 'adv'),
+  };
+}
+
+function sanitizeNvlUi(raw: unknown, fallback: NvlUiDef, usedIds: Set<string>): NvlUiDef {
+  const r = raw && typeof raw === 'object' ? (raw as Partial<NvlUiDef>) : {};
+  return {
+    window: sanitizeDialoguePanel(r.window, fallback.window),
+    buttons: sanitizeDialogueButtons(r.buttons, fallback.buttons, usedIds, 'nvl'),
+    lineSpacing: clampDialogueLineSpacing(
+      typeof r.lineSpacing === 'number' && Number.isFinite(r.lineSpacing) ? r.lineSpacing : fallback.lineSpacing,
+    ),
+  };
+}
+
+function sanitizeDialogueUiSettings(raw: unknown): Project['dialogueUi'] {
+  const r = raw && typeof raw === 'object' ? (raw as { enabled?: unknown }) : {};
+  return { enabled: r.enabled === true };
+}
+
+function clampDialoguePanelPatch(
+  patch: Partial<DialogueUiPanelDef> & { enabled?: boolean },
+): Partial<DialogueUiPanelDef> & { enabled?: boolean } {
+  const out = { ...patch };
+  if (out.x !== undefined) out.x = clampDialogueCenterX(out.x);
+  if (out.y !== undefined) out.y = clampDialogueCenterY(out.y) as number;
+  if (out.width !== undefined) out.width = clampDialogueWidth(out.width);
+  if (out.height !== undefined) out.height = clampDialogueHeight(out.height);
+  if (out.scale !== undefined) out.scale = clampDialogueScale(out.scale);
+  if (out.padding !== undefined) out.padding = clampDialoguePadding(out.padding);
+  if (out.imageBorder !== undefined) out.imageBorder = clampDialogueImageBorder(out.imageBorder);
+  if (out.backgroundOpacity !== undefined) out.backgroundOpacity = clampDialogueOpacity(out.backgroundOpacity);
+  if (out.borderWidth !== undefined) out.borderWidth = clampDialogueBorderWidth(out.borderWidth);
+  if (out.radius !== undefined) out.radius = clampDialogueRadius(out.radius);
+  return out;
+}
+
 function sanitizeUiSets(raw: unknown, fallback: UiSetDef): UiSetDef[] {
   const items = Array.isArray(raw) ? raw.filter((x) => x && typeof x === 'object') : [];
   if (!items.length) return [structuredClone(fallback)];
   const usedIds = new Set<string>();
   const usedSlugs = new Set<string>();
   const usedButtonIds = new Set<string>();
+  const usedDialogueButtonIds = new Set<string>();
   const result: UiSetDef[] = [];
   items.forEach((item, index) => {
     const r = item as Partial<UiSetDef>;
@@ -439,6 +611,8 @@ function sanitizeUiSets(raw: unknown, fallback: UiSetDef): UiSetDef[] {
     for (const kind of MENU_KIND_ORDER) {
       menus[kind] = sanitizeMenuScreen(rawMenus[kind], kind, fallback.menus[kind], usedButtonIds);
     }
+    const dialogue = sanitizeDialogueUi((r as Partial<UiSetDef>).dialogue, fallback.dialogue, usedDialogueButtonIds);
+    const nvl = sanitizeNvlUi((r as Partial<UiSetDef>).nvl, fallback.nvl, usedDialogueButtonIds);
     result.push({
       id,
       slug,
@@ -446,6 +620,8 @@ function sanitizeUiSets(raw: unknown, fallback: UiSetDef): UiSetDef[] {
       description: typeof r.description === 'string' ? r.description : '',
       condition: index === 0 ? '' : typeof r.condition === 'string' ? r.condition : '',
       menus,
+      dialogue,
+      nvl,
       createdAt: typeof r.createdAt === 'number' ? r.createdAt : Date.now(),
       updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : Date.now(),
     });
@@ -490,7 +666,7 @@ function sanitizeOpening(raw: unknown): OpeningConfig {
   };
 }
 
-function sanitizeImportedProject(raw: unknown): Project {
+export function sanitizeImportedProject(raw: unknown): Project {
   if (!raw || typeof raw !== 'object') throw new Error('JSON 根节点不是对象');
   const r = raw as Partial<Project> & Record<string, unknown>;
   if (r.schemaVersion !== 1) throw new Error('不是 StageLab v1 工程文件（schemaVersion 必须为 1）');
@@ -563,6 +739,7 @@ function sanitizeImportedProject(raw: unknown): Project {
       : [],
     uiButtons,
     uiSets,
+    dialogueUi: sanitizeDialogueUiSettings(r.dialogueUi),
     opening,
     steam: {
       appId:
@@ -1088,6 +1265,8 @@ export const useApp = create<AppState>((set, get) => ({
       copy.menus[kind].createdAt = now;
       copy.menus[kind].updatedAt = now;
     }
+    copy.dialogue.buttons = copy.dialogue.buttons.map((b) => ({ ...b, id: uid('duibtn'), createdAt: now, updatedAt: now }));
+    copy.nvl.buttons = copy.nvl.buttons.map((b) => ({ ...b, id: uid('duibtn'), createdAt: now, updatedAt: now }));
     state.mutate((d) => {
       d.uiSets.push(copy);
     });
@@ -1290,6 +1469,137 @@ export const useApp = create<AppState>((set, get) => ({
       set.updatedAt = Date.now();
     });
     state.showToast('已删除菜单按钮（可撤销）', 'info');
+  },
+
+  setDialogueUiEnabled: (enabled) => {
+    const state = get();
+    state.mutate((d) => {
+      d.dialogueUi = { ...(d.dialogueUi ?? { enabled: false }), enabled };
+    });
+    state.showToast(
+      enabled
+        ? '已启用自定义对话 / NVL 界面；导出会用生成的 say / nvl screen 覆盖目标工程默认界面。'
+        : '已关闭自定义对话 / NVL 界面；导出沿用目标工程默认的 say / nvl screen。',
+      enabled ? 'success' : 'info',
+    );
+  },
+
+  updateDialoguePanel: (setId, mode, part, patch, opts) => {
+    const clean = clampDialoguePanelPatch(patch);
+    get().mutate(
+      (d) => {
+        const set = d.uiSets.find((s) => s.id === setId);
+        if (!set) return;
+        if (mode === 'adv') {
+          if (part === 'namebox') Object.assign(set.dialogue.namebox, clean);
+          else Object.assign(set.dialogue.window, clean);
+        } else {
+          Object.assign(set.nvl.window, clean);
+        }
+        set.updatedAt = Date.now();
+      },
+      {
+        ...opts,
+        mergeKey: opts?.mergeKey ?? `dialogue-panel:${setId}:${mode}:${part}:${Object.keys(patch).join(',')}`,
+      },
+    );
+  },
+
+  updateDialogueNvlSettings: (setId, patch, opts) => {
+    const clean = { ...patch };
+    if (clean.lineSpacing !== undefined) clean.lineSpacing = clampDialogueLineSpacing(clean.lineSpacing);
+    get().mutate(
+      (d) => {
+        const set = d.uiSets.find((s) => s.id === setId);
+        if (!set) return;
+        Object.assign(set.nvl, clean);
+        set.updatedAt = Date.now();
+      },
+      {
+        ...opts,
+        mergeKey: opts?.mergeKey ?? `dialogue-nvl:${setId}:${Object.keys(patch).join(',')}`,
+      },
+    );
+  },
+
+  addDialogueButton: (setId, mode) => {
+    const state = get();
+    const set = state.project.uiSets.find((s) => s.id === setId);
+    const target = set ? (mode === 'adv' ? set.dialogue : set.nvl) : null;
+    if (!set || !target) return null;
+    const button = makeDialogueUiButton(mode, target.buttons);
+    state.mutate((d) => {
+      const targetSet = d.uiSets.find((s) => s.id === setId);
+      const config = targetSet ? (mode === 'adv' ? targetSet.dialogue : targetSet.nvl) : null;
+      if (!targetSet || !config) return;
+      config.buttons.push(button);
+      targetSet.updatedAt = Date.now();
+    });
+    state.showToast('已添加快捷按钮；在右侧设置文案、动作、位置与尺寸', 'success');
+    return button.id;
+  },
+
+  duplicateDialogueButton: (setId, mode, buttonId) => {
+    const state = get();
+    const set = state.project.uiSets.find((s) => s.id === setId);
+    const config = set ? (mode === 'adv' ? set.dialogue : set.nvl) : null;
+    const source = config?.buttons.find((b) => b.id === buttonId);
+    if (!set || !config || !source) return null;
+    const now = Date.now();
+    const size = clampButtonSize(source.width, source.height);
+    const center = clampButtonCenter({
+      x: source.x + 0.03,
+      y: source.y + 0.04,
+      width: size.width,
+      height: size.height,
+    });
+    const copy: DialogueUiButtonDef = {
+      ...structuredClone(source),
+      id: uid('duibtn'),
+      label: `${source.label} 副本`,
+      x: center.x,
+      y: center.y,
+      createdAt: now,
+      updatedAt: now,
+    };
+    state.mutate((d) => {
+      const targetSet = d.uiSets.find((s) => s.id === setId);
+      const target = targetSet ? (mode === 'adv' ? targetSet.dialogue : targetSet.nvl) : null;
+      if (!targetSet || !target) return;
+      target.buttons.push(copy);
+      targetSet.updatedAt = now;
+    });
+    return copy.id;
+  },
+
+  updateDialogueButton: (setId, mode, buttonId, patch, opts) => {
+    get().mutate(
+      (d) => {
+        const set = d.uiSets.find((s) => s.id === setId);
+        const config = set ? (mode === 'adv' ? set.dialogue : set.nvl) : null;
+        const button = config?.buttons.find((b) => b.id === buttonId);
+        if (!set || !config || !button) return;
+        Object.assign(button, patch);
+        button.updatedAt = Date.now();
+        set.updatedAt = Date.now();
+      },
+      {
+        ...opts,
+        mergeKey: opts?.mergeKey ?? `dialogue-button:${setId}:${mode}:${buttonId}:${Object.keys(patch).join(',')}`,
+      },
+    );
+  },
+
+  deleteDialogueButton: (setId, mode, buttonId) => {
+    const state = get();
+    state.mutate((d) => {
+      const set = d.uiSets.find((s) => s.id === setId);
+      const config = set ? (mode === 'adv' ? set.dialogue : set.nvl) : null;
+      if (!set || !config) return;
+      config.buttons = config.buttons.filter((b) => b.id !== buttonId);
+      set.updatedAt = Date.now();
+    });
+    state.showToast('已删除快捷按钮（可撤销）', 'info');
   },
 
   // ---------------------------------------------------------------------------------------- playback

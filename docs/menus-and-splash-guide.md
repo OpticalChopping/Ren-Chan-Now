@@ -1,6 +1,6 @@
 # 开场 Logo、菜单与多套 UI 指南
 
-> 本文覆盖顶部「开场菜单」页：开始游戏前的工作室 Logo 开场（`label splashscreen`）、开始 / 设置 / 游戏进行中 / 暂停四类自定义菜单、多套 UI 套件，以及它们与「界面」页舞台按钮、导出文件 `stage_frontend.rpy` 的配合。
+> 本文覆盖顶部「开场菜单」页：开始游戏前的工作室 Logo 开场（`label splashscreen`）、开始 / 设置 / 游戏进行中 / 暂停四类自定义菜单、多套 UI 套件，以及它们与「界面」页舞台按钮、导出文件 `stage_frontend.rpy` 的配合。游戏内对话框、名牌、NVL 文字页与快捷按钮在独立的「对话界面」页编辑，见 [ui-editor-guide.md](ui-editor-guide.md#10-对话与-nvl-界面页)。
 >
 > 对应代码状态：2026-12-17。通用导出与 Ren'Py 接入见 [export-and-renpy-guide.md](export-and-renpy-guide.md)，字段与默认值见 [data-and-script-reference.md](data-and-script-reference.md)，舞台按钮与功能库见 [ui-editor-guide.md](ui-editor-guide.md)。
 >
@@ -305,13 +305,14 @@ label splashscreen:
 
 - 四类菜单（开始 / 设置 / 游戏进行中 / 暂停）各自的画面与按钮；
 - 若干舞台按钮（`UiButtonDef.uiSetId` 指向套件；旧工程缺失时归入默认套件）。
+- 每套套件还带 `dialogue` / `nvl` 对话界面配置（ADV 对话框、名牌、快捷按钮；NVL 窗口、行距、快捷按钮），在顶部「对话界面」页编辑；它们与菜单 / 舞台按钮按同一套件归属，但 `dialogueUi.enabled` 是工程级开关。
 
 ### 5.2 新建、复制、排序、删除
 
 在「开场菜单」页左栏的「UI 套件」区域：
 
-- **新建套件（＋）**：以默认套件的四类菜单与菜单按钮为模板，生成一套新的 UI；名称默认「路线 / DLC UI」（重名时自动加序号），slug 自动分配为 `set_2`、`set_3`……；菜单按钮会获得新的内部 id；**舞台按钮不会复制**。新套件不需要填写条件：在时间轴插入「UI切换」点并选择它即可使用。
-- **复制当前**：复制当前选中的套件（包括它的四类菜单与菜单按钮），新 slug、名称加「副本」；菜单按钮也会重新生成 id。舞台按钮同样不会复制。
+- **新建套件（＋）**：以默认套件的四类菜单、菜单按钮与对话 / NVL 配置为模板，生成一套新的 UI；名称默认「路线 / DLC UI」（重名时自动加序号），slug 自动分配为 `set_2`、`set_3`……；菜单按钮与对话 / NVL 快捷按钮会获得新的内部 id；**舞台按钮不会复制**。新套件不需要填写条件：在时间轴插入「UI切换」点并选择它即可使用。
+- **复制当前**：复制当前选中的套件（包括它的四类菜单、菜单按钮与对话 / NVL 配置），新 slug、名称加「副本」；菜单按钮与快捷按钮也会重新生成 id。舞台按钮同样不会复制。
 - **套件名称**：只影响编辑器显示与报错信息，不会改变生成的 screen 名称；生成的名称只依赖稳定的 slug。slug 不能在界面中直接编辑（由创建 / 复制时自动生成）；如果手工改 JSON 的 slug，请同步检查生成名称相关的目标项目脚本。
 - **上移 / 下移**：调整备用条件与默认插入目标循环的顺序（默认套件始终在第 1 位）；时间轴切换点按套件 id 引用，不受排序影响。
 - **删除**：默认套件不能删除（点击会提示）；删除非默认套件会同时删除它的四类菜单、菜单按钮以及**属于该套件的舞台按钮**，并把指向它的所有「UI切换」点改为默认 UI（Toast 会显示重定向数量）；操作可撤销，删除后选中项回到默认套件。
@@ -319,7 +320,7 @@ label splashscreen:
 
 ### 5.3 在「界面」页使用 UI 套件
 
-「界面」页中栏上方同样有 **UI 套件** 下拉框（与「开场菜单」页共享当前选择）：
+「界面」页中栏上方同样有 **UI 套件** 下拉框（与「开场菜单」「对话界面」页共享当前选择）：
 
 - 「本舞台按钮」列表与预览只显示**当前舞台 + 当前 UI 套件**的按钮（这是编辑对象，不是运行时活动套件）；
 - 点击功能行的「＋ 按钮」导入按钮时，按钮会归属当前选中的 UI 套件；要创建另一套的按钮，先切换 UI 套件再导入；
@@ -389,15 +390,16 @@ label splashscreen:
 4. `stage_transforms.rpy`
 5. `stage_effects.rpy`
 6. `stage_ui.rpy`
-7. `stage_frontend.rpy`（新增：开场 Logo、四类菜单、多套 UI 分发）
+7. `stage_frontend.rpy`（开场 Logo、四类菜单、多套 UI 分发；启用对话界面时还包含 say / nvl 覆盖）
 
-「脚本」页会列出全部 7 个文件，`stage_frontend.rpy` 的角色说明是「开场与菜单：label splashscreen / 工作室 Logo、开始 / 设置 / 游戏进行中 / 暂停菜单 screen 与多套 UI 活动 / 备用条件分发」。和以前一样，你可以直接在脚本页输入以接管为手动覆盖，或点「恢复自动生成」。`stage_frontend.rpy` 的自动生成内容依赖 `opening`、`uiSets`，以及其中引用的素材与功能数据；导出时还会按当前菜单按钮数据重新生成菜单按钮 SVG。
+「脚本」页会列出全部 7 个文件，`stage_frontend.rpy` 的文件说明包含开场 / 菜单 / 多套 UI，以及可选的 say / nvl 覆盖。和以前一样，你可以直接在脚本页输入以接管为手动覆盖，或点「恢复自动生成」。`stage_frontend.rpy` 的自动生成内容依赖 `opening`、`uiSets`、`dialogueUi.enabled`，以及其中引用的素材与功能数据；导出时还会按当前菜单按钮与对话界面数据重新生成 SVG。
 
 `stage_frontend.rpy` 包含：
 
 - 每个 Logo 的 `screen stagelab_splash_logo_<N>()`（N 从 1 开始，按列表顺序）与一个 `label splashscreen:`（没有 Logo 时这两部分都不生成）；
 - 每套 UI 的 4 个内容 screen：`stagelab_menu_main_<setSlug>`、`stagelab_menu_settings_<setSlug>`、`stagelab_menu_ingame_<setSlug>`、`stagelab_menu_pause_<setSlug>`；
 - 4 个入口 screen：`main_menu`（带 `tag menu`）、`stagelab_menu_settings`、`stagelab_menu_ingame`、`stagelab_menu_pause`（后三者带 `modal True` 与对应 zorder）。
+- 若「对话界面」页启用了自定义界面：每套 UI 的 `screen stagelab_say_<setSlug>(who, what)` / `screen stagelab_nvl_<setSlug>(dialogue, items=None)`、命名 transform `stagelab_dialogue_<mode>_<window|namebox>_<setSlug>`、入口 `screen say(who, what)` / `screen nvl(dialogue, items=None)`（按活动 UI 分发或单套 `use`）与空 `screen quick_menu(): pass`；未启用时不生成。
 
 ### 6.2 名称对应表
 
@@ -415,6 +417,10 @@ label splashscreen:
 | 舞台按钮（仅默认套件有按钮） | `stagelab_ui_<舞台 label 净化字>`（旧命名不变） | `stagelab_ui_stage_classroom_dusk` |
 | 舞台按钮（多套件） | 分发器 `stagelab_ui_<舞台 label 净化字>` + 套件 screen `stagelab_ui_<setSlug>_<舞台 label 净化字>` | `stagelab_ui_set_2_stage_classroom_dusk` |
 | 菜单按钮背景 | `ui/generated/stagelab_button_<按钮 id 净化字>_{idle,hover}.svg` | 与舞台按钮同一命名规则、同一目录 |
+| 对话 / NVL 内容 screen（启用时） | `stagelab_say_<setSlug>(who, what)` / `stagelab_nvl_<setSlug>(dialogue, items=None)` | `stagelab_say_set_2`、`stagelab_nvl_set_2` |
+| 对话 / NVL 入口（启用时） | `say(who, what)` / `nvl(dialogue, items=None)`；`quick_menu()` 为空 | 覆盖目标工程同名 screen |
+| 对话 / NVL 变换（启用时） | `stagelab_dialogue_<mode>_<part>_<setSlug>`（mode 为 adv / nvl，part 为 window / namebox） | `stagelab_dialogue_adv_window_default` |
+| 对话 / NVL 面板 / 按钮背景（启用时） | `ui/generated/stagelab_dialogue_<mode>_<setSlug>_<window或namebox>.svg` / `..._btn_<buttonId>_{idle,hover}.svg` | 仅无图片背景的面板生成面板 SVG |
 
 说明：
 

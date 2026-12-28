@@ -1,6 +1,6 @@
 # HANDOFF.md — project handoff snapshot
 
-> Updated: 2026-12-27. This is the dated state snapshot for the next AI/maintainer.
+> Updated: 2026-12-28. This is the dated state snapshot for the next AI/maintainer.
 > Read [AGENTS.md](AGENTS.md) for the operating guide, constraints and commands.
 > Product docs: [README.md](README.md) and [docs/README.md](docs/README.md).
 
@@ -22,7 +22,19 @@
 
 ## What is complete
 
-- **8 top-level tabs**: 舞台 / 路线图 / 界面 / 开场菜单 / 成就 / 素材库 / 变量 / 脚本.
+- **9 top-level tabs**: 舞台 / 路线图 / 界面 / 开场菜单 / 对话界面 / 成就 / 素材库 / 变量 / 脚本.
+- **Dialogue / NVL UI sets (2026-12-28)**: `Project.dialogueUi.enabled` (default `false`);
+  each `UiSetDef` now carries `dialogue` (window / namebox / quick buttons) and `nvl` (window /
+  quick buttons / line spacing). The top `对话界面` page edits default center X/Y, base size,
+  whole-panel scale, background image or generated 9-slice color SVG, border / radius / padding /
+  opacity, NVL line spacing and quick-button label / action / position / size / colors. It shares
+  `selectedUiSetId` with the 界面 and 开场菜单 pages. Sanitization fills old projects; copied sets
+  re-id quick buttons. Enabling it appends per-set `stagelab_say_<slug>` / `stagelab_nvl_<slug>`
+  screens, transforms, embedded buttons, entry `screen say` / `screen nvl` (active-UI dispatch
+  when multiple sets) and empty `screen quick_menu(): pass` to `stage_frontend.rpy`; disabled
+  output / assets are unchanged. Tests cover generated text and old-project defaults; real
+  Ren'Py screen override / id lookup / 9-slice / style inheritance / `quick_menu` behavior is
+  **not verified** (E2E step 27 only checks editor + generated text).
 - **Timeline UI switching (2026-12-27)**: new `UiSwitchEvent { type: 'ui_switch', uiSetId }` in a
   dedicated 9th lane (`ui-switch`, after 画面), inserted from the timeline toolbar; the Inspector
   lets the user choose the target set (and the context menu lists targets). New games start on the
@@ -58,8 +70,8 @@
   local data, service worker); APK support **removed** (see below).
 - GitHub housekeeping: `.gitignore`, `.gitattributes`, `.editorconfig`, `.github/workflows/ci.yml`
   (typecheck/tests/docs/build), `.github/workflows/pages.yml` (build + deploy `dist/` to Pages).
-- Documentation set: 17 Markdown files (README, CHANGELOG, 15 under `docs/`), 36 screenshots
-  (01–22, 25–36; 34 = context menu, 35 = typography, 36 = UI switch). Screenshots 29–31 regenerated with a temporary `V:` drive so no local username
+- Documentation set: 17 Markdown files (README, CHANGELOG, 15 under `docs/`), 37 screenshots
+  (01–22, 25–37; 34 = context menu, 35 = typography, 36 = UI switch, 37 = dialogue UI). Screenshots 29–31 regenerated with a temporary `V:` drive so no local username
   path appears. Old APK screenshots 23/24 removed.
 - License: MIT for original code/docs/demo assets (`LICENSE`), `"license": "MIT"` in `package.json`,
   README 许可证 section, third-party notices with full MIT/ISC/Apache-2.0 texts.
@@ -81,18 +93,18 @@
   `https://github.com/OpticalChopping/Ren-Chan-Now.git`. Older instructions/messages may mention
   `opticalchopping/renpy-stagelab`; the public repo name is `Ren-Chan-Now`.
 
-## Verification record (2026-12-27, local Windows + Chrome)
+## Verification record (2026-12-28, local Windows + Chrome)
 
 | Check | Result / notes |
 |---|---|
 | `npm run typecheck` | pass |
 | `npm run build` | pass (Vite; `dist/` ignored; no APK copy anymore) |
-| `npm test` | **14 files / 108 tests pass** (UI switching adds 6 tests across compiler / frontend / preview / lanes / validator) |
-| `npm run e2e` | **28 steps pass** (Chrome headless, 1600×1000; writer step 430×900). Step 25 right-click context menu, step 26 timeline UI switching, step 27 typography, step 28 writer PWA. Requires built `dist/` + local launcher at 4173 (with permission to spawn terminal child processes). E2E overwrites screenshots 01–22, 25–28, 32–36 and downloads `screenshots/e2e-*` artifacts. |
+| `npm test` | **14 files / 111 tests pass** (dialogue / NVL UI adds 3 tests across compiler / frontend / validator) |
+| `npm run e2e` | **29 steps pass** (Chrome headless, 1600×1000; writer step 430×900). Step 25 right-click context menu, step 26 timeline UI switching, step 27 dialogue UI, step 28 typography, step 29 writer PWA. Requires built `dist/` + local launcher at 4173 (with permission to spawn terminal child processes). E2E overwrites screenshots 01–22, 25–28, 32–37 and downloads `screenshots/e2e-*` artifacts. |
 | `npm run check:server` | pass (needs preview server; terminal API, auth, 409, stop/logs) |
 | `npm run check:renpy` | pass — isolated launcher random port, isolated temp config dir, fake SDK/fake project; API + UI; writes screenshots 29–31. This run's regenerated 29–31 contained local temp paths, so they were restored to the committed path-sanitized `V:` versions; future regeneration should use a temporary mapped drive `V:`. |
-| `npm run docs:check` | **17 Markdown files, 0 problems** (after 2026-12-27 docs sync) |
-| `npm run sample` | not rerun after last source changes; existing sample is 2,723,268 bytes, includes `STEAM_ACHIEVEMENTS.json`, 20 assets, 50 SVGs |
+| `npm run docs:check` | **17 Markdown files, 0 problems** (after 2026-12-28 docs sync) |
+| `npm run sample` | not rerun after last source changes; existing sample is 2,723,268 bytes, includes `STEAM_ACHIEVEMENTS.json`, 20 assets, 50 SVGs; its embedded README predates the optional dialogue / NVL UI row (seed has `dialogueUi.enabled = false`, so generated scripts / SVG counts are unchanged) |
 | Static GitHub Pages-style subpath | tested earlier with a local server at `/renpy-stagelab/`: editor + `/writer/` loaded, images loaded; only expected `/api/session` 404; **live GitHub Pages not verified** |
 | Git push | Feature commit `1df07f8` is local only; `git push origin main` failed with `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS` (2026-12-27). Use the maintainer's credential manager to push `main` (and this docs follow-up); never paste tokens into the repo. |
 
@@ -111,6 +123,11 @@
    unit tests and browser preview: `default stagelab_active_ui_set`, `label start` initialization,
    `$` assignments on `ui_switch`, active-UI screen branches, cross-stage persistence, save /
    rollback and `main_menu` behavior still need real Ren'Py Lint / runtime acceptance.
+   The 2026-12-28 dialogue / NVL UI feature is also only checked via generated text, unit tests
+   and browser preview: per-set `screen say` / `screen nvl` overrides, `use` + displayable id
+   lookup (`window` / `what` / `who` / `namebox`), transform / `zoom` behavior, target-project
+   `style_prefix` / `gui.rpy` load order, 9-slice backgrounds, empty `quick_menu` override and
+   NVL `items` still need real Ren'Py Lint / runtime acceptance.
    Real acceptance checklists: `docs/renpy-sdk-integration-guide.md` §6,
    `docs/steam-achievements-guide.md` §10, `docs/menus-and-splash-guide.md`.
 2. **Real Steam/Steamworks not verified**: no Steam client/backend. StageLab does not call
@@ -151,13 +168,19 @@
       generated text in `stage_ui.rpy`, `stage_frontend.rpy`, and `script.rpy`; step 27 is
       typography and step 28 is the writer import. `requirements` for UI switching: the E2E
       step uses clipboard permissions to read complete script files.
+    - 2026-12-28: `npm run e2e` now has 29 steps and writes `37-dialogue-ui.png`; step 27 edits the
+      dialogue / NVL UI sets page and checks generated `screen say` / `screen nvl` text, while
+      typography and writer import moved to steps 28 / 29. The `nav()` helper matches tab labels
+      by prefix because `对话界面` now contains `界面`; if adding more tabs, keep using that helper.
 7. **License**: `Copyright (c) 2026 Ren'Py StageLab contributors` is generic; maintainer may
    replace with their legal name. Demo assets are original/procedurally generated; no third-party
    images/music. Dependencies are documented in `THIRD_PARTY_NOTICES.md`; update it if adding
    runtime dependencies.
 8. **Product-level known boundaries** (details in README「已知边界与后续方向」):
    not a Ren'Py runtime; preview is its own implementation; no reverse import of arbitrary
-   `.rpy`; single-entrance animations; camera effects conflict; no full GUI customization;
+   `.rpy`; single-entrance animations; camera effects conflict; dialogue / NVL box, namebox and
+   quick-button customization now exists, but not full GUI customization (save / load /
+   preferences screens still come from the target project);
    manual cross-stage jumps only; project size limited by browser/IndexedDB; LAN/static mode
    lacks terminal and SDK APIs.
 

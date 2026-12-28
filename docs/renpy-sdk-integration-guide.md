@@ -30,7 +30,7 @@
 - 工程菜单（点击左上角工程名）里的 **「Ren'Py 对接与调试…」**；
 - 导出弹窗底部页脚的 **「Ren'Py 对接…」**。
 
-帮助弹窗也加入了 Ren'Py 对接的说明框。它是模态弹窗、不新增标签页；当前顶部导航共 **8 个页面**（本机对接功能之后新增了「成就」页，但对接本身仍不是页面）。
+帮助弹窗也加入了 Ren'Py 对接的说明框。它是模态弹窗、不新增标签页；当前顶部导航共 **9 个页面**（「对话界面」与「成就」是后来新增的页面，但对接本身仍不是页面）。
 
 > 若通过静态托管 / 局域网打开，或本地启动器被禁用，弹窗会显示「无法连接 StageLab 本地启动器」并提示改用 `StageLab.bat` 或 `npm run preview`。弹窗内的错误文本来自本地 API 的响应，直接按提示处理即可。
 
@@ -230,10 +230,10 @@
 
 ### 6.1 本环境已做的验证
 
-- **单元测试**：`tests/renpyLink.test.ts`（5 项）覆盖同步计划（演示工程 8 脚本 / 50 SVG / 20 素材 / 共 78 文件、不含 README / 清单）、核心文件保护与跳过项记录、不安全路径跳过与仅脚本模式、注释开关影响生成脚本、`blobToBase64` / `formatBytes` / 批次号格式。当前共 **14 个测试文件 / 108 项**（UI 切换新增 6 项；演示种子没有字体素材与 UI 切换状态，同步计划仍为 78 个文件；工程新增字体素材时会随 `assets` 同步进 `game/fonts/`）。
-- **集成自检**：`npm run check:renpy`（`scripts/check-renpy-link.mjs`，独立于 28 步 E2E）要求先 `npm run build` 且有 Chrome。它在随机端口启动隔离启动器（临时 `STAGELAB_CONFIG_DIR`，不触碰 `~/.stagelab`），用 fake SDK（Windows 改名复制的 Node + `fake.js` 代理 + `renpy/vc_version.py`；POSIX fake `renpy.sh`）与 fake 工程（sentinel 核心文件）验证：**API**（无 token 401、配置归一化、浏览候选、同步 / 备份 / 核心 403 / 路径穿越与扩展名 400 / base64、`lastSync`、Lint 通过 + 失败、启动 marker）与 **浏览器 UI**（弹窗显示 fake 8.6.2、选择器徽标与 Esc、自动保存、同步并启动、备份与核心保持、运行 Lint、日志自动滚动、无 pageerror / console error）。本环境「API」「UI」两段通过，写出截图 29–31；同步计划仍为 78 文件（清单 / README 不在内）。
-- **E2E**：`npm run e2e` 当前为 **28 步**（第 24 步 Steam 成就编辑器，第 25 步右键快捷菜单，第 26 步时间轴 UI 切换，第 27 步字体与排版，第 28 步写作 App 导入），没有把本机对接弹窗加入 E2E（避免依赖使用者真实 SDK 配置）；本次没有改动该弹窗的 fake 自检。
-- **截图**：当前共 **36 张**（01–22、25–36；原 APK 截图 23/24 已移除）；29–31 来自 fake SDK 脚本（**不是**真实 Ren'Py 截图），32–33 来自 Steam 成就 E2E（非真实 Steamworks 界面），34–36 来自右键快捷菜单 / 时间轴 UI 切换 / 字体与排版 E2E。
+- **单元测试**：`tests/renpyLink.test.ts`（5 项）覆盖同步计划（演示工程 8 脚本 / 50 SVG / 20 素材 / 共 78 文件、不含 README / 清单）、核心文件保护与跳过项记录、不安全路径跳过与仅脚本模式、注释开关影响生成脚本、`blobToBase64` / `formatBytes` / 批次号格式。当前共 **14 个测试文件 / 111 项**（对话 / NVL 界面新增 3 项；演示种子的 `dialogueUi.enabled` 为 false，且没有字体素材，同步计划仍为 78 个文件；工程新增字体素材时会随 `assets` 同步进 `game/fonts/`）。
+- **集成自检**：`npm run check:renpy`（`scripts/check-renpy-link.mjs`，独立于 29 步 E2E）要求先 `npm run build` 且有 Chrome。它在随机端口启动隔离启动器（临时 `STAGELAB_CONFIG_DIR`，不触碰 `~/.stagelab`），用 fake SDK（Windows 改名复制的 Node + `fake.js` 代理 + `renpy/vc_version.py`；POSIX fake `renpy.sh`）与 fake 工程（sentinel 核心文件）验证：**API**（无 token 401、配置归一化、浏览候选、同步 / 备份 / 核心 403 / 路径穿越与扩展名 400 / base64、`lastSync`、Lint 通过 + 失败、启动 marker）与 **浏览器 UI**（弹窗显示 fake 8.6.2、选择器徽标与 Esc、自动保存、同步并启动、备份与核心保持、运行 Lint、日志自动滚动、无 pageerror / console error）。本环境「API」「UI」两段通过，写出截图 29–31；同步计划仍为 78 文件（清单 / README 不在内）。
+- **E2E**：`npm run e2e` 当前为 **29 步**（第 24 步 Steam 成就编辑器，第 25 步右键快捷菜单，第 26 步时间轴 UI 切换，第 27 步对话界面，第 28 步字体与排版，第 29 步写作 App 导入），没有把本机对接弹窗加入 E2E（避免依赖使用者真实 SDK 配置）；本次没有改动该弹窗的 fake 自检。
+- **截图**：当前共 **37 张**（01–22、25–37；原 APK 截图 23/24 已移除）；29–31 来自 fake SDK 脚本（**不是**真实 Ren'Py 截图），32–33 来自 Steam 成就 E2E（非真实 Steamworks 界面），34–37 来自右键快捷菜单 / 时间轴 UI 切换 / 对话界面 / 字体与排版 E2E。
 
 ### 6.2 必须用真实 Ren'Py SDK 验收的项目（本环境未执行）
 

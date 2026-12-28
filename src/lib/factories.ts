@@ -4,6 +4,13 @@ import type {
   AudioEvent,
   CharacterDef,
   ChoiceEvent,
+  DialogueNameboxDef,
+  DialogueQuickAction,
+  DialogueUiButtonDef,
+  DialogueUiDef,
+  DialogueUiMode,
+  DialogueUiPanelDef,
+  DialogueUiSettings,
   DialogueEvent,
   EffectType,
   EffectEvent,
@@ -15,6 +22,7 @@ import type {
   MenuKind,
   MenuScreenDef,
   NvlEvent,
+  NvlUiDef,
   OpeningConfig,
   Project,
   Stage,
@@ -32,6 +40,7 @@ import { FEATURE_KIND_LABEL } from '../types';
 import { labelOfStage, getCharacter } from './compiler';
 import { UI_BUTTON_STYLE_DEFAULTS, clampButtonCenter, clampButtonSize } from './ui';
 import { defaultUiSetId, logoDuration, logoFade, nextUiSetId, uiSetAtTime } from './frontend';
+import { DIALOGUE_QUICK_ACTIONS, DIALOGUE_QUICK_ACTION_LABEL } from './dialogueUi';
 
 export function uid(prefix = 'id'): string {
   const rnd =
@@ -638,6 +647,147 @@ export function makeMenuButton(kind: MenuKind, project?: Project, menu?: MenuScr
   return makeMenuButtonRaw(kind, label, action, 0.5, Math.min(0.86, 0.42 + (existing % 5) * 0.09), 420, kind === 'main' ? 80 : 68, now);
 }
 
+export function makeDefaultDialogueWindow(): DialogueUiPanelDef {
+  return {
+    backgroundAssetId: null,
+    backgroundColor: '#101522',
+    borderColor: '#ff9d72',
+    borderWidth: 2,
+    radius: 18,
+    backgroundOpacity: 0.92,
+    padding: 48,
+    imageBorder: 24,
+    x: 0.5,
+    y: 0.82,
+    width: 1400,
+    height: 240,
+    scale: 1,
+  };
+}
+
+export function makeDefaultNamebox(): DialogueNameboxDef {
+  return {
+    ...makeDefaultDialogueWindow(),
+    enabled: true,
+    backgroundColor: '#1b2438',
+    backgroundOpacity: 0.96,
+    radius: 12,
+    padding: 0,
+    x: 0.28,
+    y: 0.705,
+    width: 280,
+    height: 60,
+  };
+}
+
+export function makeDefaultNvlWindow(): DialogueUiPanelDef {
+  return {
+    ...makeDefaultDialogueWindow(),
+    backgroundColor: '#101522',
+    backgroundOpacity: 0.88,
+    padding: 64,
+    radius: 20,
+    x: 0.5,
+    y: 0.52,
+    width: 1500,
+    height: 760,
+  };
+}
+
+const DEFAULT_DIALOGUE_BUTTONS: Array<{ label: string; action: DialogueQuickAction }> = [
+  { label: '历史', action: 'history' },
+  { label: '跳过', action: 'skip' },
+  { label: '自动', action: 'auto' },
+  { label: '存档', action: 'save' },
+  { label: '读档', action: 'load' },
+  { label: '设置', action: 'preferences' },
+];
+
+const DEFAULT_DIALOGUE_BUTTON_X = [0.674, 0.728, 0.782, 0.837, 0.891, 0.945];
+
+function makeDialogueButtonRaw(
+  mode: DialogueUiMode,
+  label: string,
+  action: DialogueQuickAction,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  now: number,
+): DialogueUiButtonDef {
+  const size = clampButtonSize(width, height);
+  const center = clampButtonCenter({ x, y, width: size.width, height: size.height });
+  return {
+    id: uid('duibtn'),
+    label,
+    action,
+    x: center.x,
+    y: center.y,
+    width: size.width,
+    height: size.height,
+    backgroundColor: '#1b2438',
+    hoverColor: '#2c3a56',
+    textColor: '#f7f1e6',
+    borderColor: '#ff9d72',
+    borderWidth: 1,
+    radius: 10,
+    fontSize: 20,
+    note: '',
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function makeDefaultDialogueButtons(mode: DialogueUiMode, now = Date.now()): DialogueUiButtonDef[] {
+  const y = mode === 'adv' ? 0.69 : 0.945;
+  return DEFAULT_DIALOGUE_BUTTONS.map((item, index) =>
+    makeDialogueButtonRaw(mode, item.label, item.action, DEFAULT_DIALOGUE_BUTTON_X[index], y, 92, 44, now),
+  );
+}
+
+export function makeDefaultDialogueUi(now = Date.now()): DialogueUiDef {
+  return {
+    window: makeDefaultDialogueWindow(),
+    namebox: makeDefaultNamebox(),
+    buttons: makeDefaultDialogueButtons('adv', now),
+  };
+}
+
+export function makeDefaultNvlUi(now = Date.now()): NvlUiDef {
+  return {
+    window: makeDefaultNvlWindow(),
+    buttons: makeDefaultDialogueButtons('nvl', now),
+    lineSpacing: 12,
+  };
+}
+
+export function makeDefaultDialogueUiSettings(): DialogueUiSettings {
+  return { enabled: false };
+}
+
+/** 给快速按钮生成一个新的默认按钮（优先使用还没有出现的动作）。 */
+export function makeDialogueUiButton(mode: DialogueUiMode, buttons: DialogueUiButtonDef[]): DialogueUiButtonDef {
+  const now = Date.now();
+  const usedActions = new Set(buttons.map((b) => b.action));
+  const action = DIALOGUE_QUICK_ACTIONS.find((a) => !usedActions.has(a)) ?? 'history';
+  const label = DIALOGUE_QUICK_ACTION_LABEL[action];
+  const x = 0.5;
+  const y = mode === 'adv' ? 0.64 : 0.91;
+  return makeDialogueButtonRaw(mode, label, action, x, y, 92, 44, now);
+}
+
+export function cloneDialogueUi(source: DialogueUiDef | undefined, now = Date.now()): DialogueUiDef {
+  const base: DialogueUiDef = source ? structuredClone(source) : makeDefaultDialogueUi(now);
+  base.buttons = base.buttons.map((b) => ({ ...b, id: uid('duibtn'), createdAt: now, updatedAt: now }));
+  return base;
+}
+
+export function cloneNvlUi(source: NvlUiDef | undefined, now = Date.now()): NvlUiDef {
+  const base: NvlUiDef = source ? structuredClone(source) : makeDefaultNvlUi(now);
+  base.buttons = base.buttons.map((b) => ({ ...b, id: uid('duibtn'), createdAt: now, updatedAt: now }));
+  return base;
+}
+
 /** 一个菜单的默认画面与按钮（用于新建 UI 套件 / 旧工程升级）。 */
 export function makeDefaultMenuScreen(
   kind: MenuKind,
@@ -760,6 +910,8 @@ export function makeDefaultUiSet(
       ingame: makeDefaultMenuScreen('ingame', projectName, subtitle, backgroundAssetId, now),
       pause: makeDefaultMenuScreen('pause', projectName, subtitle, backgroundAssetId, now),
     },
+    dialogue: makeDefaultDialogueUi(now),
+    nvl: makeDefaultNvlUi(now),
     createdAt: now,
     updatedAt: now,
   };
@@ -815,6 +967,8 @@ export function makeUiSet(project: Project, name = '路线 / DLC UI'): UiSetDef 
     description: '',
     condition: '',
     menus: base,
+    dialogue: cloneDialogueUi(defaultSet?.dialogue, now),
+    nvl: cloneNvlUi(defaultSet?.nvl, now),
     createdAt: now,
     updatedAt: now,
   };

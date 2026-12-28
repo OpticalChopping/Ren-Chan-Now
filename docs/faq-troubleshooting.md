@@ -86,7 +86,7 @@ npm run build; npm test; node tests/e2e.mjs
 ## UI 自定义编辑器与功能按钮
 
 ### 「界面」页在哪里？它和时间轴是什么关系？
-顶部导航中间，**舞台 / 路线图 / 界面 / 开场菜单 / 成就 / 素材库 / 变量 / 脚本**（共 8 页）。界面页管理的是**舞台级 UI 按钮**与功能库，不占时间轴事件：按钮从所属舞台开始显示，直到切换舞台（由 `script.rpy` 的 `hide screen` / `show screen` 控制），不能在某个时间点出现 / 消失。按钮现在按 **UI 套件** 分组（页面顶部有「UI 套件」选择器）；开始 / 设置 / 游戏进行中 / 暂停四类菜单与开场 Logo 属于「开场菜单」页；Steam 成就字段、成就墙与 Steamworks 清单属于新的「成就」页（与界面页共享成就数据）。完整参考见 [ui-editor-guide.md](ui-editor-guide.md)、[menus-and-splash-guide.md](menus-and-splash-guide.md) 与 [steam-achievements-guide.md](steam-achievements-guide.md)。
+顶部导航中间，**舞台 / 路线图 / 界面 / 开场菜单 / 对话界面 / 成就 / 素材库 / 变量 / 脚本**（共 9 页）。界面页管理的是**舞台级 UI 按钮**与功能库，不占时间轴事件：按钮从所属舞台开始显示，直到切换舞台（由 `script.rpy` 的 `hide screen` / `show screen` 控制），不能在某个时间点出现 / 消失。按钮现在按 **UI 套件** 分组（页面顶部有「UI 套件」选择器）；开始 / 设置 / 游戏进行中 / 暂停四类菜单与开场 Logo 属于「开场菜单」页；游戏内对话框、名牌、NVL 窗口与快捷按钮属于「对话界面」页；Steam 成就字段、成就墙与 Steamworks 清单属于「成就」页（与界面页共享成就数据）。完整参考见 [ui-editor-guide.md](ui-editor-guide.md)、[menus-and-splash-guide.md](menus-and-splash-guide.md) 与 [steam-achievements-guide.md](steam-achievements-guide.md)。
 
 ### 怎样把「成就浏览库」做成按钮放进开始界面？
 分两种「开始界面」：
@@ -101,6 +101,14 @@ npm run build; npm test; node tests/e2e.mjs
 - 检查按钮的「可见条件」：在舞台预览中它按当前预览变量求值，条件为 false 时不会显示；UI 编辑器里为方便定位始终显示；
 - 检查「绑定功能」是否丢失（体检 `ui-button-feature`）；未绑定功能的按钮在舞台预览和编译时都会被跳过；
 - 点开后若只看到动作说明（如 `ShowMenu("save")`）而不是实际菜单：这是预期，StageLab 预览不会执行真实 Ren'Py `ShowMenu` / `Jump`；请在导出的 Ren'Py 工程中验收。
+
+### 怎样自定义游戏内对话框、名牌或 NVL 文字页？
+到顶部 **对话界面** 页（第 5 个标签），选择 UI 套件与 ADV / NVL 模式；在左栏图层列表或画布中选择对象，右栏设置默认位置 / 基础尺寸 / 缩放比例与背景、描边、圆角、内边距；NVL 还可调行距。快捷按钮按模式各自保存，可增删、复制并绑定 Ren'Py 动作。编辑完成后必须打开顶部 **「启用自定义界面」**，否则导出不会生成 `say` / `nvl` 覆盖。完整说明见 [ui-editor-guide.md](ui-editor-guide.md#10-对话与-nvl-界面页)。
+
+### 启用对话界面后，为什么游戏里仍是默认界面 / 快捷菜单重复？
+- 确认顶部「启用自定义界面」已打开，并重新导出最新 `stage_frontend.rpy`；目标工程可能还有自己的 `say` / `nvl` / `quick_menu` screen 覆盖了生成版本，需要合并或删除其中一份。
+- 生成器会写出空 `screen quick_menu(): pass` 来抑制目标工程默认快捷菜单；若目标项目或插件重新定义 `quick_menu`，请对照加载顺序处理。
+- `history` / `save` / `load` / `preferences` 等动作仍依赖目标工程同名 screen；缺失时请在目标工程补上对应 screen。真实 Ren'Py 的 screen 覆盖、displayable id 与样式继承尚未在交付环境验证。
 
 ### 为什么我新建了功能，按钮没有自动出现在舞台？
 功能库是工程级的，新建功能只会加入功能列表；需要通过每行的「＋ 按钮」或右侧「导入为当前舞台按钮」把它绑定到一个舞台。先选择目标舞台再加入。
@@ -181,7 +189,7 @@ npm run build; npm test; node tests/e2e.mjs
 不会。StageLab 不联网、不保存 Steam 凭据、不调用 Steamworks Web / Admin API，也不会自动创建成就、上传图标或发布分支。它只生成 Ren'Py 的 `achievement.register / grant / sync` 代码、`config.steam_appid`（填写合法 App ID 时）与 Steamworks **对照清单**；真正的 Steam 同步发生在安装了 Steam Support 并由 Steam 客户端启动的 Ren'Py 游戏中，Steamworks 后台的成就 / 图标仍要你手动配置。
 
 ### 在哪里填写 Steam App ID 和 API 名称？为什么「界面」页找不到？
-顶部第 8 个 **「成就」** 页统一配置：左栏 **Steam 对接 → Steam App ID**，右栏 **Steam 对接 → Steam API 名称** / 稀有 / 小图标；「界面」页的成就浏览库编辑保留，与「成就」页是同一份数据，但只有基础字段 +「前往『成就』页」按钮。App ID 留空 = 仅本地成就；合法非空才在 `stage_ui.rpy` 生成 `define config.steam_appid`。
+顶部第 6 个 **「成就」** 页统一配置：左栏 **Steam 对接 → Steam App ID**，右栏 **Steam 对接 → Steam API 名称** / 稀有 / 小图标；「界面」页的成就浏览库编辑保留，与「成就」页是同一份数据，但只有基础字段 +「前往『成就』页」按钮。App ID 留空 = 仅本地成就；合法非空才在 `stage_ui.rpy` 生成 `define config.steam_appid`。
 
 ### 成就 API 名称怎么填？报 `achievement-steam-name*` / 重复是什么意思？
 有效格式：字母开头、只含字母 / 数字 / 下划线、长度 4–128；建议大写 `ACH_*`（不符合为 warning）。留空时按内部 id 推导（`ach-first-step` → `ACH_FIRST_STEP`）；新成就默认 `ACH_NEW_ACHIEVEMENT`（占用时 `_2`…），复制成就默认 `<源>_COPY`。跨所有成就库的**有效**名称必须在大小写不敏感意义下唯一（`achievement-steam-name-duplicate`；无效名称不参与重复映射）；内部 id 跨库重复报 `achievement-id-duplicate`。Steamworks 发布后 API 名称不可修改，请发布前定好；改名会让 Steam 端映射失配。
@@ -502,10 +510,10 @@ E2E 会自动探测 Windows 上的 Chrome / Edge 常见路径，以及 macOS / L
 自定义 Tooltip 在悬停时会把 `title` 临时移走（存成 `data-tooltip`），所以悬停后的元素可能不再有 `title`。`IconButton` 用 `title` 作为 `aria-label` 的回退，因此 E2E 统一使用 `aria-label^="撤销"` 等稳定属性。自己补 E2E 时请遵循这个约定。
 
 ### E2E 截图和 README 里的旧图不一致？
-每次 E2E 运行都会重写 `screenshots/` 中其步骤对应的截图（`01`–`22` 系列、`25-frontend-logo.png`、`26-frontend-main-menu.png`、`27-frontend-ui-sets.png`、`28-frontend-generated-script.png`、`32-achievements-editor.png`、`33-achievements-steamworks.png`、`34-context-menu.png`、`35-typography.png`、`36-ui-switch.png`，以及 `e2e-export.zip`、`e2e-log-export.txt`、`e2e-writer-draft.stagewriter.json` 与 `e2e-steam-achievements.json`）。`29-renpy-link-dialog.png`、`30-renpy-link-picker.png`、`31-renpy-link-sync-log.png` 由 `npm run check:renpy` 生成（fake SDK / fake 工程，不是真实 Ren'Py 界面）；当前共有 **36 张**截图（01–22、25–36；原 APK 截图 23/24 已随 APK 移除，不再由任何脚本生成）。`32`–`33` 是 E2E 状态（App ID 480、2 个稀有、21 个素材、512×512 提示），`34` 由第 25 步、`36` 由第 26 步、`35` 由第 27 步生成（使用 `tests/fixtures/` 的 Noto CJK 子集字体夹具，按 SIL OFL 1.1）；不是纯种子或真实 Steamworks。README 与文档引用同一目录。若你只改了 UI 而没跑 E2E，截图会落后；跑一次 `npm run e2e` 更新即可（涉及对接弹窗时运行 `npm run check:renpy`；涉及成就页时 E2E 第 24 步会更新 32–33）。
+每次 E2E 运行都会重写 `screenshots/` 中其步骤对应的截图（`01`–`22` 系列、`25-frontend-logo.png`、`26-frontend-main-menu.png`、`27-frontend-ui-sets.png`、`28-frontend-generated-script.png`、`32-achievements-editor.png`、`33-achievements-steamworks.png`、`34-context-menu.png`、`35-typography.png`、`36-ui-switch.png`、`37-dialogue-ui.png`，以及 `e2e-export.zip`、`e2e-log-export.txt`、`e2e-writer-draft.stagewriter.json` 与 `e2e-steam-achievements.json`）。`29-renpy-link-dialog.png`、`30-renpy-link-picker.png`、`31-renpy-link-sync-log.png` 由 `npm run check:renpy` 生成（fake SDK / fake 工程，不是真实 Ren'Py 界面）；当前共有 **37 张**截图（01–22、25–37；原 APK 截图 23/24 已随 APK 移除，不再由任何脚本生成）。`32`–`33` 是 E2E 状态（App ID 480、2 个稀有、21 个素材、512×512 提示），`34` 由第 25 步、`36` 由第 26 步、`37` 由第 27 步、`35` 由第 28 步生成（使用 `tests/fixtures/` 的 Noto CJK 子集字体夹具，按 SIL OFL 1.1）；不是纯种子或真实 Steamworks。README 与文档引用同一目录。若你只改了 UI 而没跑 E2E，截图会落后；跑一次 `npm run e2e` 更新即可（涉及对接弹窗时运行 `npm run check:renpy`；涉及成就页时 E2E 第 24 步会更新 32–33）。
 
 ### 单元测试需要浏览器吗？
-不需要。Vitest 在 Node 环境运行 `tests/**/*.test.ts`（当前 14 个文件 / 108 项，含 `tests/fonts.test.ts` 8 项与 `tests/steamAchievements.test.ts` 14 项）；只有 `tests/e2e.mjs` 需要 Chrome 与本地启动器（28 步，含右键菜单第 25 步、时间轴 UI 切换第 26 步、字体与排版第 27 步），`npm run check:renpy` 需要 Chrome + 最新 `dist/`（自己启动隔离服务器）。`npm test` 不会启动服务。
+不需要。Vitest 在 Node 环境运行 `tests/**/*.test.ts`（当前 14 个文件 / 111 项，含 `tests/fonts.test.ts` 8 项与 `tests/steamAchievements.test.ts` 14 项）；只有 `tests/e2e.mjs` 需要 Chrome 与本地启动器（29 步，含右键菜单第 25 步、时间轴 UI 切换第 26 步、对话界面第 27 步、字体与排版第 28 步），`npm run check:renpy` 需要 Chrome + 最新 `dist/`（自己启动隔离服务器）。`npm test` 不会启动服务。
 
 ## 性能与大工程
 

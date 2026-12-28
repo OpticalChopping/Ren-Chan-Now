@@ -1,6 +1,6 @@
 # Steam 成就编辑器指南
 
-> 本文说明第 8 个页面 **「成就」**（成就编辑器，`STEAM ACHIEVEMENTS`）：统一配置 Steam 成就的 **API 名称、名称、描述、未解锁提示、稀有标记、小图标、解锁条件与 App ID**，在「成就墙 / Steamworks 清单」中核对，并生成 Ren'Py 成就注册 / 自动解锁 / 同步代码与 **Steamworks 对照清单 JSON**。
+> 本文说明第 6 个页面 **「成就」**（成就编辑器，`STEAM ACHIEVEMENTS`）：统一配置 Steam 成就的 **API 名称、名称、描述、未解锁提示、稀有标记、小图标、解锁条件与 App ID**，在「成就墙 / Steamworks 清单」中核对，并生成 Ren'Py 成就注册 / 自动解锁 / 同步代码与 **Steamworks 对照清单 JSON**。
 >
 > 对应代码状态：2026-12-18。本环境**没有真实 Ren'Py SDK、Steam 客户端与 Steamworks 后台**：生成代码与清单只经过单元测试、Chrome E2E、生成文本 / JSON 断言，**未在真实 Ren'Py / Steam 验证**。StageLab 不调用 Steamworks Web / Admin API、不保存 Steam 凭据、不自动创建成就或上传图标。
 
@@ -39,7 +39,7 @@ StageLab 把成就分成两层：
 
 ### 2.1 入口与布局
 
-顶部导航共 **8 页**：**舞台 / 路线图 / 界面 / 开场菜单 / 成就 / 素材库 / 变量 / 脚本**。点击 **「成就」**（奖杯图标）进入 **「成就编辑器」**（`STEAM ACHIEVEMENTS`），三栏布局：
+顶部导航共 **9 页**：**舞台 / 路线图 / 界面 / 开场菜单 / 对话界面 / 成就 / 素材库 / 变量 / 脚本**。点击 **「成就」**（奖杯图标）进入 **「成就编辑器」**（`STEAM ACHIEVEMENTS`），三栏布局：
 
 - **左栏**：**Steam 对接**（App ID、`已配置 / 未配置 / 无效`）、**成就库**（新建 / 多库选择器 / 名称）、**成就列表**（新建；图标或 ★、序号 `#`、API 名称、`稀有`、缺图标圆点）；下方提示 Steam 字段在本页设置；
 - **中栏**：**下载 Steamworks 清单**、**新建成就**、参考条、**成就墙预览** / **Steamworks 清单** 分段切换；
@@ -251,9 +251,9 @@ interface SteamSettings { appId: string } // 纯数字字符串；空 = 本地�
 
 ## 11. 相关文档
 
-- [user-guide.md](user-guide.md)：第 8 个「成就」页操作流程；[ui-editor-guide.md](ui-editor-guide.md)：界面页成就按钮与共享数据
+- [user-guide.md](user-guide.md)：第 6 个「成就」页操作流程；[ui-editor-guide.md](ui-editor-guide.md)：界面页成就按钮与共享数据
 - [data-and-script-reference.md](data-and-script-reference.md)：`AchievementDef` / `SteamSettings` 字段、校验器、生成内容与清单；[api-reference.md](api-reference.md)：`steamAchievements.ts`、Store、组件与测试
 - [export-and-renpy-guide.md](export-and-renpy-guide.md)：ZIP / 直接同步 / 页面下载、README 与清单、Lint 验收；[renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md)：本机对接与「清单不随同步写入」
-- [architecture.md](architecture.md)：数据流 / 生成器 / 导出器 / 验证；[testing-and-acceptance.md](testing-and-acceptance.md)：14 文件 / 108 项单测、28 步 E2E、截图 32–33（以及右键 / UI 切换 / 字体排版的 34–36）与真实 Steam 验收
+- [architecture.md](architecture.md)：数据流 / 生成器 / 导出器 / 验证；[testing-and-acceptance.md](testing-and-acceptance.md)：14 文件 / 111 项单测、29 步 E2E、截图 32–33（以及右键 / UI 切换 / 对话界面 / 字体排版的 34–37）与真实 Steam 验收
 - [faq-troubleshooting.md](faq-troubleshooting.md)：常见问题；[renpy-doc-notes.md](renpy-doc-notes.md)：`achievement` 模块与 Steamworks 笔记
 - Ren'Py 官方文档：<https://www.renpy.org/doc/html/>（查看 Achievements / Achievement 模块与 Steam Support 相关章节）；Steamworks 成就文档：<https://partner.steamgames.com/doc/features/achievements>

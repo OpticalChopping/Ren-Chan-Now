@@ -11,7 +11,7 @@
 - **所见即所写**：每个可视化事件都会生成对应的 Ren'Py 原生语句，并自动附上 `# [Ren'Py原生功能 | 语句] 作用说明` 注释；脚本页可随时查看与修改。
 - **一切都在本地**：工程和上传素材保存在浏览器 IndexedDB，不上传到任何服务器。需要备份或迁移时使用「工程 JSON」。
 
-演示工程《雨停之后》包含 4 个舞台、2 条分支路线（5 条连线）、3 段插入式 NVL、7 个角色版本、6 个变量、20 个原创素材、1 套默认 UI（四类菜单共 4 / 8 / 6 / 6 个按钮）与 1 个演示开场 Logo，首次打开会自动载入。
+演示工程《雨停之后》包含 4 个舞台、2 条分支路线（5 条连线）、3 段插入式 NVL、7 个角色版本、6 个变量、20 个原创素材、1 套默认 UI（四类菜单共 4 / 8 / 6 / 6 个按钮；默认对话 / NVL 界面与各 6 个快捷按钮，自定义对话界面默认关闭）与 1 个演示开场 Logo，首次打开会自动载入。
 
 ## 安装与启动
 
@@ -84,7 +84,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 - 根节点必须是对象，`schemaVersion` 必须为 `1`；
 - 必须包含 `stages`、`assets`、`characters`、`variables` 数组，且 `stages` 至少有一个对象（每个舞台必须有 `id` 与 `events` 数组）；
-- 缺失的可选字段会按默认值补齐：`resolution: 1920×1080`、`transition: fade`、`duration: 20`、空的 `customFiles` / `scriptOverrides`、`nvlRetro: true`、`typography: { advFontId: null, nvlFontId: null }`、角色 `fontId: null` / 无 `textColor`、缺失的图节点坐标等；
+- 缺失的可选字段会按默认值补齐：`resolution: 1920×1080`、`transition: fade`、`duration: 20`、空的 `customFiles` / `scriptOverrides`、`nvlRetro: true`、`typography: { advFontId: null, nvlFontId: null }`、`dialogueUi: { enabled: false }`、每套 UI 的默认 `dialogue` / `nvl` 配置、角色 `fontId: null` / 无 `textColor`、缺失的图节点坐标等；
 - 旧工程没有 `features` / `uiButtons` 时补为空数组；没有 `uiSets` 时自动创建一套默认 UI 套件（名称「默认 UI」、slug `default`，含四类默认菜单与 4 / 8 / 6 / 6 个按钮）；没有 `opening` 时按空开场处理（不会自动加入演示 Logo）；旧舞台按钮缺少 `uiSetId` 时归入默认 UI 套件；
 - 校验失败会给出中文错误，不会改动当前工程。
 
@@ -110,7 +110,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 | 区域 | 内容 |
 |---|---|
 | 左侧 | 品牌标识、工程名（工程菜单） |
-| 中间 | 主功能导航（共 8 页）：**舞台**（数字为舞台数）、**路线图**、**界面**（数字为 UI 按钮数）、**开场菜单**、**成就**、**素材库**（素材数）、**变量**（变量数）、**脚本** |
+| 中间 | 主功能导航（共 9 页）：**舞台**（数字为舞台数）、**路线图**、**界面**（数字为 UI 按钮数）、**开场菜单**、**对话界面**、**成就**、**素材库**（素材数）、**变量**（变量数）、**脚本** |
 | 右侧 | 自动保存状态、撤销、重做、工程体检、导出工程、**角色管理**、**字体与排版**（`aria-label="字体与排版"`）、**Ren'Py 对接**（链接图标，`aria-label="Ren'Py 对接"`）、**日志与终端开关**（错误数角标）、**白天 / 黑夜主题开关**、帮助 |
 
 - 所有导航与图标按钮都有悬停 Tooltip；导航当前页、保存状态、体检状态都用颜色或数量提示。
@@ -147,7 +147,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 「界面」页是 UI 自定义编辑器：左栏是**功能库**（成就浏览库 / 存档 / 读档 / 设置 / 设置菜单入口 / 游戏内菜单入口 / 暂停菜单入口 / 自定义功能）与**本舞台按钮**列表；中栏是 1920×1080 的按钮预览（可拖动移动、拖右下角手柄缩放）、**当前舞台**与 **UI 套件**选择；右栏是按钮 / 功能属性编辑器，底部固定显示**分辨率 / 比例标准参考**。
 
 - 选中按钮后可精确设置尺寸、中心位置、颜色、字号、圆角、描边、可见条件与绑定功能；可使用尺寸预设、安全边对齐与锁定宽高比。
-- 「本舞台按钮」列表与预览只显示**当前舞台 + 当前 UI 套件**的按钮；切换 UI 套件会显示另一套的按钮。新建按钮归属于当前选中的 UI 套件。
+- 「本舞台按钮」列表与预览只显示**当前舞台 + 当前 UI 套件**的按钮；切换 UI 套件会显示另一套的按钮。新建按钮归属于当前选中的 UI 套件；这个选择与「开场菜单」「对话界面」页共享。
 - 「新建功能」创建游戏功能；点击功能行右侧的「＋ 按钮」即可把功能作为按钮导入当前舞台、当前 UI 套件。可以先用页面上方的「当前舞台」切到任意舞台。
 - 切到「舞台」页后，预览只显示**当前活动 UI 套件**的舞台按钮（默认第一套 + 时间轴切换点 / 分支带入），点击可预览成就浏览库等功能的解锁效果；切换 UI 套件编辑对象本身不改变运行时活动套件。
 - 「成就浏览库」的成就名称 / 描述 / 提示 / 解锁条件仍可在此编辑，但**与「成就」页共享同一份数据**；Steam App ID、API 名称、稀有标记、小图标与 Steamworks 清单请在「成就」页设置（界面页有说明与「前往『成就』页」按钮）。
@@ -155,7 +155,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 ### 成就页
 
-- 顶部第 8 个 **「成就」** 页面（在「开场菜单」与「素材库」之间），页内标题「成就编辑器」（`STEAM ACHIEVEMENTS`）。
+- 顶部第 6 个 **「成就」** 页面（在「对话界面」与「素材库」之间），页内标题「成就编辑器」（`STEAM ACHIEVEMENTS`）。
 - 左栏：**Steam 对接**（Steam App ID，`已配置 / 未配置 / 无效`）、**成就库**（新建 / 多库选择 / 名称）、**成就列表**（新建成就；图标或 ★、序号、API 名称、`稀有`、缺图标圆点）。
 - 中栏：**成就墙预览**（按工程变量初始值显示已解锁 / 未解锁、图标 / ★、稀有、编辑中、条件与规格提示）与 **Steamworks 清单**（读数卡、后台核对清单、全部成就行、下载 / 复制清单）。
 - 右栏：上移 / 下移 / 复制 / 删除；小图标上传 / 选择 / 清除；成就名称、描述、未解锁提示；Steam API 名称、稀有成就开关、App ID 读数；解锁条件与初始变量预览；生成代码 / Steamworks 对照。
@@ -185,7 +185,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 ### 帮助与弹窗
 
-帮助面板有四个标签页：**快速上手**（13 个步骤，含右键快捷编辑、字体与角色排版、时间轴 UI 切换、开场 / 菜单 / 多套 UI、Steam 成就与墨稿写作 App；另附主题 / Tooltip / 日志与终端 / UI 编辑器说明）、**Ren'Py 对照**（需求 → 原生能力表与官方链接）、**快捷键**、**边界与说明**。
+帮助面板有四个标签页：**快速上手**（14 个步骤，含右键快捷编辑、字体与角色排版、时间轴 UI 切换、开场 / 菜单 / 多套 UI、对话与 NVL 界面套件、Steam 成就与墨稿写作 App；另附主题 / Tooltip / 日志与终端 / UI 编辑器说明）、**Ren'Py 对照**（需求 → 原生能力表与官方链接）、**快捷键**、**边界与说明**。
 其他弹窗：工程体检、角色管理、字体与排版、导出、新建 / 切换工程、快速编辑对白 / NVL、**Ren'Py 开发对接**、确认对话框、Toast 通知。帮助 / 角色 / 字体与排版 / 导出 / 体检 / 新建工程 / 快速编辑 / Ren'Py 开发对接弹窗可用右上角关闭按钮或 `Esc` 关闭；确认框可用「取消」或 `Esc` 关闭。焦点位于输入框时，第一次 `Esc` 先还原 / 让输入框失焦，再按一次关闭。Ren'Py 对接弹窗内的文件夹选择器是嵌套模态：`Esc` 只关闭选择器，主弹窗保持打开。
 
 ## 右键快捷菜单与字体排版
@@ -335,9 +335,24 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 > 本环境没有 Ren'Py SDK：上述 screen / 动作按 Ren'Py 8.x 文档生成，尚未实机验证；请在 Ren'Py 中运行 Lint 并按 [menus-and-splash-guide.md](menus-and-splash-guide.md) 的验收清单确认。
 
+## 对话界面、NVL 与快捷按钮
+
+顶部 **「对话界面」** 页（第 5 个导航标签）按 UI 套件编辑游戏内对话界面：ADV 的对话框 / 名牌与 NVL 的文字窗口 / 行距 / 快捷按钮。它与「开场菜单」「界面」页共享当前 UI 套件；菜单、舞台按钮与备用条件仍在前两页编辑。完整字段、生成代码与体检规则见 [ui-editor-guide.md](ui-editor-guide.md#10-对话与-nvl-界面页)。
+
+最短工作流：
+
+1. 进入「对话界面」，左栏选 **对话界面（ADV）** 或 **NVL 界面**；再用顶部 / 左栏 UI 套件列表选择要编辑的套件。
+2. 在左栏图层列表选择「对话框」「名牌」或某个快捷按钮，或在预览里直接点击。中栏可拖动元素移动；拖右下角手柄改基础尺寸（`Shift` 吸附 8px）。
+3. 右栏「默认位置与缩放」输入默认 X / Y%（相对 1920×1080 的中心）、基础宽高与缩放比例。缩放会连同框内文字一起放大；「恢复默认位置与缩放」只重置几何。ADV 名牌可在右栏关闭 / 重新启用。
+4. 「背景与外观」选择图片素材作为 9-slice 背景，或设置纯色、不透明度、描边、圆角、内边距；NVL 还可调行距。文字字体与颜色沿用「字体与排版」「角色管理」。
+5. 在顶部 / 图层面板点「添加按钮」，在右栏选择文案、动作、位置 / 宽高、颜色、描边、圆角与字号，也可复制 / 删除。默认每个模式有 6 个按钮（历史 / 跳过 / 自动 / 存档 / 读档 / 设置）。
+6. 打开顶部 **「启用自定义界面」**。启用后导出会在 `stage_frontend.rpy` 追加 `screen say` / `screen nvl`、按活动 UI 套件分发的 `stagelab_say_<slug>` / `stagelab_nvl_<slug>`、ATL transform、快捷按钮与空 `quick_menu`；未启用时预览仍可用，但不会覆盖目标工程默认界面。
+
+> 本页只负责对话界面框体与快捷按钮。`history` / `save` / `load` / `preferences` 等按钮仍依赖目标工程的对应 screen；真实 Ren'Py 中 `say` / `nvl` 覆盖、displayable id 查找、样式继承与 `quick_menu` 行为尚未实机验证，请按 [export-and-renpy-guide.md](export-and-renpy-guide.md) 的验收说明检查。
+
 ## Steam 成就编辑器
 
-顶部新增第 8 个页面 **「成就」**（在「开场菜单」与「素材库」之间）。它统一管理成就的 Steam 字段、成就墙预览与 Steamworks 清单；「界面」页的成就浏览库功能编辑与按钮导入仍然保留，两处编辑同一份成就数据。完整说明、生成代码与真实 Steam 验收见 [steam-achievements-guide.md](steam-achievements-guide.md)。
+顶部第 6 个页面 **「成就」**（在「对话界面」与「素材库」之间）。它统一管理成就的 Steam 字段、成就墙预览与 Steamworks 清单；「界面」页的成就浏览库功能编辑与按钮导入仍然保留，两处编辑同一份成就数据。完整说明、生成代码与真实 Steam 验收见 [steam-achievements-guide.md](steam-achievements-guide.md)。
 
 **配置步骤**：
 
@@ -365,7 +380,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 如果本机装有 Ren'Py SDK，并且你想跳过「导出 ZIP → 手动复制 → 启动 Ren'Py」的来回，可以直接在 StageLab 里把工程同步到目标 Ren'Py 工程并调用 SDK。完整说明、安全边界、排错与真实 SDK 验收清单见 [renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md)。
 
-**入口**：顶部工具栏的 **Ren'Py 对接** 链接图标、工程菜单 **「Ren'Py 对接与调试…」**、或导出弹窗底部的 **「Ren'Py 对接…」**，都会打开「Ren'Py 开发对接」弹窗。它是模态弹窗，不占标签页；顶部导航现有 8 个页面（新增的是「成就」页）。帮助弹窗里也有对应说明。
+**入口**：顶部工具栏的 **Ren'Py 对接** 链接图标、工程菜单 **「Ren'Py 对接与调试…」**、或导出弹窗底部的 **「Ren'Py 对接…」**，都会打开「Ren'Py 开发对接」弹窗。它是模态弹窗，不占标签页；顶部导航现有 9 个页面（新增的是「对话界面」页）。帮助弹窗里也有对应说明。
 
 **前提与限制**：
 
@@ -625,10 +640,10 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 | `stage_transforms.rpy` | `fx_shake`、`fx_zoom`、`fx_blur` 三个 ATL 变换 |
 | `stage_effects.rpy` | `init python: renpy.add_layer("ui", above="master")`；`fx_flash_alpha` / `fx_bar_fade` 变换；`fx_flash` / `fx_letterbox` screen |
 | `stage_ui.rpy` | 功能与 UI 按钮：多套 UI / 切换点时的 `default stagelab_active_ui_set`、Steam App ID 的 `define config.steam_appid`（合法非空时）、成就数据 / 解锁函数 / 成就浏览 screen、Steam / 本地成就注册与自动解锁回调、每个舞台的按钮 screen（多套 UI 时含活动 UI / 备用条件分发）；由「界面」与「成就」页共同生成 |
-| `stage_frontend.rpy` | 开场 Logo（`label splashscreen` + `stagelab_splash_logo_*`）、四类菜单 screen（`stagelab_menu_*`）与入口 `main_menu` / `stagelab_menu_*`；由「开场菜单」页生成，多套 UI 时优先按活动 UI、活动 UI 为空时按备用条件 / 默认套件分发 |
+| `stage_frontend.rpy` | 开场 Logo（`label splashscreen` + `stagelab_splash_logo_*`）、四类菜单 screen（`stagelab_menu_*`）与入口 `main_menu` / `stagelab_menu_*`；由「开场菜单」页生成，多套 UI 时优先按活动 UI、活动 UI 为空时按备用条件 / 默认套件分发；启用对话界面时追加每套 UI 的 `stagelab_say_*` / `stagelab_nvl_*`、入口 `say` / `nvl` 与空 `quick_menu` |
 
 - 直接修改自动生成文件：第一次键盘输入即进入「手动覆盖」；覆盖内容优先于自动生成，导出的 ZIP 使用你的内容；数据模型继续更新，但覆盖文件不会自动跟随，直到你点「恢复自动生成」。导出弹窗会列出处于覆盖状态的文件。
-- 舞台 UI 按钮与菜单按钮还会导出 `game/ui/generated/stagelab_button_*_idle.svg` / `*_hover.svg` 背景；这些文件由导出时自动生成，不出现在脚本文件树中，也不属于可覆盖的 `.rpy`。
+- 舞台 UI 按钮与菜单按钮还会导出 `game/ui/generated/stagelab_button_*_idle.svg` / `*_hover.svg` 背景；启用对话界面时再导出 `stagelab_dialogue_<mode>_<slug>_<window|namebox>.svg` 与 `stagelab_dialogue_<mode>_<slug>_btn_*_{idle,hover}.svg`；这些文件由导出时自动生成，不出现在脚本文件树中，也不属于可覆盖的 `.rpy`。
 - 原生类型注释开关：只控制自动生成文件是否带注释；覆盖文件与手写文件原样导出。
 - 手写脚本：点击「新建手写脚本…」，输入相对路径名（仅允许字母 / 数字 / 下划线 / 连字符 / `/` / `.`，以 `.rpy` 结尾；不可与自动生成文件重名）。手写文件会写入 `game/` 对应路径，支持子目录。
 - 导入本地 `.rpy`：内容成为手写脚本；若文件名与自动生成文件同名，则成为该文件的**手动覆盖**；与已有手写文件同名会报错，需要先删除 / 重命名。导入只读取文件内容，不解析为可视化事件（单向）。
@@ -705,7 +720,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 
 - 预览是 StageLab 自研的确定性的舞台引擎（DOM + CSS + HTMLAudio），**不是嵌入的 Ren'Py 运行时**；最终效果以导出脚本在 Ren'Py 中的 Lint 与实机为准。
 - 未运行真实 Ren'Py 官方 Lint / 实机：本环境没有安装 Ren'Py SDK；`npm run check:renpy` 仅使用 fake SDK / fake 工程；Steam 成就的 `achievement.*` / Steam Support 同步也未在真实 Ren'Py / Steam 验证。请在导入真实 Ren'Py 后执行 Lint 并按 [testing-and-acceptance.md](testing-and-acceptance.md#renpy-验收清单) 与 [steam-achievements-guide.md](steam-achievements-guide.md) 第 10 节验收。
-- 导出不包含 / 不修改 `options.rpy`、`gui.rpy`、`screens.rpy`；NVL 的最终外观由 Ren'Py 项目 GUI 决定。预览中的复古 NVL 仅是预览皮肤。
+- 导出不包含 / 不修改 `options.rpy`、`gui.rpy`、`screens.rpy`；默认情况下 NVL 的最终外观由 Ren'Py 项目 GUI 决定。启用顶层「对话界面」页后，`stage_frontend.rpy` 会追加自己的 `say` / `nvl` screen 覆盖，但其样式继承、加载顺序与实机表现仍需在目标工程验收。预览中的复古 NVL 仅是预览皮肤。
 - **字体与排版**：字体素材只接受 `.ttf` / `.otf`（单文件 ≤ 20MB），随 ZIP 写入 `game/fonts/`；预览通过 FontFace 使用同一文件，缺少字形的字符会回退显示。导出写入 `stage_characters.rpy` 的 `style say_* / nvl_*` 与 `Character(who_font / what_font / what_color)`，**不修改**目标工程的 `gui.rpy` / `screens.rpy`，因此 NVL 窗口标题、页码等 screen 级外观仍由目标工程决定；真实 Ren'Py 字体加载与样式继承顺序尚未实机验证。
 - 不支持把已有 `.rpy` 反向解析成可视化事件；手写脚本与覆盖是单向的。
 - 单段立绘入场动画；无多段 ATL / 关键帧动画编辑器；无 `call / return` 子程序边（只支持 `jump` 连接）。
@@ -713,6 +728,7 @@ npm run writer       # 局域网模式 + 打开 /writer/（Android 同 Wi-Fi 使
 - 固定 1920×1080 设计空间：预览、位置坐标与安全框都按 1920×1080 计算，请在 Ren'Py 中新建 1920×1080 项目。数据模型虽有 `resolution` 字段，但当前预览画框不会随之改变。
 - UI 按钮是舞台级 UI，不是时间轴事件：单个按钮不能按时间点出现 / 消失，但整套按钮会随活动 UI 套件（默认 + 时间轴切换点）切换；舞台按钮不会写入 Ren'Py 主菜单。成就条件与按钮可见条件使用工程变量表达式；自定义功能需要你自行提供 screen / menu / label。舞台按钮与菜单按 UI 套件分组，详见 [ui-editor-guide.md](ui-editor-guide.md) 与 [menus-and-splash-guide.md](menus-and-splash-guide.md)。`stage_ui.rpy`、按钮 SVG 与 `Frame(...)` 尚未在 Ren'Py SDK 中实机 Lint / 运行。
 - 开场 / 菜单 / 多套 UI：导出会生成 `stage_frontend.rpy`；只要工程有默认 UI 套件，开始菜单就会覆盖 Ren'Py 的 `screen main_menu()`。若目标工程已有 `label splashscreen` 而 StageLab 也添加了开场 Logo，会在 Lint / 运行时同名冲突，需先删除 / 改名旧 label（或清空 StageLab 开场）。游戏进行中 / 暂停菜单没有用来打开的自动按键，需要舞台按钮（「游戏内菜单入口」/「暂停菜单入口」功能）或目标项目自定义按键；浮层显示时 Esc / 右键会关闭当前浮层（`key "game_menu"`），不会打开原生游戏菜单，开始菜单不绑定该键。从游戏进行中 / 暂停菜单打开设置会先隐藏当前菜单，关闭设置直接回到游戏；设置里的偏好按钮保持设置打开，其它离开设置的动作为先隐藏设置再执行。浮层为 modal，不自动暂停 BGM / 音效。新游戏默认使用第一套 UI，时间轴「UI切换」点改变活动套件并持续到下一个点；`stagelab_active_ui_set` 随存档 / 回滚保存；备用 `condition` 只在活动 UI 尚未设置（如开始游戏前）时生效，引用变量需在「变量」页声明。**时间轴 UI 切换的真实 screen 重绘 / 读档行为、`stage_frontend.rpy`（含 `key "game_menu"`）、`Preference(...)`、浮层与菜单按钮 SVG 尚未在 Ren'Py SDK 中实机验证**，详见 [menus-and-splash-guide.md](menus-and-splash-guide.md)。
+- 对话 / NVL 界面：`dialogueUi.enabled` 默认 `false`；启用后 `stage_frontend.rpy` 追加 `screen say` / `screen nvl`、按活动 UI 分发的 `stagelab_say_*` / `stagelab_nvl_*`、transform、快捷按钮与空 `screen quick_menu(): pass`。面板位置 / 尺寸 / 缩放、背景、名牌、行距、快捷按钮动作与颜色均可编辑；文字字体与颜色继续来自字体 / 角色设置。`history` / `save` / `load` / `preferences` 动作、`default` / 自定义 GUI 行为依赖目标工程；覆盖目标工程原有 `say` / `nvl` 扩展前请先对照合并。**真实 Ren'Py 的 screen 覆盖、`use` 与 displayable id 查找、样式 / 加载顺序、`quick_menu` 覆盖、9-slice 与 NVL `items` 行为尚未实机验证**，详见 [ui-editor-guide.md](ui-editor-guide.md#10-对话与-nvl-界面页)。
 - Steam 成就：`achievement.register / grant / has / sync`、`config.steam_appid`、`config.start_interact_callbacks` 与 Steam Support 自动同步按 Ren'Py 8.x 约定生成，尚未在真实 Ren'Py / Steam 验证；StageLab 不调用 Steamworks Web / Admin API、不保存凭据、不创建成就或上传图标；清单 `STEAM_ACHIEVEMENTS.json` 不是 Steamworks 官方导入格式；`rare` 只是 StageLab / 清单标记，Steam 稀有展示由 Valve 按全球解锁率决定、不能由 API 强制；条件只在每次 interaction 开始时求值，解锁后本地 persistent 不撤销；API 名称发布后不可修改；App ID 为空 = 仅本地成就；`config.steam_appid` 与目标 `options.rpy` 只保留一处定义；E2E 的 App ID `480` 仅作示例。详见 [steam-achievements-guide.md](steam-achievements-guide.md) 第 10 节。
 - 本机 Ren'Py SDK 开发对接：只在本地启动器（`StageLab.bat` / `npm run launch` / `npm run preview`）下可用，静态托管、`npm run dev`、`npm run preview:vite`、局域网模式（`--lan` / `Writer.bat`）不可用。配置 `~/.stagelab/renpy-link.json` 按 OS 用户全局保存，不随 StageLab 工程切换；同步永远跳过目标工程的 `screens.rpy` / `options.rpy` / `gui.rpy`，`script.rpy` 会被覆盖（默认备份到目标工程的 `.stagelab-backup/`），不删除其它文件、不清理旧文件、不写 `RENPY_EXPORT_README.md` / `STEAM_ACHIEVEMENTS.json`；目标工程 `game/` 必须存在且可写。Lint 命令、`--error-code` 退出码与报告文件、detached 启动游戏尚未在真实 Ren'Py SDK 上验证（本环境用 fake SDK 通过 `npm run check:renpy` 自检），已启动游戏不由服务端跟踪 / 终止。详见 [renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md)。
 - 墨稿写作 App 当前只提供 PWA（`/writer/`）与 `Writer.bat` 局域网网页两种形态；独立 Android APK 已停止构建 / 分发（`window.StageWriter` 原生桥接仅作为未使用的旧兼容代码保留）。PWA 数据保存在浏览器 `localStorage`、按 origin 隔离，清理站点数据 / 换设备 / 卸载 PWA 前请导出备份；写作格式只覆盖场景 / 旁白 / 对白 / 选项 / 目标，不含 NVL、变量操作、条件、素材与演出；导入会新建或追加工程并重置撤销历史，占位背景 / 角色 / 选项目标需导入后检查。

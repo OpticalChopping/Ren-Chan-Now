@@ -74,13 +74,13 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
    ├─ stage_transforms.rpy       # fx_shake / fx_zoom / fx_blur
    ├─ stage_effects.rpy          # ui 图层 + fx_flash / fx_letterbox
    ├─ stage_ui.rpy               # 功能与 UI 按钮：成就 screen / 数据、Steam 注册与自动解锁回调 + 各舞台按钮 screen
-   ├─ stage_frontend.rpy         # 开场 Logo（label splashscreen）+ 四类菜单 screen（按 UI 套件分发）
+   ├─ stage_frontend.rpy         # 开场 Logo（label splashscreen）+ 四类菜单 screen（按 UI 套件分发）+ 可选对话 / NVL screen
    ├─ author_note.rpy            # 演示工程自带的手写脚本（示例）
    ├─ <你的手写脚本 / 子目录>     # 例如 extras/e2e_note.rpy
    ├─ bg/                        # 背景素材（导出路径与脚本字符串一致）
    ├─ sprites/                   # 立绘
    ├─ ui/                        # UI 叠加图
-   ├─ ui/generated/              # 舞台按钮与菜单按钮自动生成的 9-slice SVG 背景（idle / hover）
+   ├─ ui/generated/              # 舞台 / 菜单按钮与可选对话窗口 / 快捷按钮的 9-slice SVG 背景（idle / hover）
    ├─ bgm/                       # BGM
    ├─ sfx/                       # 音效
    ├─ voice/                     # 语音（仅当存在时）
@@ -90,11 +90,11 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
 - 安全化工程名会去掉 `\ / : * ? " < > |`，空白替换为下划线，最长 60 字符；为空时使用 `project`。
 - 素材按其在素材库中的 `fileName` 原样写入 `game/` 下；脚本中的路径字符串就是 `fileName`。
 - 自动生成文件与覆盖文件的写出规则：
-  - 注释开启：7 个自动生成文件（被覆盖的用覆盖内容）+ 全部手写脚本 + 全部素材 + 生成的舞台按钮 SVG + 生成的菜单按钮 SVG + 根目录 README +（有成就或 App ID 时）`STEAM_ACHIEVEMENTS.json`；
+  - 注释开启：7 个自动生成文件（被覆盖的用覆盖内容）+ 全部手写脚本 + 全部素材 + 生成的舞台按钮 SVG + 生成的菜单按钮 SVG + 启用对话界面时的窗口 / 快捷按钮 SVG + 根目录 README +（有成就或 App ID 时）`STEAM_ACHIEVEMENTS.json`；
   - 注释关闭：7 个生成文件输出无注释版本（被覆盖的仍用覆盖内容）+ 手写脚本 + 素材 + 生成的舞台按钮 SVG + 生成的菜单按钮 SVG + README + 清单；关闭注释只影响注释，Steam 代码与清单仍生成；
   - 手写文件若与生成文件 / 覆盖文件同名会被忽略（界面会阻止，体检也会报 `script-collision`）。
 - 导出不会包含 `options.rpy`、`gui.rpy`、`screens.rpy` 等 Ren'Py 项目文件；但如果你在「字体与排版」中使用了 TTF / OTF 字体素材，这些文件会原样写入 `game/fonts/`，并在 `stage_characters.rpy` 中生成对应 `style` / `Character` 字体参数。只存在于目标工程、未上传到 StageLab 的字体不会被打包。
-- `RENPY_EXPORT_README.md` 包含：目录结构（含 `stage_frontend.rpy`、菜单按钮 SVG、`fonts/` 与 Steam 清单）、快速开始、原生能力对照表（含字体排版 / 开场 Logo / 四类菜单 / 多套 UI / Steam 成就行）、NVL 混排设置、字体排版与样式边界、素材清单（名称 / 类型 / 路径 / 尺寸或时长）、功能按钮 / `stage_ui.rpy` 与 SVG 背景说明、开场 / 菜单 / 多套 UI 的入口与注意事项、**Steam 成就对接**（清单、App ID / define 冲突、运行时机制、Steam Support / Steam 启动、图标 / 稀有 / 条件说明、全部成就对照表与映射表行、真实 Steam 未验证声明）、注意事项。无成就且无合法 App ID 时不出现 Steam 章节；空白工程也不导出 `STEAM_ACHIEVEMENTS.json`。
+- `RENPY_EXPORT_README.md` 包含：目录结构（含 `stage_frontend.rpy`、菜单 / 对话 SVG、`fonts/` 与 Steam 清单）、快速开始、原生能力对照表（含字体排版 / 对话 NVL / 开场 Logo / 四类菜单 / 多套 UI / Steam 成就行）、NVL 混排设置、字体排版与样式边界、素材清单（名称 / 类型 / 路径 / 尺寸或时长）、功能按钮 / `stage_ui.rpy` 与 SVG 背景说明、开场 / 菜单 / 多套 UI 的入口与注意事项、可选对话 / NVL 界面覆盖 `say` / `nvl` / `quick_menu` 的说明、**Steam 成就对接**（清单、App ID / define 冲突、运行时机制、Steam Support / Steam 启动、图标 / 稀有 / 条件说明、全部成就对照表与映射表行、真实 Steam 未验证声明）、注意事项。无成就且无合法 App ID 时不出现 Steam 章节；空白工程也不导出 `STEAM_ACHIEVEMENTS.json`。
 
 ## Steam 成就与 Steamworks 清单
 
@@ -121,8 +121,8 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
 1. 安装 Ren'Py 8.x SDK（本项目按 8.6 文档语义设计），启动 Ren'Py Launcher。
 2. 新建一个 **1920×1080** 项目（建议空白项目，例如命名 `RainLetter`）。不要直接改动你珍视的现有项目，除非已备份。
 3. 解压 StageLab 导出的 ZIP，打开 `RENPY_EXPORT_README.md` 阅读说明。
-4. 把 ZIP 中 `game/` 目录下的**全部内容**（含 `stage_frontend.rpy` 与 `ui/generated/` 中的舞台 / 菜单按钮 SVG）复制到新项目的 `game/` 下，覆盖默认 `script.rpy`（通常会同时有默认 `gui.rpy`、`options.rpy`、`screens.rpy`：保留它们，只覆盖 / 合并脚本和素材）。
-5. 如果新建项目 / 已有项目本身带有 `label splashscreen`，而 StageLab 工程也添加了开场 Logo，请先删除或改名旧的 `label splashscreen`；StageLab 的 `stage_frontend.rpy` 会定义 `screen main_menu()`，如果目标项目自定义过同名 screen，请确认保留哪一份。
+4. 把 ZIP 中 `game/` 目录下的**全部内容**（含 `stage_frontend.rpy` 与 `ui/generated/` 中的舞台 / 菜单 / 可选对话按钮 SVG）复制到新项目的 `game/` 下，覆盖默认 `script.rpy`（通常会同时有默认 `gui.rpy`、`options.rpy`、`screens.rpy`：保留它们，只覆盖 / 合并脚本和素材）。
+5. 如果新建项目 / 已有项目本身带有 `label splashscreen`，而 StageLab 工程也添加了开场 Logo，请先删除或改名旧的 `label splashscreen`；StageLab 的 `stage_frontend.rpy` 会定义 `screen main_menu()`，启用对话界面时还会定义 `screen say` / `screen nvl` / `screen quick_menu`。如果目标项目自定义过同名 screen，请先合并并确认保留哪一份。
 6. 在 Launcher 中运行 **「检查脚本（Lint）」**，先处理所有报告项。
 7. 启动项目，按下列清单走查：
 8. 如使用 Steam 成就：阅读 README 的「Steam 成就对接」与根目录 `STEAM_ACHIEVEMENTS.json`（不需要复制进 `game/`）；在 Launcher 的 preferences → Install libraries 安装 **Steam Support**；确认目标 `options.rpy` 与 `stage_ui.rpy` 只有一处 `config.steam_appid`；在 Steamworks 后台按清单 API 名称创建成就 / 图标；由 **Steam 客户端**启动游戏并按 [steam-achievements-guide.md](steam-achievements-guide.md) 第 10 节验收（真实 Ren'Py / Steam 未在交付环境验证）。
@@ -147,6 +147,7 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
 - [ ] 闪白 / 黑边自动淡入淡出并隐藏；镜头震动 / 推拉 / 模糊结束回到正常状态；
 - [ ] 所有素材路径正确、没有缺图；字体能显示中文；
 - [ ] 字体与排版（如配置）：`game/fonts/` 已复制且文件名与 `stage_characters.rpy` 的 `font "fonts/…"` / `who_font` / `what_font` 一致；ADV 常规对白与 NVL 全屏页使用不同字体；角色独立字体 / 台词颜色覆盖全局设置；旁白自定义时 `Character(None, …)` 生效；目标工程自定义 `style` 的继承顺序、缺字与字体替换情况符合预期（**本环境未在真实 Ren'Py 验证**）；
+- [ ] 对话 / NVL 界面（如启用）：对话框、名牌、NVL 窗口的背景 / 圆角 / 描边 / 内边距 / 位置 / 缩放与「对话界面」页一致；名牌可关闭；`who` / `what` / `namebox` 显示正确；NVL 行距与 `items` 可操作；快捷按钮动作生效；目标工程默认 `quick_menu` 不重复显示；多套 UI 时切到对应套件后界面改变；`style_prefix` / `gui.rpy` 继承顺序与目标工程自有 `say` / `nvl` / `quick_menu` 扩展无冲突（**本环境未在真实 Ren'Py 验证**）；
 - [ ] 存档 / 读档 / 回滚后变量与剧情表现正常（`default` 会参与存档与回滚）。
 - [ ] Steam 成就（如有）：`config.steam_appid` 仅一处定义；在 Steam 客户端启动并安装 Steam Support 后，触发各成就在 interaction 开始时解锁 / `achievement.sync()`；已解锁成就在变量回落或重启后保持；成就浏览 screen 图标（56×56）与 `· 稀有` 显示正确；Steam 端成就与 Steamworks 后台一致（**本环境未验证真实 Steam**）；
 
@@ -154,15 +155,15 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
 
 不要直接覆盖已有 `script.rpy`，推荐合并：
 
-1. 把 `stage_characters.rpy`、`stage_variables.rpy`、`stage_transforms.rpy`、`stage_effects.rpy`、`stage_ui.rpy`、`stage_frontend.rpy` 复制进 `game/`，并把 `ui/generated/` 下的舞台按钮与菜单按钮 SVG 一起复制；若使用了「字体与排版」，再把 `fonts/` 下的字体素材复制进 `game/fonts/`。如果目标项目已有同名文件，请逐段合并。
+1. 把 `stage_characters.rpy`、`stage_variables.rpy`、`stage_transforms.rpy`、`stage_effects.rpy`、`stage_ui.rpy`、`stage_frontend.rpy` 复制进 `game/`，并把 `ui/generated/` 下的舞台 / 菜单按钮与可选对话窗口 / 快捷按钮 SVG 一起复制；若使用了「字体与排版」，再把 `fonts/` 下的字体素材复制进 `game/fonts/`。如果目标项目已有同名文件，请逐段合并。
 2. 把每个 `label stage_*:` 块复制到你的脚本中，或把 `script.rpy` 中的舞台 label 整体拷贝进来。
 3. 把 `label start:` 的内容合并到你的入口（例如把 `jump stage_classroom_dusk` 放到你的 start 中），**不要保留两个 `label start:`**。
 4. 复制 `bg/ sprites/ ui/ bgm/ sfx/` 与手写脚本（避免与现有文件同名覆盖；如冲突，重命名素材与脚本中的路径；注意保留 `ui/generated/` 与 `stage_ui.rpy` / `stage_frontend.rpy` 中 `Frame(...)` 路径一致）。
 5. 检查以下全局命名是否冲突：
    - 角色变量：`narrator_nvl`、`me`、`akari`、`akari_nvl`、`shizuku`、`shizuku_nvl` 等；
    - 变量：`route_akari`、`route_shizuku`、`affection_akari`、`affection_shizuku`、`courage`、`remembered_rain`；
-   - 变换：`fx_shake`、`fx_zoom`、`fx_blur`、`fx_flash_alpha`、`fx_bar_fade`；
-   - screen：`fx_flash`、`fx_letterbox`；
+   - 变换：`fx_shake`、`fx_zoom`、`fx_blur`、`fx_flash_alpha`、`fx_bar_fade`；启用对话界面时还有 `stagelab_dialogue_<mode>_<window|namebox>_<slug>`；
+   - screen：`fx_flash`、`fx_letterbox`；启用对话界面时还可能与 `say`、`nvl`、`quick_menu`、`stagelab_say_*`、`stagelab_nvl_*` 冲突；
    - 功能 / 按钮 screen：`stagelab_feature_*`、`stagelab_ui_*`（StageLab 自动生成；与目标项目已有 screen 冲突时需重命名）；
    - 开场 / 菜单 screen 与 label：`stagelab_splash_logo_*`、`stagelab_menu_*`、`label splashscreen`、`screen main_menu`、`stagelab_ui_<set>_<stage>`；如果目标项目已有自己的 `label splashscreen` 或 `screen main_menu`，只保留一份（见下方问题表）；
    - 成就数据 / 辅助函数：`stagelab_feature_*_data`、`*_rows`、`*_progress`；
@@ -194,6 +195,9 @@ StageLab 有两条把内容送到 Ren'Py 的路径：**ZIP 导出**（本指南�
 | 主菜单仍是默认样式 / `screen main_menu` 行为异常 | 检查 `stage_frontend.rpy` 是否已复制且未被覆盖；目标项目是否也定义了 `screen main_menu`（只保留一份并确认加载顺序）；Lint 是否报告 screen 相关错误；菜单 / 界面数据是否为空 |
 | `stage_frontend.rpy` 报 `Preference(...)` / `Start()` / `MainMenu` / `Quit` 错误 | 这些是 Ren'Py 内置 Screen Action / Preference 动作。确认目标 Ren'Py 版本为 8.x 且 `Preference("display" / "skip" / "transitions", ...)` 参数与官方一致；检查是否有人工改写过 `stage_frontend.rpy`（覆盖） |
 | 多套 UI 备用条件报 `NameError` / 永远不命中 | 备用条件里引用的变量没有在目标项目中声明（工程中应在「变量」页声明）；补齐 `stage_variables.rpy` 的 `default` 或目标项目变量后再 Lint / 实机验证。游戏进行中不依赖备用条件，如需切换请用时间轴「UI切换」点 |
+| 启用对话界面后没有出现自定义对话框 / NVL | 确认「对话界面」页顶部「启用自定义界面」开关为开、导出了最新 `stage_frontend.rpy`，且目标工程没有同名 `say` / `nvl` screen 覆盖它；检查 `ui/generated/stagelab_dialogue_*` 与快捷按钮 SVG 是否一起复制；运行 Lint 查看 screen / Frame 报错 |
+| 快捷按钮重复 / 原生快捷菜单仍出现 | 启用对话界面会生成空 `screen quick_menu(): pass` 覆盖目标工程默认快捷菜单；如果目标项目或其它插件重新定义了 `quick_menu` / 在 `say` / `nvl` 中追加 `use quick_menu`，请合并或关闭本开关；按钮动作中的 `history` / `save` / `load` / `preferences` 依赖目标工程同名 screen |
+| 自定义 `say` / `nvl` 后 displayable id 或样式异常 | 目标工程自定义过 `screens.rpy` 的 `say` / `nvl` 时先检查 `window` / `what` / `who` / `namebox` 是否被同名覆盖与 `style_prefix` 继承顺序；真实 Ren'Py 的 screen 重绘 / 存档 / 加载顺序未在交付环境验证，请用 Lint 与实机逐项确认 |
 | 菜单 / 开场图片不显示或比例不对 | 检查开场 Logo 与菜单背景的素材类型（必须是图片）并确认素材已复制；Logo 与菜单背景均按原始像素尺寸显示，不缩放，建议按 1920×1080 设计准备素材 |
 | SVG 在目标环境显示异常 | Ren'Py 8.x 支持 SVG，但某些平台 / 导出方式可能不理想；可上传 PNG / WEBP 替换背景与立绘（素材库允许上传常见位图与 SVG） |
 
@@ -464,6 +468,58 @@ screen stagelab_menu_pause():
 - **时间轴 UI 切换**：多套 UI 或存在 `ui_switch` 时 `stage_ui.rpy` 生成 `default stagelab_active_ui_set = ""`，`script.rpy` 的 `label start` 写入第一套 UI 的 slug；每个切换点生成 `$ stagelab_active_ui_set = "<目标 slug>"`，同一时刻的切换点先于其他事件执行。变量跨舞台保持、随存档 / 回滚保存；舞台 label 不重置它。目标套件缺失时回退第一套并报 `ui-switch-target`；备用 `condition` 只作为活动 UI 为空时的回退。
 - **菜单按钮 SVG**：导出 ZIP 时 `getGeneratedFrontendAssets(project)` 为每个有效菜单按钮生成 `ui/generated/stagelab_button_<按钮 id>_{idle,hover}.svg`（与舞台按钮同一命名规则与 96×96 9-slice 源图）；`stage_frontend.rpy` 用 `Frame(...)` 引用它们。这些 SVG 不受手动覆盖文本文件的影响，导出时始终按当前数据生成。
 - **注意**：以上 screen / action 均按 Ren'Py 8.x 文档编写并由生成器单元测试检查关键片段；本环境未安装 Ren'Py SDK，尚未运行官方 Lint 或实机。`stage_frontend.rpy` 的 `key "game_menu"` 只在浮层显示时关闭浮层，没有生成打开菜单的按键、音频暂停或自动弹出逻辑；游戏进行中 / 暂停菜单的入口按钮来自「界面」页的功能与舞台按钮（`settings_menu` / `ingame_menu` / `pause_menu`）。`key "game_menu"`、`Hide`/`Show` 顺序与 `Preference(...)` 等都需要在 Ren'Py 中按 [menus-and-splash-guide.md](menus-and-splash-guide.md) 的清单实机验收。
+
+### 对话 / NVL 界面（启用时）
+
+默认 `Project.dialogueUi.enabled = false`，此时不会生成任何 `say` / `nvl` 覆盖。启用后 `stage_frontend.rpy` 末尾追加：
+
+```renpy
+transform stagelab_dialogue_adv_window_default:
+    xpos 960
+    ypos 885.6
+    xanchor 0.5
+    yanchor 0.5
+    zoom 1
+
+screen stagelab_say_default(who, what):
+    style_prefix "say"
+    window:
+        id "window"
+        at stagelab_dialogue_adv_window_default
+        xysize (1400, 240)
+        background Frame("ui/generated/stagelab_dialogue_adv_default_window.svg", 22, 22)
+        padding (48, 48, 48, 48)
+        text what id "what":
+            yalign 0.5
+    if who is not None:
+        window:
+            id "namebox"
+            style "namebox"
+            at stagelab_dialogue_adv_namebox_default
+            xysize (280, 60)
+            background Frame("ui/generated/stagelab_dialogue_adv_default_namebox.svg", 16, 16)
+            padding (0, 0, 0, 0)
+            text who id "who":
+                xalign 0.5
+                yalign 0.5
+    if not renpy.variant("small"):
+        add SideImage() xalign 0.0 yalign 1.0
+    # 每个快捷按钮：button + xpos/ypos/xanchor/yanchor/xysize/background/hover_background/action/text
+
+screen say(who, what):
+    use stagelab_say_default(who, what)
+
+screen quick_menu():
+    pass
+```
+
+- 每套 UI 生成 `screen stagelab_say_<slug>(who, what)` 与 `screen stagelab_nvl_<slug>(dialogue, items=None)`；多套 UI 时入口 `screen say` / `screen nvl` 先按活动 `stagelab_active_ui_set` 选择，再以默认套件兜底；单套 UI 直接 `use`。
+- 面板背景：图片素材 → `Frame("<fileName>", imageBorder, imageBorder)`；否则用生成的 96×96 SVG 9-slice。缩放比例写入 ATL `zoom`；位置 / 基础尺寸 / 内边距 / 名牌分别映射到 transform、`xysize`、`padding`、`namebox`。
+- NVL 使用 `style_prefix "nvl"`、`window id "window"`、`vbox id "vbox"`、`for d in dialogue` 的 `d.window_id` / `d.who_id` / `d.what_id`、`spacing` 与 `if items:` 的 `textbutton i.caption action i.action`。
+- 快捷按钮使用 Ren'Py 动作（`ShowMenu(...)`、`Skip()`、`Preference(...)`、`QuickSave()`、`HideInterface()` 等）；`history` / `save` / `load` / `preferences` 依赖目标工程对应 screen。
+- 空 `screen quick_menu(): pass` 覆盖目标工程默认快捷菜单，避免与自定义按钮重复；如目标工程有自定义 `quick_menu` 扩展，请先合并 / 关闭本开关。
+- 资源：`ui/generated/stagelab_dialogue_<mode>_<slug>_<window|namebox>.svg`（无图片背景时）与 `..._btn_<buttonId>_{idle,hover}.svg`；ZIP 导出会写入 `game/ui/generated/`。
+- **注意**：`screen say` / `screen nvl` 会与目标工程 `screens.rpy` 中的同名 screen 发生覆盖，与目标项目自有 `say` / `nvl` / `quick_menu` 扩展的加载顺序、displayable id、`style_prefix`、9-slice 与 NVL `items` 需要真实 Ren'Py Lint / 实机确认；本环境未验证。
 
 ### 来自「墨稿」写作 PWA 的剧稿
 

@@ -1,6 +1,6 @@
 # Ren酱Now!!!
 
-> 面向 Ren'Py 8.x 的 **Web 可视化舞台编辑器 / 导演台**：把每一个舞台当作一条多轨演出——背景、立绘、UI 叠加、ADV 对白、插入式 NVL 全文页、BGM、音效、镜头特效与路线选择共享同一条时间轴；另带 **右键快捷编辑**（右键舞台属性 / 删除；右键对白快速编辑、一键添加预制演出效果与音效）、**字体与排版**（上传 TTF / OTF，为 ADV 常规舞台与 NVL 全屏文字页分别指定字体，并为每个说话角色设置独立字体、姓名颜色与台词颜色）、**游戏内 UI 套件切换**（新游戏默认使用第一套 UI 并持续生效；在时间轴放置「UI切换」坐标点选择下一套 UI 后，舞台 / 菜单 / 舞台按钮持续使用该套件，直到下一个切换点）、**UI 自定义编辑器**（把成就浏览库、存档 / 读档 / 设置、菜单入口或自定义功能做成按钮导入任意舞台）、**开场工作室 Logo + 开始 / 设置 / 游戏进行中 / 暂停四类自定义菜单 + 多套 UI 套件**、**Steam 成就编辑器**（App ID、Steam API 名称、名称 / 描述、稀有标记、图标、解锁条件、成就墙与 Steamworks 清单）、**本机 Ren'Py SDK 开发对接**（配置 SDK 与目标工程后直接同步、Lint、启动游戏），以及 **「墨稿」手机写作 App**（Android 友好 PWA），在手机上积累灵感、写简易剧本后一键导入编辑器。最后导出带中文原生类型注释的 Ren'Py 脚本、Steamworks 成就对照清单与完整素材工程。
+> 面向 Ren'Py 8.x 的 **Web 可视化舞台编辑器 / 导演台**：把每一个舞台当作一条多轨演出——背景、立绘、UI 叠加、ADV 对白、插入式 NVL 全文页、BGM、音效、镜头特效与路线选择共享同一条时间轴；另带 **右键快捷编辑**（右键舞台属性 / 删除；右键对白快速编辑、一键添加预制演出效果与音效）、**字体与排版**（上传 TTF / OTF，为 ADV 常规舞台与 NVL 全屏文字页分别指定字体，并为每个说话角色设置独立字体、姓名颜色与台词颜色）、**游戏内 UI 套件切换**（新游戏默认使用第一套 UI 并持续生效；在时间轴放置「UI切换」坐标点选择下一套 UI 后，舞台 / 菜单 / 舞台按钮持续使用该套件，直到下一个切换点）、**对话界面页**（按 UI 套件可视化编辑游戏内对话框、名牌、NVL 文字页与快捷按钮的位置 / 尺寸 / 缩放，启用后覆盖 `say` / `nvl` screen）、**UI 自定义编辑器**（把成就浏览库、存档 / 读档 / 设置、菜单入口或自定义功能做成按钮导入任意舞台）、**开场工作室 Logo + 开始 / 设置 / 游戏进行中 / 暂停四类自定义菜单 + 多套 UI 套件**、**Steam 成就编辑器**（App ID、Steam API 名称、名称 / 描述、稀有标记、图标、解锁条件、成就墙与 Steamworks 清单）、**本机 Ren'Py SDK 开发对接**（配置 SDK 与目标工程后直接同步、Lint、启动游戏），以及 **「墨稿」手机写作 App**（Android 友好 PWA），在手机上积累灵感、写简易剧本后一键导入编辑器。最后导出带中文原生类型注释的 Ren'Py 脚本、Steamworks 成就对照清单与完整素材工程。
 
 > **AI 协作者**：先读 [AGENTS.md](AGENTS.md)（硬约束、架构、验证命令、截图规范）与 [HANDOFF.md](HANDOFF.md)（当前状态与待办）；`CLAUDE.md` 只是入口指针。
 
@@ -12,17 +12,17 @@
 
 | 文档 | 内容 |
 |---|---|
-| [使用说明](docs/user-guide.md) | 安装、界面导览、八大页面、核心功能逐步操作、Steam 成就配置、从零做一个舞台、快捷键、主题与 Tooltip、数据保存与迁移 |
-| [UI 自定义编辑器与功能按钮](docs/ui-editor-guide.md) | 分辨率 / 比例 / 按钮尺寸参考、1920×1080 拖拽缩放预览、功能库（成就浏览库 / 存档 / 读档 / 设置 / 三种菜单入口 / 自定义）、按钮按舞台与 UI 套件导入、生成 screen 与 SVG 背景、体检与边界 |
+| [使用说明](docs/user-guide.md) | 安装、界面导览、九大页面、核心功能逐步操作、Steam 成就配置、从零做一个舞台、快捷键、主题与 Tooltip、数据保存与迁移 |
+| [UI 自定义编辑器与功能按钮](docs/ui-editor-guide.md) | 对话 / NVL 界面页（按 UI 套件编辑对话框、名牌、NVL 窗口与快捷按钮）、分辨率 / 比例 / 按钮尺寸参考、1920×1080 拖拽缩放预览、功能库（成就浏览库 / 存档 / 读档 / 设置 / 三种菜单入口 / 自定义）、按钮按舞台与 UI 套件导入、生成 screen 与 SVG 背景、体检与边界 |
 | [开场 Logo、菜单与多套 UI 指南](docs/menus-and-splash-guide.md) | 开场 Logo 与 `label splashscreen`、四类菜单画面 / 按钮 / 动作、浮层入口与开关顺序（含 Esc / 右键关闭）、多套 UI 的默认 / 时间轴坐标点切换与备用条件、舞台按钮分发、生成命名、导入冲突与 Ren'Py 验收清单 |
-| [Steam 成就编辑器指南](docs/steam-achievements-guide.md) | 第 8 个「成就」页面、Steam API 名称 / 稀有 / 图标 / 解锁条件 / App ID、成就墙与 Steamworks 对照清单、`achievement.register/grant/sync` 生成代码、清单 JSON 与真实 Steam 验收 |
+| [Steam 成就编辑器指南](docs/steam-achievements-guide.md) | 第 6 个「成就」页面、Steam API 名称 / 稀有 / 图标 / 解锁条件 / App ID、成就墙与 Steamworks 对照清单、`achievement.register/grant/sync` 生成代码、清单 JSON 与真实 Steam 验收 |
 | [本机 Ren'Py SDK 开发对接指南](docs/renpy-sdk-integration-guide.md) | 从顶部 / 工程菜单 / 导出弹窗打开「Ren'Py 开发对接」，配置 SDK 与目标工程，文件夹选择，直接同步与 `.stagelab-backup/` 备份，核心文件保护，Lint / 启动与调试日志，本机安全边界、排错与真实 SDK 验收清单 |
 | [墨稿写作 PWA 与 StageLab 导入](docs/writer-app-guide.md) | 手机浏览器 / PWA 使用方式、灵感便签与简写剧本格式、`.stagewriter.json` 导出、导入 StageLab（新建工程 / 追加）、角色 / 选项 / 占位背景 / 灵感注释映射、PWA 离线、数据与备份 |
 | [导出与 Ren'Py 接入指南](docs/export-and-renpy-guide.md) | 导出选项、ZIP 结构、导入 Ren'Py 8.x 的步骤、生成语法逐项对照、冲突处理与 Lint 验收清单；ZIP 导出与直接同步的对比 |
 | [数据结构与生成脚本参考](docs/data-and-script-reference.md) | Project / Stage / Event / Asset / Character / Variable 全字段、默认值、事件时间语义、预览规则、表达式子集、全部体检规则 |
 | [技术架构](docs/architecture.md) | 技术栈、数据流、状态与撤销、编译器 / 预览 / 时间轴 / 路线图 / 主题 / Tooltip 实现、扩展指南 |
 | [API 与模块参考](docs/api-reference.md) | 库函数、Store Action、组件、数据属性、测试工具 |
-| [测试与验收](docs/testing-and-acceptance.md) | 108 项单测、28 步 E2E 与 `check:renpy` 隔离自检明细、36 张截图（01–22、25–36）清单、Ren'Py / Steam 验收清单、已知缺口 |
+| [测试与验收](docs/testing-and-acceptance.md) | 111 项单测、29 步 E2E 与 `check:renpy` 隔离自检明细、37 张截图（01–22、25–37）清单、Ren'Py / Steam 验收清单、已知缺口 |
 | [FAQ 与排错](docs/faq-troubleshooting.md) | 安装、存储、主题 / Tooltip、NVL、Steam 成就、脚本覆盖、导出、E2E、性能的常见问题 |
 | [一键启动、日志与终端](docs/launcher-and-terminal.md) | `StageLab.bat` 双击启动、端口 / 环境变量、页面内日志与终端、内置 / 系统命令、导出日志、API 与安全模型 |
 | [Ren'Py 文档阅读笔记](docs/renpy-doc-notes.md) | 官方章节出处、设计推导与取舍 |
@@ -35,6 +35,7 @@
 - [一键启动与日志终端](#一键启动与日志终端)
 - [UI 自定义编辑器与功能按钮](#ui-自定义编辑器与功能按钮)
 - [开场菜单、四类菜单与多套 UI](#开场菜单四类菜单与多套-ui)
+- [对话界面：按 UI 套件自定义 ADV 与 NVL](#对话界面按-ui-套件自定义-adv-与-nvl)
 - [Steam 成就编辑器](#steam-成就编辑器)
 - [本机 Ren'Py SDK 开发对接](#本机-renpy-sdk-开发对接)
 - [墨稿写作 PWA 与导入](#墨稿写作-pwa-与导入)
@@ -183,9 +184,25 @@ Ren'Py 本身是一套强大的脚本文本引擎，但「这个舞台的演出�
 
 > ⚠️ 本环境没有 Ren'Py SDK：这些 screen / action 按 Ren'Py 8.x 文档生成，并通过生成器单元测试与浏览器 E2E 检查，**尚未运行 Ren'Py Lint 或实机**。`main_menu` 覆盖、`label splashscreen` 冲突、`Preference(...)`、modal 浮层与多套 UI 的活动变量 / 备用条件请按 [docs/menus-and-splash-guide.md](docs/menus-and-splash-guide.md) 的清单验收。
 
+## 对话界面：按 UI 套件自定义 ADV 与 NVL
+
+顶部 **对话界面** 页（第 5 个导航标签）专门编辑游戏内对话与 NVL 界面：每套 UI 各自拥有对话框、名牌、NVL 文字窗口与快捷按钮。它不替换「开场菜单」页的菜单 / Logo 编辑，而是与那两页共享当前 UI 套件选择。
+
+![对话 / NVL 界面套件编辑器](screenshots/37-dialogue-ui.png)
+
+- **三种编辑对象**：「对话框」与「名牌」对应 ADV 的 `say` screen；「NVL 窗口」对应 `nvl` screen；快捷按钮按模式（ADV / NVL）各自保存，默认各 6 个（历史 / 跳过 / 自动 / 存档 / 读档 / 设置）。
+- **默认位置与缩放**：面板使用归一化中心 X / Y（相对 1920×1080）、基础宽高（设计像素）与整体缩放比例；在画布上拖动移动、拖右下角手柄改基础尺寸（`Shift` 吸附 8px），或在右侧直接输入数值。「恢复默认位置与缩放」只重置几何，不覆盖你的背景 / 颜色配置。
+- **外观**：可选一张图片素材作为 `Frame()` 9-slice 背景，或使用背景色 / 不透明度 / 描边色 / 描边宽度 / 圆角 / 内边距生成 96×96 SVG；名牌可单独关闭；按钮可改文案、Ren'Py 动作、位置 / 宽高、四色、描边、圆角与字号，并支持复制 / 删除。
+- **可复用快捷按钮动作**：回退 `Rollback()`、历史 `ShowMenu("history")`、跳过 `Skip()`、自动 `Preference("auto-forward", "toggle")`、存档 / 读档 `ShowMenu("save" / "load")`、快速存读档 `QuickSave()` / `QuickLoad()`、设置 `ShowMenu("preferences")`、隐藏 `HideInterface()`。history / save / load / preferences 仍依赖目标工程存在对应 screen（Ren'Py 默认 GUI 具备）。
+- **启用开关**：`Project.dialogueUi.enabled` 默认关闭，此时预览可用，但导出不会生成 `say` / `nvl` 覆盖，也不会改动目标工程。开启后 `stage_frontend.rpy` 会追加每套 UI 的 `screen stagelab_say_<slug>(who, what)` / `screen stagelab_nvl_<slug>(dialogue, items=None)`、ATL 放置 / 缩放 transform、内嵌快捷按钮，以及原生入口 `screen say` / `screen nvl`（多套 UI 按活动 `stagelab_active_ui_set` 分发，单套 UI 直接 `use`）和一个空的 `screen quick_menu(): pass`（抑制目标工程默认快捷菜单，避免重复）。
+- **资源**：无图片背景时生成 `ui/generated/stagelab_dialogue_<mode>_<slug>_<window|namebox>.svg`；每个快捷按钮生成 `..._btn_<buttonId>_{idle,hover}.svg`。启用后这些 SVG 随 ZIP 一起导出。
+- **NVL**：可调窗口背景、位置 / 缩放与段落行距（`spacing`），支持 `items` 菜单项；文字字体与颜色继续使用「字体与排版」/「角色管理」。
+
+> ⚠️ 真实 Ren'Py 中覆盖 `say` / `nvl` 后的 screen 重绘、`use` + displayable id（`window` / `what` / `who` / `namebox`）查找、目标工程 `style_prefix` / `gui.rpy` 加载顺序、`quick_menu` 覆盖与 NVL `items` 行为**尚未实机验证**；E2E 第 27 步只检查编辑器交互与生成文本。启用前请先阅读 [docs/ui-editor-guide.md](docs/ui-editor-guide.md) 的「对话 / NVL 界面页」与 [docs/export-and-renpy-guide.md](docs/export-and-renpy-guide.md) 的验收说明。
+
 ## Steam 成就编辑器
 
-顶部导航新增第 8 个页面 **「成就」**（在「开场菜单」与「素材库」之间，`AppTab` 新增 `achievements`），打开 **「成就编辑器」**（`STEAM ACHIEVEMENTS`）。它用三栏统一管理 Steam 成就：左栏 Steam 对接 / 成就库 / 成就列表；中栏 **成就墙预览** 与 **Steamworks 清单**；右栏成就检查器。旧「界面」页的成就浏览库编辑保留，两处编辑同一份数据，但 Steam 字段（App ID、API 名称、稀有、图标、清单）在「成就」页配置，界面页有说明与 **「前往『成就』页」** 按钮。完整说明见 [docs/steam-achievements-guide.md](docs/steam-achievements-guide.md)。
+顶部第 6 个页面 **「成就」**（在「对话界面」与「素材库」之间，`AppTab` 新增 `achievements`），打开 **「成就编辑器」**（`STEAM ACHIEVEMENTS`）。它用三栏统一管理 Steam 成就：左栏 Steam 对接 / 成就库 / 成就列表；中栏 **成就墙预览** 与 **Steamworks 清单**；右栏成就检查器。旧「界面」页的成就浏览库编辑保留，两处编辑同一份数据，但 Steam 字段（App ID、API 名称、稀有、图标、清单）在「成就」页配置，界面页有说明与 **「前往『成就』页」** 按钮。完整说明见 [docs/steam-achievements-guide.md](docs/steam-achievements-guide.md)。
 
 | 成就编辑器（E2E 运行后的状态） | Steamworks 清单（同一状态） |
 |---|---|
@@ -206,7 +223,7 @@ Ren'Py 本身是一套强大的脚本文本引擎，但「这个舞台的演出�
 
 ## 本机 Ren'Py SDK 开发对接
 
-顶部工具栏右侧的链接图标（`aria-label="Ren'Py 对接"`）、工程菜单 **「Ren'Py 对接与调试…」** 与导出弹窗底部的 **「Ren'Py 对接…」** 都会打开 **「Ren'Py 开发对接」** 弹窗（3 节：配置路径 / 同步与调试 / 调试输出）。配置本机 Ren'Py SDK 与目标工程后，可把当前 StageLab 工程直接同步进目标工程 `game/`，并在编辑器内调用 SDK 运行 **Lint** 或 **启动游戏**。该功能**只在本机启动器**（`StageLab.bat` / `npm run preview` / `npm run launch`）下可用，静态托管与局域网模式不可用；它是模态弹窗，不占标签页（当前顶部导航共 8 个页面，新增的是「成就」页）。完整说明见 [docs/renpy-sdk-integration-guide.md](docs/renpy-sdk-integration-guide.md)。
+顶部工具栏右侧的链接图标（`aria-label="Ren'Py 对接"`）、工程菜单 **「Ren'Py 对接与调试…」** 与导出弹窗底部的 **「Ren'Py 对接…」** 都会打开 **「Ren'Py 开发对接」** 弹窗（3 节：配置路径 / 同步与调试 / 调试输出）。配置本机 Ren'Py SDK 与目标工程后，可把当前 StageLab 工程直接同步进目标工程 `game/`，并在编辑器内调用 SDK 运行 **Lint** 或 **启动游戏**。该功能**只在本机启动器**（`StageLab.bat` / `npm run preview` / `npm run launch`）下可用，静态托管与局域网模式不可用；它是模态弹窗，不占标签页（当前顶部导航共 9 个页面，新增的是「对话界面」页）。完整说明见 [docs/renpy-sdk-integration-guide.md](docs/renpy-sdk-integration-guide.md)。
 
 | Ren'Py 开发对接（fake SDK 演示环境） | 文件夹选择器 |
 |---|---|
@@ -268,7 +285,7 @@ npm run preview:vite # 原始 Vite preview（仅静态，终端仅内置命令�
 
 **想在本机 Ren'Py SDK 里直接调试**：用 `StageLab.bat` 或 `npm run preview` 启动后，点击顶部链接图标 **Ren'Py 对接**（或工程菜单「Ren'Py 对接与调试…」/ 导出弹窗「Ren'Py 对接…」），在弹窗里配置 SDK 根目录与目标工程根目录并「保存并检测」，然后即可 **同步并启动游戏**、**同步并 Lint** 或 **仅同步**。该功能只在本机启动器下可用（静态托管 / 局域网不可用），不能替代 Ren'Py 实机验收；首次配置、备份、核心文件保护与真实 SDK 验收清单见 [docs/renpy-sdk-integration-guide.md](docs/renpy-sdk-integration-guide.md)。
 
-**想配置 Steam 成就**：打开顶部第 8 个 **「成就」** 页：填写 Steam App ID、编辑成就名称 / 描述 / 小图标 / 稀有标记 / 解锁条件 / Steam API 名称；在「成就墙预览」查看初始变量下的解锁状态，在「Steamworks 清单」核对并下载 `<工程名>-steam-achievements.json`。生成代码在 `stage_ui.rpy`；真实 Steam 同步需安装 Steam Support、由 Steam 客户端启动并在 Steamworks 后台按 API 名称创建成就（本环境未验证）。详见 [docs/steam-achievements-guide.md](docs/steam-achievements-guide.md)。
+**想配置 Steam 成就**：打开顶部第 6 个 **「成就」** 页：填写 Steam App ID、编辑成就名称 / 描述 / 小图标 / 稀有标记 / 解锁条件 / Steam API 名称；在「成就墙预览」查看初始变量下的解锁状态，在「Steamworks 清单」核对并下载 `<工程名>-steam-achievements.json`。生成代码在 `stage_ui.rpy`；真实 Steam 同步需安装 Steam Support、由 Steam 客户端启动并在 Steamworks 后台按 API 名称创建成就（本环境未验证）。详见 [docs/steam-achievements-guide.md](docs/steam-achievements-guide.md)。
 
 ## 五分钟上手（演示工程《雨停之后》）
 
@@ -283,7 +300,7 @@ npm run preview:vite # 原始 Vite preview（仅静态，终端仅内置命令�
 
 ### 全局
 
-- 顶部：工程菜单（新建 / 导入 / 导出 JSON / 导出 ZIP / 角色管理 / 字体与排版 / Ren'Py 对接与调试 / 重载演示工程）、主功能导航（共 8 页：舞台 / 路线图 / 界面 / 开场菜单 / 成就 / 素材库 / 变量 / 脚本）、自动保存状态、撤销 / 重做、工程体检、导出；右侧还有 **角色管理**、**字体与排版** 与 **Ren'Py 对接** 图标。
+- 顶部：工程菜单（新建 / 导入 / 导出 JSON / 导出 ZIP / 角色管理 / 字体与排版 / Ren'Py 对接与调试 / 重载演示工程）、主功能导航（共 9 页：舞台 / 路线图 / 界面 / 开场菜单 / 对话界面 / 成就 / 素材库 / 变量 / 脚本）、自动保存状态、撤销 / 重做、工程体检、导出；右侧还有 **角色管理**、**字体与排版** 与 **Ren'Py 对接** 图标。
 - 顶部最右：日志与终端开关（带错误数角标）、白天 / 黑夜主题开关（悬停会显示当前可切换到的模式）、帮助；工具按钮、时间轴、检查器、路线图、素材、变量、脚本与弹窗按钮均配有中文 Tooltip 说明。
 - 底部「日志与终端」面板（`Ctrl + 反引号`）：实时查看报错与终端输出，可运行内置命令 / 本地系统命令并导出诊断日志；详见 [docs/launcher-and-terminal.md](docs/launcher-and-terminal.md)。
 - 自动保存：改动后约 0.6s 写入浏览器 IndexedDB，可关闭页面；刷新后恢复。
@@ -313,6 +330,7 @@ npm run preview:vite # 原始 Vite preview（仅静态，终端仅内置命令�
 - **路线图**：节点 = 舞台，灰色实线 = 默认后继，彩色虚线 = 选项分支；右侧可改默认后继、选项目标、起始舞台与打开舞台，也可查看入边。
 - **界面**：功能库（成就浏览库 / 存档 / 读档 / 设置 / 设置菜单入口 / 游戏内菜单入口 / 暂停菜单入口 / 自定义功能）+ 当前舞台与 UI 套件选择 + 本舞台按钮列表 + 可拖动缩放预览 + 参考标准面板 + 按钮 / 功能属性检查器。成就浏览库与「成就」页共享同一份成就数据；Steam 字段（App ID / API 名称 / 稀有 / 图标 / 清单）请到「成就」页设置（界面页有说明与「前往『成就』页」按钮）。
 - **开场菜单**：左栏页面导航（开场工作室 Logo + 开始 / 设置 / 游戏进行中 / 暂停菜单）、开场序列 / UI 套件列表（新建、复制、上移 / 下移、删除）与套件条件；中栏静态预览；右栏 Logo / 菜单画面 / 菜单按钮检查器。
+- **对话界面**：左栏 ADV / NVL 模式导航、画布元素图层列表（对话框 / 名牌 / 快捷按钮）与共享 UI 套件列表；中栏 1920×1080 预览（示例背景舞台、参考线、拖动 / 缩放 / 对齐手柄）；右栏面板 / 名牌 / 快捷按钮检查器与 NVL 行距；顶部有「启用自定义界面」开关。
 - **成就**：左栏 Steam 对接（App ID）、成就库（新建 / 切换 / 名称）、成就列表（新建成就）；中栏「成就墙预览」与「Steamworks 清单」（下载 / 复制清单、读数卡、核对清单、全部成就行）；右栏编辑小图标、名称、描述、未解锁提示、Steam API 名称、稀有、解锁条件与生成代码对照。
 - **素材库**：卡片网格 + 详情面板。支持上传图片 / 音频 / TTF·OTF 字体、试听、复制导出路径、插入当前舞台（会在当前播放头生成事件；字体素材会打开「字体与排版」而不是插入时间轴）。
 - **变量**：卡片列表 + 变量检查器；顶部支持分类筛选。数值变量带范围条，初值位置以白色刻度标出。
@@ -334,8 +352,8 @@ npm run preview:vite # 原始 Vite preview（仅静态，终端仅内置命令�
    ├─ stage_transforms.rpy         # fx_shake / fx_zoom / fx_blur（ATL）
    ├─ stage_effects.rpy            # ui 图层 + fx_flash / fx_letterbox screen
    ├─ stage_ui.rpy                 # 功能与 UI 按钮：成就 screen / 数据、Steam 注册与自动解锁回调 + 各舞台按钮 screen
-   ├─ stage_frontend.rpy           # 开场 Logo（label splashscreen）+ 四类菜单 screen（按 UI 套件分发）
-   ├─ ui/generated/*.svg           # 舞台按钮与菜单按钮自动生成的 9-slice 背景（idle / hover）
+   ├─ stage_frontend.rpy           # 开场 Logo（label splashscreen）+ 四类菜单 screen（按 UI 套件分发）+ 可选对话 / NVL screen
+   ├─ ui/generated/*.svg           # 舞台 / 菜单按钮与可选对话窗口 / 快捷按钮的 9-slice 背景（idle / hover）
    ├─ author_note.rpy              # 手写脚本（演示工程自带）
    ├─ bg/  sprites/  ui/           # 与脚本中的路径字符串完全一致
    ├─ bgm/  sfx/
@@ -425,19 +443,19 @@ label stage_classroom_dusk:
 ## 测试与验证
 
 ```bash
-npm test             # Vitest 单元测试：108 个用例，覆盖编译 / 体检 / 预览 / 表达式 / 轨道 / 导出 / UI 切换 / 字体排版 / 右键预设 / UI / 开场与菜单 / Steam 成就 / Ren'Py 对接 / 写作导入 / 日志 / 终端
+npm test             # Vitest 单元测试：111 个用例，覆盖编译 / 体检 / 预览 / 表达式 / 轨道 / 导出 / 对话界面 / UI 切换 / 字体排版 / 右键预设 / UI / 开场与菜单 / Steam 成就 / Ren'Py 对接 / 写作导入 / 日志 / 终端
 npm run preview      # 本地启动器（含日志 / 终端 / Ren'Py 对接 API）http://127.0.0.1:4173；E2E 需要它
-npm run e2e          # Playwright + 本机 Chrome 端到端，28 步
+npm run e2e          # Playwright + 本机 Chrome 端到端，29 步
 npm run check:renpy  # Ren'Py 对接隔离自检（fake SDK；需先 build + Chrome；生成截图 29–31）
 npm run docs:check   # 文档链接 / 锚点（17 个 Markdown 文件）
 ```
 
-- **单元测试（14 个文件，108 项）**：
-  - `tests/compiler.test.ts`：原生语句、NVL 混排、菜单、注释开关、转义、覆盖文件、翻转、空白工程、时间轴 UI 切换赋值与同刻优先顺序；
+- **单元测试（14 个文件，111 项）**：
+  - `tests/compiler.test.ts`：原生语句、NVL 混排、菜单、注释开关、转义、覆盖文件、翻转、空白工程、时间轴 UI 切换赋值与同刻优先顺序、对话 / NVL 界面的生成 / 资源 / 图片背景与套件分发；
   - `tests/ui.test.ts`：按钮 / 功能命名、宽高比、颜色规范化、位置 / 尺寸夹紧、9-slice SVG、预览样式与生成路径同步；
-  - `tests/frontend.test.ts`：开场 Logo 与 `label splashscreen`、四类菜单入口与菜单按钮 SVG、hard pause / 无淡入淡出 / 空开场、多套 UI 活动分发 / 备用条件回退与舞台按钮套件命名、菜单按钮动作组合（含从暂停菜单打开设置的 `[Hide, Show]` 与 `key "game_menu"` 关闭键）、三种菜单入口功能、UI 套件条件与菜单按钮校验；
+  - `tests/frontend.test.ts`：开场 Logo 与 `label splashscreen`、四类菜单入口与菜单按钮 SVG、hard pause / 无淡入淡出 / 空开场、多套 UI 活动分发 / 备用条件回退与舞台按钮套件命名、菜单按钮动作组合（含从暂停菜单打开设置的 `[Hide, Show]` 与 `key "game_menu"` 关闭键）、三种菜单入口功能、UI 套件条件与菜单按钮校验、旧工程补齐 `dialogue` / `nvl` 与 `dialogueUi`；
   - `tests/writerImport.test.ts`：`.stagewriter.json` 校验、简写剧本解析（场景 / 旁白 / 对白 / 选项 / 目标 / 注释）、新建与追加转换、角色复用、占位背景、灵感注释文件与错误提示；
-  - `tests/validator.test.ts`：演示工程 0 错误 / 0 警告，缺失引用与非法命名的检出，镜头 / 对白重叠警告，UI 切换点目标校验；
+  - `tests/validator.test.ts`：演示工程 0 错误 / 0 警告，缺失引用与非法命名的检出，镜头 / 对白重叠警告，UI 切换点目标校验，对话 / NVL 面板与快捷按钮校验；
   - `tests/preview.test.ts`：背景 / 立绘插值 / 对白窗口 / NVL 逐行 / 分支 / 变量快照 / 特效相位 / 背景切换 / BGM 停止，默认 UI / 切换点 / 跨舞台 UI 基底；
   - `tests/expr.test.ts`：安全条件表达式求值（不执行任意代码）；
   - `tests/lanes.test.ts`：9 轨构建（含 UI 切换）、立绘与 BGM 跨度推导、重叠子行、UI 切换标记；
@@ -447,11 +465,11 @@ npm run docs:check   # 文档链接 / 锚点（17 个 Markdown 文件）
   - `tests/steamAchievements.test.ts`（14 项）：Steam API 名称推导 / 校验 / 唯一命名；成就收集、稀有与图标素材；App ID 校验与就绪度统计；图标规格（正方形 / 尺寸）；Steamworks 清单字段；`stage_ui.rpy` 的 App ID / 注册 / 自动解锁 / 同步 / 图标 / 稀有 / 注释关闭；校验器新代码（App ID、API 名称、重复、图标、内部 id 重复）；ZIP 清单 / README；无成就无 App ID 不导出清单；
   - `tests/logger.test.ts`：日志环形缓冲、快照与订阅、控制台参数格式化、诊断报告格式；
   - `tests/terminal.test.ts`：ANSI 清理与流式分线、静态托管回退、本地后端探测与令牌不外泄。
-- **端到端（28 步，`tests/e2e.mjs`）**：在 1600×1000 的真实 Chrome（headless）中验证：首屏、按钮悬停 Tooltip 的显示 / 定位 / 离开收起、调试 HUD 不遮挡、NVL 预览、分支点击跳转与变量携带、画布拖拽与撤销、选中框可见角缩放与撤销、时间轴拖动起点 / 拖右缘改时长 / 撤销、时间轴插入 NVL 与 Delete、插入镜头特效并调整强度与代码预览同步、素材抽屉双击与 HTML5 拖放、路线图节点 / 端口拖拽连线 / 默认后继 / 撤销 / 自动布局、素材选择 / 上传 / 删除 / 插入当前舞台、变量新建 / 重命名 / 删除、脚本接管 / 恢复 / 注释开关 / 新建与导入手写脚本、ZIP 下载、IndexedDB 刷新恢复、角色管理添加 / 删除 NVL 角色、帮助手册与工程菜单、白天 / 黑夜模式切换（含各页面与 CodeMirror 亮色适配、刷新后保持与切回）、**日志与终端**（捕获 console 错误并显示堆栈 / 角标、内置 `info`、系统命令 `node -v` 流式输出与退出码、导出日志下载并校验内容）、**UI 编辑器**（参考标准、选中示例按钮拖动移动 / 手柄缩放 / 数值输入 / 预设与对齐、新建「设置」功能并改名、切到天台舞台导入按钮并设置尺寸位置、成就列表增删、回到序章在舞台预览点击成就按钮查看 1/5 解锁、检查 `stage_ui.rpy` 生成内容）、**开场与菜单**（「开场菜单」页添加第 2 个 Logo / 关闭「允许点击跳过」并检查 hard pause 提示、开始菜单改标题并新增「制作人员」自定义 screen 按钮、检查暂停与设置菜单默认内容、新建「夜篇 DLC」UI 套件并设置 `route_akari` 条件与独立开始菜单、脚本页检查 `stage_frontend.rpy` 中的 `label splashscreen` / `main_menu` / 暂停入口活动与备用条件分发；截图 25–28）、**成就编辑器**（第 24 步：填写 App ID `480`、把「雨停之后」设为稀有、上传 512×512 图标并检查推荐提示、新建成就并编辑描述 / 条件、复制与删除、回到 5 个成就、检查初始变量预览与成就墙、Steamworks 清单、下载 `e2e-steam-achievements.json` 校验 appId / 数量 / rare / icon / condition、检查 `stage_ui.rpy` 的 `define config.steam_appid` / 注册 / grant / sync / 回调；截图 32–33）、**右键快捷菜单**（第 25 步：舞台右键属性 / 删除 / 字体入口，对白片段快速编辑、一键添加镜头震动与音效，预览对白右键；截图 34）、**时间轴 UI 切换**（第 26 步：默认 UI 持续生效、3.2s 切换到夜篇 DLC 后按钮隐藏且 7.5s 仍保持、5.0s 切回默认 UI 后 8.0s 仍保持；Inspector 目标选择、预览活动 UI 徽标、`stage_ui.rpy` / `stage_frontend.rpy` / `script.rpy` 生成文本；截图 36）、**字体与排版**（第 27 步：上传 `tests/fixtures/e2e-adv-sans.otf` / `e2e-nvl-serif.otf`，ADV / NVL 分设字体，角色独立字体与台词颜色 `#ffd166`，验证 FontFace 加载、预览样式与 `stage_characters.rpy` 的 style / `who_font` / `what_color`；截图 35）、**墨稿写作 PWA → StageLab**（第 28 步，430×900 手机视口新建项目 / 写两场剧本 / 格式帮助 / 灵感便签 / 导出 `.stagewriter.json` / 工程菜单导入 / 切换追加与新建模式 / 新建工程并检查舞台与事件 / 检查 `writer_notes.rpy`）。运行后截图与测试 ZIP 会更新到 `screenshots/`（E2E 对应 01–22、25–28 与 32–36，`screenshots/e2e-steam-achievements.json` 为第 24 步下载的清单；`check:renpy` 另写 29–31；当前共 36 张，原 APK 截图 23、24 已移除）；完整测试矩阵、截图清单与 Ren'Py / Steam 验收清单见 [docs/testing-and-acceptance.md](docs/testing-and-acceptance.md)。
-- **Ren'Py 对接隔离自检（`npm run check:renpy`，`scripts/check-renpy-link.mjs`）**：需要先 `npm run build` 并本机有 Chrome；在随机端口启动隔离启动器 + 临时配置目录（不触碰 `~/.stagelab`），用 fake SDK（Windows 为改名复制的 Node 可执行文件 + fake `renpy/vc_version.py`；POSIX 为 fake `renpy.sh`）与 fake 工程验证配置归一化 / 文件夹选择 / token 401、同步 / 备份 / 核心文件保护 / 路径穿越与扩展名校验、Lint 通过 + 失败 + 退出码、`run` 启动 marker、浏览器弹窗（检测结果、选择器徽标与 Esc 只关选择器、选中自动保存、**同步并启动游戏** 后目标文件与备份、核心文件保持、**运行 Lint**、日志自动滚动、无 pageerror / console error）。输出「API」「UI」两段结果；截图 `29-renpy-link-dialog.png`、`30-renpy-link-picker.png`、`31-renpy-link-sync-log.png` 来自 fake SDK / fake 工程，**不是真实 Ren'Py 安装**；同步计划仍为 78 个文件（8 脚本 + 50 SVG + 20 素材；清单 / README 不在同步计划内；演示种子没有字体与 UI 切换状态）。该自检独立于 28 步 E2E（E2E 未加入该弹窗步骤，避免依赖使用者真实 SDK 配置）。
+- **端到端（29 步，`tests/e2e.mjs`）**：在 1600×1000 的真实 Chrome（headless）中验证：首屏、按钮悬停 Tooltip 的显示 / 定位 / 离开收起、调试 HUD 不遮挡、NVL 预览、分支点击跳转与变量携带、画布拖拽与撤销、选中框可见角缩放与撤销、时间轴拖动起点 / 拖右缘改时长 / 撤销、时间轴插入 NVL 与 Delete、插入镜头特效并调整强度与代码预览同步、素材抽屉双击与 HTML5 拖放、路线图节点 / 端口拖拽连线 / 默认后继 / 撤销 / 自动布局、素材选择 / 上传 / 删除 / 插入当前舞台、变量新建 / 重命名 / 删除、脚本接管 / 恢复 / 注释开关 / 新建与导入手写脚本、ZIP 下载、IndexedDB 刷新恢复、角色管理添加 / 删除 NVL 角色、帮助手册与工程菜单、白天 / 黑夜模式切换（含各页面与 CodeMirror 亮色适配、刷新后保持与切回）、**日志与终端**（捕获 console 错误并显示堆栈 / 角标、内置 `info`、系统命令 `node -v` 流式输出与退出码、导出日志下载并校验内容）、**UI 编辑器**（参考标准、选中示例按钮拖动移动 / 手柄缩放 / 数值输入 / 预设与对齐、新建「设置」功能并改名、切到天台舞台导入按钮并设置尺寸位置、成就列表增删、回到序章在舞台预览点击成就按钮查看 1/5 解锁、检查 `stage_ui.rpy` 生成内容）、**开场与菜单**（「开场菜单」页添加第 2 个 Logo / 关闭「允许点击跳过」并检查 hard pause 提示、开始菜单改标题并新增「制作人员」自定义 screen 按钮、检查暂停与设置菜单默认内容、新建「夜篇 DLC」UI 套件并设置 `route_akari` 条件与独立开始菜单、脚本页检查 `stage_frontend.rpy` 中的 `label splashscreen` / `main_menu` / 暂停入口活动与备用条件分发；截图 25–28）、**成就编辑器**（第 24 步：填写 App ID `480`、把「雨停之后」设为稀有、上传 512×512 图标并检查推荐提示、新建成就并编辑描述 / 条件、复制与删除、回到 5 个成就、检查初始变量预览与成就墙、Steamworks 清单、下载 `e2e-steam-achievements.json` 校验 appId / 数量 / rare / icon / condition、检查 `stage_ui.rpy` 的 `define config.steam_appid` / 注册 / grant / sync / 回调；截图 32–33）、**右键快捷菜单**（第 25 步：舞台右键属性 / 删除 / 字体入口，对白片段快速编辑、一键添加镜头震动与音效，预览对白右键；截图 34）、**时间轴 UI 切换**（第 26 步：默认 UI 持续生效、3.2s 切换到夜篇 DLC 后按钮隐藏且 7.5s 仍保持、5.0s 切回默认 UI 后 8.0s 仍保持；Inspector 目标选择、预览活动 UI 徽标、`stage_ui.rpy` / `stage_frontend.rpy` / `script.rpy` 生成文本；截图 36）、**对话界面**（第 27 步：打开「对话界面」页，修改对话框基础宽度 / 缩放 / 默认 X、移动名牌、添加并编辑 / 复制 / 删除快捷按钮、检查 NVL 独立缩放、打开「启用自定义界面」开关，断言 `stage_frontend.rpy` 的 `screen say` / `screen nvl`、活动套件分发、`zoom 1.1` / `zoom 0.9`、`QuickSave()` 与 `quick_menu`；截图 37）、**字体与排版**（第 28 步：上传 `tests/fixtures/e2e-adv-sans.otf` / `e2e-nvl-serif.otf`，ADV / NVL 分设字体，角色独立字体与台词颜色 `#ffd166`，验证 FontFace 加载、预览样式与 `stage_characters.rpy` 的 style / `who_font` / `what_color`；截图 35）、**墨稿写作 PWA → StageLab**（第 29 步，430×900 手机视口新建项目 / 写两场剧本 / 格式帮助 / 灵感便签 / 导出 `.stagewriter.json` / 工程菜单导入 / 切换追加与新建模式 / 新建工程并检查舞台与事件 / 检查 `writer_notes.rpy`）。运行后截图与测试 ZIP 会更新到 `screenshots/`（E2E 对应 01–22、25–28 与 32–37，`screenshots/e2e-steam-achievements.json` 为第 24 步下载的清单；`check:renpy` 另写 29–31；当前共 37 张，原 APK 截图 23、24 已移除）；完整测试矩阵、截图清单与 Ren'Py / Steam 验收清单见 [docs/testing-and-acceptance.md](docs/testing-and-acceptance.md)。
+- **Ren'Py 对接隔离自检（`npm run check:renpy`，`scripts/check-renpy-link.mjs`）**：需要先 `npm run build` 并本机有 Chrome；在随机端口启动隔离启动器 + 临时配置目录（不触碰 `~/.stagelab`），用 fake SDK（Windows 为改名复制的 Node 可执行文件 + fake `renpy/vc_version.py`；POSIX 为 fake `renpy.sh`）与 fake 工程验证配置归一化 / 文件夹选择 / token 401、同步 / 备份 / 核心文件保护 / 路径穿越与扩展名校验、Lint 通过 + 失败 + 退出码、`run` 启动 marker、浏览器弹窗（检测结果、选择器徽标与 Esc 只关选择器、选中自动保存、**同步并启动游戏** 后目标文件与备份、核心文件保持、**运行 Lint**、日志自动滚动、无 pageerror / console error）。输出「API」「UI」两段结果；截图 `29-renpy-link-dialog.png`、`30-renpy-link-picker.png`、`31-renpy-link-sync-log.png` 来自 fake SDK / fake 工程，**不是真实 Ren'Py 安装**；同步计划仍为 78 个文件（8 脚本 + 50 SVG + 20 素材；清单 / README 不在同步计划内；演示种子没有字体与 UI 切换状态）。该自检独立于 29 步 E2E（E2E 未加入该弹窗步骤，避免依赖使用者真实 SDK 配置）。
 - **已做的浏览器检查**：1600×1000 与 1366×768 下的主要页面截图、控制台错误检查（无 pageerror / console error）、空工程流程、工程 JSON 导出再导入、端口拖拽连线、真实上传文件读取。
 
-**尚未做的验证（诚实说明）**：交付环境没有安装真实 Ren'Py SDK，因此没有运行 Ren'Py 自带的 Lint（`lint.py`）、真实 CLI 的 `lint --error-code` / `run` 或实机渲染。导出脚本是严格按 Ren'Py 8.6 文档语法编写的，并经过生成器单元测试与对导出 ZIP 内容的检查；但正式投产前，请务必把 `samples/rain-letter-renpy.zip` 解压进 Ren'Py 8.x 新建项目并执行一次「检查脚本（Lint）」，如遇到版本差异以实际 Lint 信息为准。新增的 `stage_frontend.rpy`（`label splashscreen`、`renpy.pause(..., hard=True)`、`Preference(...)`、`screen main_menu()` 覆盖、modal 浮层与多套 UI 条件 / 活动 UI 分发）与菜单按钮 SVG 同样**未在 Ren'Py 中实机验证**；E2E 第 23 步只检查编辑器交互与生成文本。**时间轴 UI 切换**的 `default stagelab_active_ui_set`、`$` 赋值、屏幕条件求值与跨舞台 / 读档保持、备用条件回退仅在生成文本 / 预览与单测中验证（E2E 第 26 步）；**真实 Ren'Py 的 screen 重绘时机、存档 / 回滚与 `main_menu` 场景下的活动 UI 行为未实机验证**。**Steam 成就**的 `achievement.register / grant / has / sync`、`config.steam_appid`、`config.start_interact_callbacks`、Steam Support 自动同步与 56×56 图标 / 稀有显示均**未在真实 Ren'Py / Steam 环境验证**；E2E 第 24 步只检查编辑、清单下载与生成文本，App ID `480` 仅作示例，且 StageLab 不调用 Steamworks 管理 API。**Ren'Py 开发对接**的自动化仅使用 fake SDK / fake 工程（`npm run check:renpy`），真实 SDK 的退出码、`--error-code` 支持、Windows 控制台捕获 / 报告文件回退与启动游戏仍待按 [docs/renpy-sdk-integration-guide.md](docs/renpy-sdk-integration-guide.md) 第 6 节验收；Steam 验收清单见 [docs/steam-achievements-guide.md](docs/steam-achievements-guide.md) 第 10 节，菜单验收清单见 [docs/menus-and-splash-guide.md](docs/menus-and-splash-guide.md)。**字体与排版**的 `style` / `Character` 字体参数仅通过单测与 E2E 的生成文本 / 浏览器 FontFace 预览验证；真实 Ren'Py 的字体加载、CJK 字形覆盖与目标工程自定义 `style` 的继承优先级**未实机验证**。
+**尚未做的验证（诚实说明）**：交付环境没有安装真实 Ren'Py SDK，因此没有运行 Ren'Py 自带的 Lint（`lint.py`）、真实 CLI 的 `lint --error-code` / `run` 或实机渲染。导出脚本是严格按 Ren'Py 8.6 文档语法编写的，并经过生成器单元测试与对导出 ZIP 内容的检查；但正式投产前，请务必把 `samples/rain-letter-renpy.zip` 解压进 Ren'Py 8.x 新建项目并执行一次「检查脚本（Lint）」，如遇到版本差异以实际 Lint 信息为准。新增的 `stage_frontend.rpy`（`label splashscreen`、`renpy.pause(..., hard=True)`、`Preference(...)`、`screen main_menu()` 覆盖、modal 浮层与多套 UI 条件 / 活动 UI 分发）与菜单按钮 SVG 同样**未在 Ren'Py 中实机验证**；E2E 第 23 步只检查编辑器交互与生成文本。**时间轴 UI 切换**的 `default stagelab_active_ui_set`、`$` 赋值、屏幕条件求值与跨舞台 / 读档保持、备用条件回退仅在生成文本 / 预览与单测中验证（E2E 第 26 步）；**真实 Ren'Py 的 screen 重绘时机、存档 / 回滚与 `main_menu` 场景下的活动 UI 行为未实机验证**。**对话界面**启用的 `screen say` / `screen nvl` 覆盖、`use` 与 displayable id（`window` / `what` / `who` / `namebox`）查找、目标工程 `style_prefix` / `gui.rpy` 加载顺序、9-slice 背景与空 `quick_menu` 覆盖同样只在单测 / 生成文本 / 浏览器预览与 E2E 第 27 步中验证，**未在真实 Ren'Py 中 Lint 或实机运行**。**Steam 成就**的 `achievement.register / grant / has / sync`、`config.steam_appid`、`config.start_interact_callbacks`、Steam Support 自动同步与 56×56 图标 / 稀有显示均**未在真实 Ren'Py / Steam 环境验证**；E2E 第 24 步只检查编辑、清单下载与生成文本，App ID `480` 仅作示例，且 StageLab 不调用 Steamworks 管理 API。**Ren'Py 开发对接**的自动化仅使用 fake SDK / fake 工程（`npm run check:renpy`），真实 SDK 的退出码、`--error-code` 支持、Windows 控制台捕获 / 报告文件回退与启动游戏仍待按 [docs/renpy-sdk-integration-guide.md](docs/renpy-sdk-integration-guide.md) 第 6 节验收；Steam 验收清单见 [docs/steam-achievements-guide.md](docs/steam-achievements-guide.md) 第 10 节，菜单验收清单见 [docs/menus-and-splash-guide.md](docs/menus-and-splash-guide.md)。**字体与排版**的 `style` / `Character` 字体参数仅通过单测与 E2E 的生成文本 / 浏览器 FontFace 预览验证；真实 Ren'Py 的字体加载、CJK 字形覆盖与目标工程自定义 `style` 的继承优先级**未实机验证**。
 
 ## 项目结构
 
@@ -479,7 +497,7 @@ renpy-stagelab/
 │  ├─ styles.css                # 全套视觉样式（含全局 Tooltip 与主题开关）
 │  ├─ theme-light.css           # 白天模式（暖色纸张）主题覆盖
 │  ├─ components/
-│  │  ├─ TopBar.tsx             # 顶部导航（8 页，含成就）、工程菜单（含字体排版 / 角色 / Ren'Py 对接）、体检、撤销重做、主题、字体与排版图标、日志与终端开关
+│  │  ├─ TopBar.tsx             # 顶部导航（9 页，含对话界面 / 成就）、工程菜单（含字体排版 / 角色 / Ren'Py 对接）、体检、撤销重做、主题、字体与排版图标、日志与终端开关
 │  │  ├─ StageWorkspace.tsx     # 舞台工作区、播放时钟、快捷键
 │  │  ├─ StageSidebar.tsx       # 舞台列表 / 素材抽屉（可拖拽）
 │  │  ├─ PreviewStage.tsx       # 单舞台预览：ADV / NVL / 分支 / FX / Debug HUD / 舞台 UI 按钮与功能预览（成就预览含图标 / 稀有）
@@ -488,6 +506,7 @@ renpy-stagelab/
 │  │  ├─ Inspector.tsx          # 各事件属性检查器 + 舞台设置 + 代码预览
 │  │  ├─ UiEditorView.tsx       # 界面页：功能库、舞台按钮、1920×1080 拖拽缩放预览、参考标准
 │  │  ├─ FrontendEditorView.tsx # 开场菜单页：开场 Logo、四类菜单、UI 套件与静态预览
+│  │  ├─ DialogueUiView.tsx     # 对话界面页：ADV / NVL 模式、画布元素与快捷按钮、UI 套件与预览 / 检查器
 │  │  ├─ AchievementsView.tsx   # 成就页：Steam App ID / 成就库 / 成就列表、成就墙、Steamworks 清单、检查器与图标上传
 │  │  ├─ WriterImportDialog.tsx # 导入写作 App 剧稿：预览、新建 / 追加、灵感注释文件
 │  │  ├─ ChoiceEditor.tsx       # 分支选项 / 条件 / 变量操作编辑器
@@ -504,10 +523,10 @@ renpy-stagelab/
 │  │  ├─ TypographyModal.tsx    # 字体与排版：TTF / OTF 上传、ADV / NVL 字体、角色字体与颜色
 │  │  ├─ ModalShell.tsx         # 共享模态壳（标题 / 关闭 / Esc / 遮罩；ModalHost 与 Ren'Py 对接弹窗共用）
 │  │  ├─ RenpyLinkDialog.tsx    # 「Ren'Py 开发对接」弹窗：配置 / 检测、文件夹选择器、同步、Lint、启动、日志
-│  │  ├─ ModalHost.tsx          # 帮助（13 步快速上手，含 Steam 成就、字体排版与 Ren'Py 对接说明）、角色、字体与排版、导出、新建工程、体检、确认、Toast；挂载 RenpyLinkDialog 与 QuickEditDialog
+│  │  ├─ ModalHost.tsx          # 帮助（14 步快速上手，含 Steam 成就、字体排版、对话界面与 Ren'Py 对接说明）、角色、字体与排版、导出、新建工程、体检、确认、Toast；挂载 RenpyLinkDialog 与 QuickEditDialog
 │  │  └─ common.tsx             # 基础控件
 │  └─ lib/
-│     ├─ compiler.ts            # 舞台 / 开场 / 菜单 → 7 个 Ren'Py 脚本（带原生类型注释）
+│     ├─ compiler.ts            # 舞台 / 开场 / 菜单 / 可选对话与 NVL → 7 个 Ren'Py 脚本（带原生类型注释）
 │     ├─ validator.ts           # 工程体检
 │     ├─ preview.ts             # 预览状态推导引擎
 │     ├─ lanes.ts               # 时间轴轨道排布
@@ -515,6 +534,7 @@ renpy-stagelab/
 │     ├─ exporter.ts            # Ren'Py ZIP / README / JSON 导出
 │     ├─ assets.ts              # 上传素材：尺寸 / 时长 / 导出路径
 │     ├─ fonts.ts               # 字体素材识别 / 引用、浏览器 FontFace 预览、ADV / NVL 字体栈
+│     ├─ dialogueUi.ts          # 对话 / NVL screen 命名、几何约束、校验上限、9-slice SVG 与资源路径
 │     ├─ factories.ts           # 默认事件 / 舞台 / 变量 / 角色工厂
 │     ├─ describe.ts            # 事件标题与类型描述
 │     ├─ logger.ts              # 日志环形缓冲、控制台 / 运行时捕获、诊断报告格式化
@@ -525,14 +545,14 @@ renpy-stagelab/
 │     ├─ renpyLink.ts           # Ren'Py 对接客户端：配置 / 状态 / 浏览、同步计划与上传、Lint / 启动 / 打开文件夹
 │     ├─ writerImport.ts        # .stagewriter.json 校验、简写剧本解析、StageLab 转换计划
 │     └─ storage.ts             # IndexedDB 持久化
-├─ tests/                       # 14 个 Vitest 文件 / 108 项 + Playwright E2E（28 步）+ 字体夹具
+├─ tests/                       # 14 个 Vitest 文件 / 111 项 + Playwright E2E（29 步）+ 字体夹具
 ├─ scripts/                     # serve.mjs 本地启动器 / 终端与 Ren'Py 对接 API；check-renpy-link.mjs；素材 / 图标生成器；export-sample.mjs；check-docs.mjs
 ├─ docs/                        # 完整文档集（入口：docs/README.md）
 ├─ CHANGELOG.md                 # 变更记录
 ├─ logs/                        # 运行期生成：server.log 后端摘要日志（已 .gitignore）
 ├─ samples/                     # 演示工程导出的干净 Ren'Py ZIP（含 STEAM_ACHIEVEMENTS.json）
 │                               # （另含 writer-demo.stagewriter.json 写作 App 示例剧稿）
-└─ screenshots/                 # 36 张截图（01–22、25–36；23/24 原 APK 截图已移除）与样例导出
+└─ screenshots/                 # 37 张截图（01–22、25–37；23/24 原 APK 截图已移除）与样例导出
 ```
 
 ## GitHub 仓库与发布
@@ -598,7 +618,7 @@ npm run preview       # 或双击 StageLab.bat
 - **NVL 视觉**：浏览器里的复古 NVL 是预览皮肤；Ren'Py 中最终外观由项目 `gui.rpy` / `screens.rpy` 的 `nvl` 界面决定。导出 README 给出了 `config.nvl_paged_rollback`、`config.empty_window = nvl_show_core` 等可选调整。
 - **字体与角色排版**：字体素材仅接受 TTF / OTF（单文件 ≤ 20MB），随 ZIP 写入 `game/fonts/`；浏览器预览使用 FontFace，若字体缺少某些字形会回退到系统字体。导出通过 `stage_characters.rpy` 的 `say_*` / `nvl_*` `style` 与 `Character(..., who_font=..., what_font=..., what_color=...)` 应用，真实加载、CJK 字形覆盖与目标工程自定义 `style` 的优先级**未在本机 Ren'Py 验证**；请在目标工程运行 Lint / 实机确认。旁白默认使用内置 `narrator` / `nvl_narrator`，只有设置独立字体或台词颜色时才会生成 `Character(None, …)`。
 - **背景与立绘格式**：演示素材为了体积使用 SVG（无文字、纯路径 / 渐变 / 形状），Ren'Py 8.x 支持 SVG；如果目标平台对 SVG 兼容性有顾虑，可在素材库上传 PNG / WEBP 并替换。演示音频为程序合成的 32kHz 单声道 16-bit WAV。
-- **未包含 Ren'Py GUI 文件**：导出不覆盖你的 `options.rpy` / `gui.rpy` / `screens.rpy`；默认对话界面沿用新建项目的 GUI，标签、颜色由 `Character(...)` 决定。开始 / 设置 / 游戏进行中 / 暂停菜单由「开场菜单」页生成到 `stage_frontend.rpy`（开始菜单会覆盖 `screen main_menu()`），但 `ShowMenu("save" / "load" / "preferences")` 仍依赖目标项目默认 GUI 的对应 screen；导出不包含 `screens.rpy` 的存档 / 读档 / 原生设置界面。若你的项目分辨率不是 1920×1080，请在新建空白工程后按实际分辨率规划位置（预览画布固定 1920×1080 设计空间，菜单 / 开场坐标为 1920×1080 设计像素）。
+- **未包含 Ren'Py GUI 文件**：导出不覆盖你的 `options.rpy` / `gui.rpy` / `screens.rpy`；默认对话界面沿用新建项目的 GUI，标签、颜色由 `Character(...)` 决定。启用「对话界面」后，`stage_frontend.rpy` 会追加自己的 `say` / `nvl` 与空 `quick_menu` 覆盖，但样式继承、displayable id 与加载顺序仍以目标工程为准。开始 / 设置 / 游戏进行中 / 暂停菜单由「开场菜单」页生成到 `stage_frontend.rpy`（开始菜单会覆盖 `screen main_menu()`），但 `ShowMenu("save" / "load" / "preferences")` 仍依赖目标项目默认 GUI 的对应 screen；导出不包含 `screens.rpy` 的存档 / 读档 / 原生设置界面。若你的项目分辨率不是 1920×1080，请在新建空白工程后按实际分辨率规划位置（预览画布固定 1920×1080 设计空间，菜单 / 开场 / 对话坐标为 1920×1080 设计像素）。
 - **浏览器容量**：上传素材限制单文件 25MB（图像）/ 30MB（音频）/ 20MB（字体），整体工程保存在 IndexedDB；大项目建议用工程 JSON + 素材独立管理或后续接后端存储。
 - **路线图**：只编辑 `nextStageId` 与选项目标连线，不直接画舞台内部时间轴；跨舞台跳转目前只有 `jump`（无 `call/return` 子程序）——如果后续需要子程序调用，可增加 `call` 边类型。
 - **导出脚本的 Lint 未执行**：见上节说明；包含新增 `stage_frontend.rpy` 的菜单 screen、`Preference(...)` 与 `label splashscreen`。

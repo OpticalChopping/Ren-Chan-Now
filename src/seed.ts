@@ -20,7 +20,7 @@ import type {
   VarOp,
 } from './types';
 import { DEMO_ASSETS } from './seedAssets.generated';
-import { makeDefaultOpening, makeDefaultUiSet } from './lib/factories';
+import { makeDefaultDialogueUiSettings, makeDefaultOpening, makeDefaultUiSet } from './lib/factories';
 
 const CREATED = '2026-12-15T10:00:00.000Z';
 
@@ -513,6 +513,7 @@ export function createSeedProject(): ProjectType {
       },
     ],
     uiSets: [makeDefaultUiSet('雨停之后', 'A LETTER AFTER THE RAIN', 'bg-classroom', Date.parse(CREATED))],
+    dialogueUi: makeDefaultDialogueUiSettings(),
     opening: makeDefaultOpening(true, Date.parse(CREATED)),
     steam: { appId: '' },
     typography: { advFontId: null, nvlFontId: null },
@@ -561,6 +562,7 @@ export function createBlankProject(name = '未命名工程'): ProjectType {
     features: [],
     uiButtons: [],
     uiSets: [makeDefaultUiSet(name, 'A NEW STORY', null, Date.parse(now))],
+    dialogueUi: makeDefaultDialogueUiSettings(),
     opening: makeDefaultOpening(false, Date.parse(now)),
     steam: { appId: '' },
     typography: { advFontId: null, nvlFontId: null },

@@ -31,7 +31,7 @@ const FILE_ROLE: Record<string, string> = {
   'stage_transforms.rpy': 'ATL 变换：fx_shake / fx_zoom / fx_blur，供 camera 特效调用。',
   'stage_effects.rpy': 'ui 图层注册 + fx_flash / fx_letterbox screen：闪白与电影黑边。',
   'stage_ui.rpy': '功能与 UI 按钮：成就数据 / 解锁函数 / 成就浏览 screen，以及每个舞台的 UI 按钮 screen。',
-  'stage_frontend.rpy': '开场与菜单：label splashscreen / 工作室 Logo、开始 / 设置 / 游戏进行中 / 暂停菜单 screen 与多套 UI 活动 / 备用条件分发。',
+  'stage_frontend.rpy': '开场与菜单：label splashscreen / 工作室 Logo、开始 / 设置 / 游戏进行中 / 暂停菜单 screen、多套 UI 活动 / 备用条件分发，以及可选的 say / nvl 对话界面覆盖。',
 };
 
 export function ScriptEditorView() {

@@ -401,6 +401,92 @@ export interface MenuScreenDef {
   updatedAt: number;
 }
 
+/** 对话 / NVL 界面编辑：ADV 对话（say）与 NVL 文字页。 */
+export type DialogueUiMode = 'adv' | 'nvl';
+
+export type DialogueQuickAction =
+  | 'rollback'
+  | 'history'
+  | 'skip'
+  | 'auto'
+  | 'save'
+  | 'load'
+  | 'quick_save'
+  | 'quick_load'
+  | 'preferences'
+  | 'hide';
+
+/**
+ * 对话框 / NVL 窗体的版面与背景。
+ * x / y 是相对于 1920×1080 的归一化中心点；width / height 是基础设计像素尺寸；
+ * scale 是额外的整体缩放（导出用 ATL 变换生效，文字会随窗体一起缩放）。
+ */
+export interface DialogueUiPanelDef {
+  backgroundAssetId: string | null;
+  backgroundColor: string;
+  borderColor: string;
+  borderWidth: number;
+  radius: number;
+  /** 0–1；纯色 / 生成 SVG 背景的不透明度（图片素材不应用该值） */
+  backgroundOpacity: number;
+  /** 文本内边距（设计像素） */
+  padding: number;
+  /** 背景图片作为 9-slice 使用时的边距；0 表示整图拉伸 */
+  imageBorder: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  scale: number;
+}
+
+export interface DialogueNameboxDef extends DialogueUiPanelDef {
+  enabled: boolean;
+}
+
+/**
+ * 对话 / NVL 界面里的快捷按钮（快捷菜单）。
+ * 位置同样以 1920×1080 设计空间归一化中心点表示，尺寸为设计像素。
+ */
+export interface DialogueUiButtonDef {
+  id: string;
+  label: string;
+  action: DialogueQuickAction;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  backgroundColor: string;
+  hoverColor: string;
+  textColor: string;
+  borderColor: string;
+  borderWidth: number;
+  radius: number;
+  fontSize: number;
+  note?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** ADV 对话界面：对话框 + 名牌 + 快捷按钮。 */
+export interface DialogueUiDef {
+  window: DialogueUiPanelDef;
+  namebox: DialogueNameboxDef;
+  buttons: DialogueUiButtonDef[];
+}
+
+/** NVL 文字页：窗口 + 快捷按钮 + 行距。 */
+export interface NvlUiDef {
+  window: DialogueUiPanelDef;
+  buttons: DialogueUiButtonDef[];
+  lineSpacing: number;
+}
+
+/** 工程级开关：只有启用后才生成 say / nvl 覆盖 screen。 */
+export interface DialogueUiSettings {
+  enabled: boolean;
+}
+
 export interface UiSetDef {
   id: string;
   /** 稳定 ASCII 标识（default / set_...），用于生成 screen 名称 */
@@ -410,6 +496,10 @@ export interface UiSetDef {
   /** 满足时启用此套 UI（StageLab 表达式子集）；非默认套件留空将不会启用 */
   condition: string;
   menus: Record<MenuKind, MenuScreenDef>;
+  /** 每个 UI 套件自己的 ADV 对话界面（对话框 / 名牌 / 快捷按钮） */
+  dialogue: DialogueUiDef;
+  /** 每个 UI 套件自己的 NVL 文字页（窗口 / 快捷按钮 / 行距） */
+  nvl: NvlUiDef;
   createdAt: number;
   updatedAt: number;
 }
@@ -476,6 +566,8 @@ export interface Project {
   uiButtons: UiButtonDef[];
   /** 多套 UI（第一套为新游戏默认；时间轴 ui_switch 改变活动套件，condition 仅作备用） */
   uiSets: UiSetDef[];
+  /** 是否启用 StageLab 自定义对话 / NVL 界面（覆盖 say / nvl screen） */
+  dialogueUi: DialogueUiSettings;
   /** 开场工作室 Logo 显示 */
   opening: OpeningConfig;
   /** Steam 对接设置（App ID）；旧工程缺省视为未配置 */
@@ -487,7 +579,7 @@ export interface Project {
   updatedAt: string;
 }
 
-export type AppTab = 'stage' | 'routes' | 'ui' | 'frontend' | 'achievements' | 'assets' | 'variables' | 'scripts';
+export type AppTab = 'stage' | 'routes' | 'ui' | 'frontend' | 'dialogue' | 'achievements' | 'assets' | 'variables' | 'scripts';
 
 export interface LintIssue {
   id: string;

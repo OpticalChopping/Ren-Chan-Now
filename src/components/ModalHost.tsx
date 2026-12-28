@@ -21,6 +21,7 @@ import {
   Lightbulb,
   ListChecks,
   MonitorPlay,
+  MessageSquare,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -99,6 +100,7 @@ function HelpModal() {
               { icon: <BookOpenText size={17} />, title: '11 · 用「墨稿」在手机上积累灵感', text: '「墨稿」是随项目附带的手机写作 App（/writer/，可安装为 PWA）。在「灵感」页随时记下片段；在「手稿」页用【场景】/ 角色名：台词 / 【选项】写简易剧本；写完后到「导出」页导出 .stagewriter.json，再在 StageLab 工程菜单里点「导入写作 App 剧稿」。或者直接在工程菜单打开写作 App。' },
               { icon: <Code2 size={17} />, title: '12 · 脚本、注释与导出', text: '「脚本」页可随时查看生成的 7 个 .rpy 原文件；进入文件直接输入即可接管为手动覆盖，自动生成不再覆盖它，可随时恢复。每条原生语句自动带中文类型注释，可一键关闭。最后点击「导出工程」下载含 game/ 脚本、素材、按钮 SVG 背景与接入说明的 Ren\'Py ZIP。' },
               { icon: <Type size={17} />, title: '13 · 字体与角色排版', text: '在工程菜单 / 顶部「字体与排版」上传 TTF / OTF 字体，为 ADV 常规舞台与 NVL 全屏文字页分别指定全局字体；在「角色管理」或字体弹窗中为每个说话角色设置独立字体、姓名颜色与台词颜色。导出时写入 stage_characters.rpy 的 style 与 Character(who_font / what_font / what_color)，字体素材复制到 game/fonts/。右键舞台也能直接打开字体与排版。' },
+              { icon: <MessageSquare size={17} />, title: '14 · 对话与 NVL 界面套件', text: '顶部「对话界面」页按 UI 套件编辑游戏内对话框、名牌、NVL 窗口与快捷按钮：可拖动或输入默认 X/Y、基础尺寸与缩放比例，设置背景图片 / 纯色 / 圆角 / 描边 / 内边距，增删快捷按钮并选择 Ren\'Py 动作。启用「自定义界面」后，stage_frontend.rpy 会生成 screen say / screen nvl 与 quick_menu 覆盖，并按活动 UI 套件分发；未启用时沿用目标工程默认界面。' },
             ].map((s) => (
               <div key={s.title} className="help-step">
                 <div className="help-step-icon">{s.icon}</div>

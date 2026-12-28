@@ -12,6 +12,7 @@ import { TooltipLayer } from './components/TooltipLayer';
 import { LogDock } from './components/LogDock';
 import { UiEditorView } from './components/UiEditorView';
 import { FrontendEditorView } from './components/FrontendEditorView';
+import { DialogueUiView } from './components/DialogueUiView';
 import { AchievementsView } from './components/AchievementsView';
 import { ensureProjectFontsLoaded } from './lib/fonts';
 
@@ -127,6 +128,7 @@ export default function App() {
         {activeTab === 'routes' && <RouteGraph />}
 {activeTab === 'ui' && <UiEditorView />}
         {activeTab === 'frontend' && <FrontendEditorView />}
+        {activeTab === 'dialogue' && <DialogueUiView />}
         {activeTab === 'achievements' && <AchievementsView />}
         {activeTab === 'assets' && <AssetLibrary />}
         {activeTab === 'variables' && <VariableManager />}

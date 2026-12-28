@@ -140,4 +140,33 @@ describe('工程体检', () => {
     expect(issues.some((i) => i.code === 'ui-switch-target')).toBe(false);
     expect(issues.some((i) => i.code === 'ui-set-condition')).toBe(false);
   });
+
+  it('对话 / NVL 界面配置：尺寸、素材、快捷按钮动作与 id 校验', () => {
+    const p = createSeedProject();
+    const dialogueUiCodes = (issues: ReturnType<typeof validateProject>) =>
+      issues.filter(
+        (i) =>
+          i.code.startsWith('dialogue-panel') ||
+          i.code.startsWith('dialogue-button') ||
+          i.code === 'dialogue-nvl-spacing',
+      );
+    expect(dialogueUiCodes(validateProject(p))).toEqual([]);
+    p.uiSets[0].dialogue.window.backgroundAssetId = 'missing-dialogue-bg';
+    p.uiSets[0].dialogue.window.scale = 9;
+    p.uiSets[0].dialogue.window.x = 2;
+    p.uiSets[0].dialogue.buttons[0].label = '';
+    (p.uiSets[0].dialogue.buttons[0] as { action: string }).action = 'invalid-action';
+    p.uiSets[0].dialogue.buttons[1].id = p.uiSets[0].dialogue.buttons[0].id;
+    p.uiSets[0].nvl.lineSpacing = 999;
+    const issues = validateProject(p);
+    const errors = new Set(issues.filter((i) => i.severity === 'error').map((i) => i.code));
+    const warnings = new Set(issues.filter((i) => i.severity === 'warning').map((i) => i.code));
+    expect(warnings.has('dialogue-panel-background')).toBe(true);
+    expect(warnings.has('dialogue-panel-scale')).toBe(true);
+    expect(warnings.has('dialogue-panel-position')).toBe(true);
+    expect(warnings.has('dialogue-button-label')).toBe(true);
+    expect(warnings.has('dialogue-nvl-spacing')).toBe(true);
+    expect(errors.has('dialogue-button-action')).toBe(true);
+    expect(errors.has('dialogue-button-id')).toBe(true);
+  });
 });

@@ -4,6 +4,31 @@
 
 > **历史说明**：下文 2026-12-19 之前关于 Android APK 的记录（构建、签名、版本、SHA-256、真机验证、APK 截图 23/24、旧文档与旧测试计数等）均为 APK 移除前的历史事实；APK 已不再构建或分发。旧条目中的文档数 / 截图数 / APK 计数为当时状态，当前状态以顶部记录与 [README.md](README.md) 为准。
 
+## 2026-12-28 · 对话界面：按 UI 套件自定义 ADV / NVL 与快捷按钮
+
+在保持 `schemaVersion: 1`、版本 `1.0.1`、7 个生成 `.rpy` 不变的前提下，新增顶部 **「对话界面」** 页（第 9 个顶层标签），把游戏内 ADV 对话框、说话人名牌、NVL 文字页与快捷按钮做成按 UI 套件保存的可视化数据，并可选地覆盖 Ren'Py 的 `say` / `nvl` screen：
+
+- **数据模型**（[types.ts](src/types.ts)、[factories.ts](src/lib/factories.ts)、[seed.ts](src/seed.ts)、[store.ts](src/store.ts)）：
+  - `Project.dialogueUi = { enabled: boolean }`（默认 `false`，显式启用才覆盖目标工程界面）；
+  - `UiSetDef.dialogue: DialogueUiDef`（`window`、`namebox`、`buttons`）与 `UiSetDef.nvl: NvlUiDef`（`window`、`buttons`、`lineSpacing`），面板含背景素材 / 背景色 / 不透明度 / 边框 / 圆角 / 内边距 / 图片九宫格边距、归一化中心 X/Y、基础宽高与整体缩放比例；快捷按钮含文案、Ren'Py 动作、位置 / 尺寸、背景 / 悬停 / 文字 / 描边色、描边 / 圆角 / 字号；
+  - 默认套件：ADV 窗口 1400×240 @ (50%, 82%)、名牌 280×60 @ (28%, 70.5%)、NVL 窗口 1500×760 @ (50%, 52%)、缩放 1；ADV / NVL 各 6 个默认快捷按钮（历史 / 跳过 / 自动 / 存档 / 读档 / 设置）；
+  - 旧工程导入时由 `sanitizeImportedProject` 补齐缺失的 `dialogueUi` / `dialogue` / `nvl` 并按数值范围清洗；复制 UI 套件时为对话 / NVL 快捷按钮重新生成 id；新增 Store actions：`setDialogueUiEnabled`、`updateDialoguePanel`、`updateDialogueNvlSettings`、`addDialogueButton`、`duplicateDialogueButton`、`updateDialogueButton`、`deleteDialogueButton`。
+- **新页面**（[DialogueUiView.tsx](src/components/DialogueUiView.tsx)、[styles.css](src/styles.css)、[App.tsx](src/App.tsx)、[TopBar.tsx](src/components/TopBar.tsx)）：
+  - 三栏布局：左栏 = ADV / NVL 模式导航、画布元素图层列表与 UI 套件列表（新建 / 复制 / 上移 / 下移 / 删除 / 改名）；中栏 = 1920×1080 预览（示例背景舞台选择、参考线、选框与拖动手柄）；右栏 = 面板 / 名牌 / 快捷按钮检查器；
+  - 鼠标拖动元素移动、拖右下角手柄改基础尺寸（`Shift` 吸附 8px 网格）；检查器可输入默认 X/Y%、基础宽高、缩放比例、背景图片 / 纯色 / 描边 / 圆角 / 内边距 / 九宫格边距，以及 NVL 行距与按钮全部样式；「恢复默认位置与缩放」只重置几何，不覆盖用户样式；
+  - 顶部「启用自定义界面」开关与 UI 套件下拉；未启用时预览可用但导出不覆盖目标工程；启用时明确提示会覆盖 `say` / `nvl` 与 `quick_menu`。
+- **生成与校验**（[dialogueUi.ts](src/lib/dialogueUi.ts)、[compiler.ts](src/lib/compiler.ts)、[validator.ts](src/lib/validator.ts)）：
+  - 启用时在 `stage_frontend.rpy` 末尾追加：每套 UI 的 `screen stagelab_say_<slug>(who, what)` / `screen stagelab_nvl_<slug>(dialogue, items=None)`、ATL transform（`xpos / ypos / xanchor / yanchor / zoom`）、9-slice 纯色 SVG 或素材图片背景、内嵌快捷按钮、Ren'Py 原生入口 `screen say` / `screen nvl`（多套 UI 按活动 `stagelab_active_ui_set` 分发，单套 UI 直接 `use`）与空 `screen quick_menu(): pass`（抑制目标工程默认快捷菜单，避免重复）；
+  - 保留 `window` / `what` / `who` / `namebox` id、`style_prefix "say"` / `"nvl"` 与 `SideImage()`；NVL 使用 `vbox` / `spacing` / `for d in dialogue` 与 `items` 菜单项；`history` / `save` / `load` / `preferences` 等动作仍依赖目标工程对应 screen；
+  - 未启用时 `stage_frontend.rpy` 和 `getGeneratedFrontendAssets()` 输出不变；启用后为无图片背景的窗口 / 名牌生成 `ui/generated/stagelab_dialogue_<mode>_<slug>_<window|namebox>.svg`，为每个快捷按钮生成 `..._btn_<buttonId>_{idle,hover}.svg`；
+  - 新增体检代码：`dialogue-panel-size` / `dialogue-panel-background` / `dialogue-panel-background-kind` / `dialogue-panel-scale` / `dialogue-panel-position` / `dialogue-panel-offscreen` / `dialogue-panel-style`、`dialogue-button-id` / `dialogue-button-action` / `dialogue-button-size` / `dialogue-button-position` / `dialogue-button-label` / `dialogue-button-color` / `dialogue-button-style`、`dialogue-nvl-spacing`。演示工程仍保持 0 warning / 0 error。
+- **帮助与文档**：帮助快速上手增至 **14 步**（新增第 14 步「对话与 NVL 界面套件」）；[README.md](README.md)、[docs/ui-editor-guide.md](docs/ui-editor-guide.md)（新增对话 / NVL 界面章节）、[docs/data-and-script-reference.md](docs/data-and-script-reference.md)、[docs/api-reference.md](docs/api-reference.md)、[docs/architecture.md](docs/architecture.md)、[docs/testing-and-acceptance.md](docs/testing-and-acceptance.md)、[docs/user-guide.md](docs/user-guide.md)、[docs/export-and-renpy-guide.md](docs/export-and-renpy-guide.md) 等同步更新；导出 README 模板新增「对话 / NVL 界面（可选）」能力行与覆盖说明。文档集仍为 17 个 Markdown 文件。
+- **测试、E2E 与截图**：
+  - 单测新增 3 项：`tests/compiler.test.ts`（默认不生成；启用后 say / nvl / 分发 / 快捷按钮 / 资源 / 图片背景 / 单套直连）、`tests/frontend.test.ts`（旧工程补齐 `dialogue` / `nvl` 与工程级开关）、`tests/validator.test.ts`（尺寸 / 素材 / 动作 / id / 行距校验）；总计 **14 个文件 / 111 项** 通过；
+  - E2E 新增第 27 步「对话界面：按 UI 套件自定义对话框、名牌、NVL 与快捷按钮」（ADV 基础尺寸 / 缩放 / 位置、名牌、添加并修改 / 复制 / 删除快捷按钮、NVL 独立缩放、启用开关、`stage_frontend.rpy` 的 `screen say` / `nvl` / 分发 / `zoom 1.1` / `zoom 0.9` / `QuickSave()` / `quick_menu` 断言），字体排版顺延为第 28 步、写作为第 29 步；E2E 共 **29 步** 通过；新增截图 `37-dialogue-ui.png`，共 **37 张截图**（01–22、25–37）；
+  - 本轮最终状态运行 `typecheck`、`test`、`docs:check`、`build`、29 步 E2E、`check:server`、`check:renpy`（详见 [HANDOFF.md](HANDOFF.md) 验证记录）。`samples/rain-letter-renpy.zip` 未重新生成（种子 `dialogueUi.enabled` 为 false，生成脚本与 SVG 不变；现有样本仍为 2,723,268 字节，其内嵌 README 未包含本轮新增的对话界面行）。
+- **未验证 / 边界**：真实 Ren'Py 8.x 中覆盖 `say` / `nvl` 后 displayable id（`window` / `what` / `who`）与 `use` 关系、`style_prefix` 继承与目标工程 `gui.rpy` / `screens.rpy` 加载顺序、9-slice 素材与生成 SVG、`quick_menu` 空 screen 的覆盖顺序、`renpy.variant("small")` 下 `SideImage` 行为、`nvl` 的 `items` 菜单项与快捷按钮点击都**未在 Ren'Py SDK 中 Lint / 实机验证**；E2E 第 27 步只覆盖编辑器交互与生成文本。
+
 ## 2026-12-27 · 时间轴 UI 套件切换（默认 UI 持续生效）
 
 在保持 `schemaVersion: 1`、版本 `1.0.1`、7 个生成 `.rpy` 不变的前提下，把游戏内 UI 套件从“按条件自动切换”改为“默认 UI 持续 + 时间轴坐标点切换”：

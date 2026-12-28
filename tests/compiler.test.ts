@@ -6,6 +6,7 @@ import {
   getEffectiveScriptFiles,
   compileSingleEvent,
   getGeneratedUiAssets,
+  getGeneratedFrontendAssets,
   escapeDialogue,
   pyString,
   fmt,
@@ -277,6 +278,62 @@ describe('Ren\'Py 编译器', () => {
     expect(out).toContain('label stage_opening:');
     expect(out).toContain('scene');
     expect(out).toContain('return');
+  });
+  it('对话 / NVL 界面默认不生成；启用后按活动 UI 套件输出 say / nvl 与快捷按钮', () => {
+    const disabled = compileProject(createSeedProject());
+    expect(disabled.files['stage_frontend.rpy']).not.toContain('screen say(who, what):');
+    expect(disabled.files['stage_frontend.rpy']).not.toContain('screen nvl(dialogue, items=None):');
+    expect(getGeneratedFrontendAssets(createSeedProject()).every((a) => !a.path.includes('dialogue'))).toBe(true);
+
+    const p = createSeedProject();
+    p.dialogueUi.enabled = true;
+    p.uiSets[0].dialogue.buttons[0].action = 'quick_save';
+    p.uiSets[0].dialogue.buttons[1].action = 'hide';
+    const second = makeUiSet(p, 'UI二号');
+    p.uiSets.push(second);
+    p.uiSets[0].dialogue.namebox.enabled = false;
+    p.uiSets[1].dialogue.namebox.enabled = false;
+    const front = compileProject(p).files['stage_frontend.rpy'];
+    expect(front).toContain('screen say(who, what):');
+    expect(front).toContain('screen nvl(dialogue, items=None):');
+    expect(front).toContain('screen stagelab_say_default(who, what):');
+    expect(front).toContain('screen stagelab_say_set_2(who, what):');
+    expect(front).toContain('screen stagelab_nvl_default(dialogue, items=None):');
+    expect(front).toContain('if stagelab_active_ui_set == "set_2":');
+    expect(front).toContain('use stagelab_say_set_2(who, what)');
+    expect(front).toContain('use stagelab_say_default(who, what)');
+    expect(front).toContain('use stagelab_nvl_set_2(dialogue, items)');
+    expect(front).toContain('transform stagelab_dialogue_adv_window_default:');
+    expect(front).toContain('zoom 1');
+    expect(front).toContain('background Frame("ui/generated/stagelab_dialogue_adv_default_window.svg"');
+    expect(front).toContain('id "what"');
+    expect(front).not.toContain('id "namebox"');
+    expect(front).toContain('action ShowMenu("history")');
+    expect(front).toContain('action QuickSave()');
+    expect(front).toContain('action HideInterface()');
+    expect(front).toContain('screen quick_menu():');
+    expect(front).toContain('spacing 12');
+    expect(front).toContain('for i in items:');
+
+    const assets = getGeneratedFrontendAssets(p).map((a) => a.path);
+    expect(assets).toContain('ui/generated/stagelab_dialogue_adv_default_window.svg');
+    expect(assets).not.toContain('ui/generated/stagelab_dialogue_adv_default_namebox.svg');
+    expect(assets.some((path) => /stagelab_dialogue_adv_set_2_btn_.*_idle\.svg$/.test(path))).toBe(true);
+    expect(assets.some((path) => /stagelab_dialogue_nvl_set_2_btn_.*_hover\.svg$/.test(path))).toBe(true);
+
+    // 单套 UI：直接 use 默认套件，不依赖活动 UI 变量；图片背景走 Frame(素材路径, 边距)。
+    const single = createSeedProject();
+    single.dialogueUi.enabled = true;
+    single.uiSets[0].dialogue.window.backgroundAssetId = 'bg-classroom';
+    single.uiSets[0].dialogue.namebox.enabled = true;
+    const singleFront = compileProject(single).files['stage_frontend.rpy'];
+    expect(singleFront).toContain('screen say(who, what):');
+    expect(singleFront).toContain('use stagelab_say_default(who, what)');
+    expect(singleFront).not.toContain('if stagelab_active_ui_set ==');
+    expect(singleFront).toContain('background Frame("bg/classroom_sunset.svg"');
+    const singleAssets = getGeneratedFrontendAssets(single).map((a) => a.path);
+    expect(singleAssets).not.toContain('ui/generated/stagelab_dialogue_adv_default_window.svg');
+    expect(singleAssets).toContain('ui/generated/stagelab_dialogue_adv_default_namebox.svg');
   });
 });
 

@@ -5,6 +5,7 @@ import { computeStageLength, getAsset, getStage, getVariable, getCharacter, labe
 import { evaluateExpression } from './expr';
 import { getFontAsset, getTypography, isSupportedFontAsset } from './fonts';
 import { MENU_ACTIONS_BY_KIND, MENU_KIND_ORDER, isMenuOverlayKind } from './frontend';
+import { DIALOGUE_PANEL_LIMITS, DIALOGUE_QUICK_ACTIONS, dialoguePanelRect } from './dialogueUi';
 import {
   achievementApiName,
   achievementIconIssues,
@@ -477,6 +478,7 @@ export function validateProject(project: Project): LintIssue[] {
     MENU_KIND_ORDER.flatMap((kind) => MENU_ACTIONS_BY_KIND[kind]),
   );
   const menuButtonIds = new Set<string>(project.uiButtons.map((b) => b.id));
+  const dialogueButtonIds = new Set<string>();
   const uiSetIds = new Set<string>();
   const uiSetSlugs = new Set<string>();
   if (!project.uiSets.length) {
@@ -582,6 +584,114 @@ export function validateProject(project: Project): LintIssue[] {
       if (!menu.title.trim() && kind === 'main') {
         add('info', 'menu-title-empty', `${set.name || set.id} 的开始菜单没有标题文字（背景 + 按钮仍然可用）。`);
       }
+    }
+
+    const setLabel = set.name || set.id;
+    const checkDialogueBackground = (panelLabel: string, panel: { backgroundAssetId: string | null }) => {
+      if (!panel.backgroundAssetId) return;
+      const asset = getAsset(project, panel.backgroundAssetId);
+      if (!asset) {
+        add('warning', 'dialogue-panel-background', `${setLabel} · ${panelLabel}的背景素材不存在，导出时会回退为生成的纯色 9-slice 背景。`);
+      } else if (asset.kind === 'bgm' || asset.kind === 'sfx' || asset.kind === 'voice' || asset.kind === 'font') {
+        add('warning', 'dialogue-panel-background-kind', `${setLabel} · ${panelLabel}的背景引用了非图片素材「${asset.name}」，导出时会回退为生成的纯色 9-slice 背景。`);
+      }
+    };
+    const checkDialoguePanel = (panelLabel: string, panel: typeof set.dialogue.window | undefined) => {
+      if (!panel) {
+        add('error', 'dialogue-panel-missing', `${setLabel} · 缺少${panelLabel}数据。`);
+        return;
+      }
+      checkDialogueBackground(panelLabel, panel);
+      if (
+        !Number.isFinite(panel.width) ||
+        !Number.isFinite(panel.height) ||
+        panel.width < DIALOGUE_PANEL_LIMITS.width.min ||
+        panel.width > DIALOGUE_PANEL_LIMITS.width.max ||
+        panel.height < DIALOGUE_PANEL_LIMITS.height.min ||
+        panel.height > DIALOGUE_PANEL_LIMITS.height.max
+      ) {
+        add('error', 'dialogue-panel-size', `${setLabel} · ${panelLabel}的基础尺寸 ${Math.round(panel.width || 0)}×${Math.round(panel.height || 0)} 超出允许范围（宽 80–1920、高 48–1080）。`);
+      }
+      if (!Number.isFinite(panel.scale) || panel.scale < DIALOGUE_PANEL_LIMITS.scale.min || panel.scale > DIALOGUE_PANEL_LIMITS.scale.max) {
+        add('warning', 'dialogue-panel-scale', `${setLabel} · ${panelLabel}的缩放比例 ${panel.scale} 超出建议范围（0.25–3）。`);
+      }
+      if (!Number.isFinite(panel.x) || !Number.isFinite(panel.y) || panel.x < 0 || panel.x > 1 || panel.y < 0 || panel.y > 1) {
+        add('warning', 'dialogue-panel-position', `${setLabel} · ${panelLabel}的中心位置超出 0–1 的设计画布范围。`);
+      } else if (
+        Number.isFinite(panel.width) &&
+        Number.isFinite(panel.height) &&
+        Number.isFinite(panel.scale) &&
+        dialoguePanelRect(panel).overflow
+      ) {
+        add('warning', 'dialogue-panel-offscreen', `${setLabel} · ${panelLabel}按当前基础尺寸与缩放有一部分超出 1920×1080 画面；预览中可直接拖动调整，或降低缩放比例。`);
+      }
+      if (
+        !Number.isFinite(panel.padding) ||
+        panel.padding < DIALOGUE_PANEL_LIMITS.padding.min ||
+        panel.padding > DIALOGUE_PANEL_LIMITS.padding.max ||
+        !Number.isFinite(panel.backgroundOpacity) ||
+        panel.backgroundOpacity < DIALOGUE_PANEL_LIMITS.opacity.min ||
+        panel.backgroundOpacity > DIALOGUE_PANEL_LIMITS.opacity.max ||
+        !Number.isFinite(panel.borderWidth) ||
+        panel.borderWidth < DIALOGUE_PANEL_LIMITS.borderWidth.min ||
+        panel.borderWidth > DIALOGUE_PANEL_LIMITS.borderWidth.max ||
+        !Number.isFinite(panel.radius) ||
+        panel.radius < DIALOGUE_PANEL_LIMITS.radius.min ||
+        panel.radius > DIALOGUE_PANEL_LIMITS.radius.max
+      ) {
+        add('warning', 'dialogue-panel-style', `${setLabel} · ${panelLabel}的内边距 / 不透明度 / 描边 / 圆角超出建议范围（内边距 0–200、不透明度 0–1、描边 0–6、圆角 0–32）。`);
+      }
+    };
+    const checkDialogueButtons = (modeLabel: string, buttons: typeof set.dialogue.buttons | undefined) => {
+      for (const button of buttons ?? []) {
+        const label = button.label.trim() || '（空文案）';
+        if (!button.label.trim()) add('warning', 'dialogue-button-label', `${setLabel} · ${modeLabel}快捷按钮「${button.id || '(空)'}」没有文案，导出时会显示空按钮。`);
+        if (!button.id || dialogueButtonIds.has(button.id)) {
+          add('error', 'dialogue-button-id', `${setLabel} · ${modeLabel}快捷按钮内部 id 缺失或重复：${button.id || '(空)'}。`);
+        }
+        dialogueButtonIds.add(button.id);
+        if (!(DIALOGUE_QUICK_ACTIONS as string[]).includes(button.action)) {
+          add('error', 'dialogue-button-action', `${setLabel} · ${modeLabel}快捷按钮「${label}」的动作「${String(button.action)}」不受支持。`);
+        }
+        if (!Number.isFinite(button.width) || !Number.isFinite(button.height) || button.width < 48 || button.height < 32 || button.width > 1600 || button.height > 600) {
+          add('error', 'dialogue-button-size', `${setLabel} · ${modeLabel}快捷按钮「${label}」尺寸 ${Math.round(button.width || 0)}×${Math.round(button.height || 0)} 超出范围（宽 48–1600、高 32–600）。`);
+        }
+        if (!Number.isFinite(button.x) || !Number.isFinite(button.y) || button.x < 0 || button.x > 1 || button.y < 0 || button.y > 1) {
+          add('warning', 'dialogue-button-position', `${setLabel} · ${modeLabel}快捷按钮「${label}」的中心位置超出 0–1 的设计画布范围。`);
+        }
+        for (const [field, fieldLabel] of [
+          ['backgroundColor', '背景色'],
+          ['hoverColor', '悬停背景色'],
+          ['textColor', '文字色'],
+          ['borderColor', '描边色'],
+        ] as Array<[keyof typeof button, string]>) {
+          const value = String(button[field] ?? '');
+          if (!/^#[0-9a-fA-F]{6}$/.test(value)) {
+            add('warning', 'dialogue-button-color', `${setLabel} · ${modeLabel}快捷按钮「${label}」的${fieldLabel}「${String(value)}」不是 6 位十六进制颜色，导出时回退为默认色。`);
+          }
+        }
+        if (
+          !Number.isFinite(button.borderWidth) ||
+          button.borderWidth < 0 ||
+          button.borderWidth > 6 ||
+          !Number.isFinite(button.radius) ||
+          button.radius < 0 ||
+          button.radius > 32 ||
+          !Number.isFinite(button.fontSize) ||
+          button.fontSize < 12 ||
+          button.fontSize > 72
+        ) {
+          add('warning', 'dialogue-button-style', `${setLabel} · ${modeLabel}快捷按钮「${label}」的描边 / 圆角 / 字号超出建议范围（描边 0–6、圆角 0–32、字号 12–72）。`);
+        }
+      }
+    };
+    if (set.dialogue?.window) checkDialoguePanel('对话框', set.dialogue.window);
+    if (set.dialogue?.namebox?.enabled) checkDialoguePanel('名牌', set.dialogue.namebox);
+    checkDialogueButtons('对话', set.dialogue?.buttons);
+    checkDialoguePanel('NVL 窗口', set.nvl?.window);
+    checkDialogueButtons('NVL', set.nvl?.buttons);
+    if (set.nvl && (!Number.isFinite(set.nvl.lineSpacing) || set.nvl.lineSpacing < 0 || set.nvl.lineSpacing > 80)) {
+      add('warning', 'dialogue-nvl-spacing', `${setLabel} · NVL 行距 ${set.nvl.lineSpacing} 超出建议范围（0–80）。`);
     }
   });
 

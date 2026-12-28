@@ -8,6 +8,9 @@ import type {
   AudioEvent,
   CharacterDef,
   ChoiceEvent,
+  DialogueUiButtonDef,
+  DialogueUiMode,
+  DialogueUiPanelDef,
   DialogueEvent,
   EffectEvent,
   FeatureDef,
@@ -59,6 +62,19 @@ import {
   uiSetRuntimeKey,
 } from './frontend';
 import { getFontAsset, getTypography, isSupportedFontAsset } from './fonts';
+import {
+  dialogueButtonFrameBorder,
+  dialogueButtonSvg,
+  dialogueButtonSvgAssetPath,
+  dialogueDispatcherName,
+  dialoguePanelBackgroundImage,
+  dialoguePanelFrameBorder,
+  dialoguePanelSvg,
+  dialoguePanelSvgAssetPath,
+  dialogueQuickActionExpression,
+  dialogueScreenName,
+  dialogueTransformName,
+} from './dialogueUi';
 
 export interface CompileOptions {
   /** 是否输出中文 Ren'Py 原生功能注释（默认 true） */
@@ -1348,6 +1364,209 @@ function generateMenus(project: Project, annotations: boolean): string[] {
   return out;
 }
 
+// ------------------------------------------------------------------------------------------------
+// 对话 / NVL 界面：按 UI 套件生成 say / nvl 内容 screen、ATL 放置与缩放、快捷按钮
+// ------------------------------------------------------------------------------------------------
+
+function dialoguePanelBackgroundExpression(
+  project: Project,
+  set: UiSetDef,
+  mode: DialogueUiMode,
+  part: 'window' | 'namebox',
+  panel: DialogueUiPanelDef,
+): string {
+  const image = dialoguePanelBackgroundImage(panel, getAsset(project, panel.backgroundAssetId));
+  if (image.kind === 'image') {
+    return `Frame(${pyString(image.fileName)}, ${image.slice}, ${image.slice})`;
+  }
+  const border = dialoguePanelFrameBorder(panel);
+  return `Frame(${pyString(dialoguePanelSvgAssetPath(mode, set.slug, part))}, ${border}, ${border})`;
+}
+
+function dialoguePanelTransformLines(
+  mode: DialogueUiMode,
+  set: UiSetDef,
+  part: 'window' | 'namebox',
+  panel: DialogueUiPanelDef,
+  annotations: boolean,
+): string[] {
+  const out: string[] = [];
+  if (annotations) {
+    out.push(markAnnotation(`transform ${dialogueTransformName(mode, set.slug, part)} · 套件「${set.name}」${part === 'namebox' ? '名牌' : mode === 'adv' ? '对话框' : 'NVL 窗口'}的默认放置与缩放`));
+  }
+  out.push(`transform ${dialogueTransformName(mode, set.slug, part)}:`);
+  out.push(`    xpos ${fmt(panel.x * 1920, 2)}`);
+  out.push(`    ypos ${fmt(panel.y * 1080, 2)}`);
+  out.push('    xanchor 0.5');
+  out.push('    yanchor 0.5');
+  out.push(`    zoom ${fmt(panel.scale, 3)}`);
+  return out;
+}
+
+function dialogueQuickButtonLines(
+  mode: DialogueUiMode,
+  set: UiSetDef,
+  button: DialogueUiButtonDef,
+  annotations: boolean,
+): string[] {
+  const out: string[] = [];
+  const width = Math.round(button.width);
+  const height = Math.round(button.height);
+  const border = dialogueButtonFrameBorder(button, width, height);
+  const x = fmt(button.x * 1920, 2);
+  const y = fmt(button.y * 1080, 2);
+  const label = button.label.trim() || '按钮';
+  if (annotations) {
+    out.push(`    ${markAnnotation(`快捷按钮「${commentText(label)}」· 动作 ${dialogueQuickActionExpression(button.action)} · 位置 (${Math.round(button.x * 100)}%, ${Math.round(button.y * 100)}%) · ${width}×${height}`)}`);
+  }
+  out.push('    button:');
+  out.push(`        xpos ${x}`);
+  out.push(`        ypos ${y}`);
+  out.push('        xanchor 0.5');
+  out.push('        yanchor 0.5');
+  out.push(`        xysize (${width}, ${height})`);
+  out.push(`        background Frame(${pyString(dialogueButtonSvgAssetPath(mode, set.slug, button.id, 'idle'))}, ${border}, ${border})`);
+  out.push(`        hover_background Frame(${pyString(dialogueButtonSvgAssetPath(mode, set.slug, button.id, 'hover'))}, ${border}, ${border})`);
+  out.push(`        action ${dialogueQuickActionExpression(button.action)}`);
+  out.push(`        text ${screenText(label)}:`);
+  out.push('            xalign 0.5');
+  out.push('            yalign 0.5');
+  out.push(`            size ${Math.round(Math.max(8, Math.min(72, button.fontSize)))}`);
+  out.push(`            color ${pyString(normalizeHexColor(button.textColor, '#f7f1e6'))}`);
+  return out;
+}
+
+function dialogueWindowBlockLines(
+  project: Project,
+  set: UiSetDef,
+  mode: DialogueUiMode,
+  panel: DialogueUiPanelDef,
+  annotations: boolean,
+): string[] {
+  const border = dialoguePanelFrameBorder(panel);
+  const xysize = `(${Math.round(panel.width)}, ${Math.round(panel.height)})`;
+  return [
+    `    window:`,
+    '        id "window"',
+    `        at ${dialogueTransformName(mode, set.slug, 'window')}`,
+    `        xysize ${xysize}`,
+    `        background ${dialoguePanelBackgroundExpression(project, set, mode, 'window', panel)}`,
+    `        padding (${Math.round(panel.padding)}, ${Math.round(panel.padding)}, ${Math.round(panel.padding)}, ${Math.round(panel.padding)})`,
+    mode === 'adv' ? '        text what id "what":\n            yalign 0.5' : '',
+  ].filter((line) => line !== '');
+}
+
+function generateDialogueSetScreens(
+  project: Project,
+  set: UiSetDef,
+  mode: DialogueUiMode,
+  annotations: boolean,
+): string[] {
+  const out: string[] = [];
+  const config = mode === 'adv' ? set.dialogue : set.nvl;
+  const screenName = dialogueScreenName(mode, set.slug);
+  out.push(...dialoguePanelTransformLines(mode, set, 'window', config.window, annotations));
+  if (mode === 'adv' && set.dialogue.namebox.enabled) {
+    out.push(...dialoguePanelTransformLines(mode, set, 'namebox', set.dialogue.namebox, annotations));
+  }
+  out.push('');
+  if (annotations) out.push(markAnnotation(`screen ${screenName} · UI 套件「${set.name}」${mode === 'adv' ? 'ADV 对话框' : 'NVL 文字页'}`));
+  if (mode === 'adv') {
+    out.push(`screen ${screenName}(who, what):`);
+    out.push('    style_prefix "say"');
+    out.push(...dialogueWindowBlockLines(project, set, 'adv', config.window, annotations));
+    if (set.dialogue.namebox.enabled) {
+      const namebox = set.dialogue.namebox;
+      out.push('    if who is not None:');
+      out.push('        window:');
+      out.push('            id "namebox"');
+      out.push('            style "namebox"');
+      out.push(`            at ${dialogueTransformName('adv', set.slug, 'namebox')}`);
+      out.push(`            xysize (${Math.round(namebox.width)}, ${Math.round(namebox.height)})`);
+      out.push(`            background ${dialoguePanelBackgroundExpression(project, set, 'adv', 'namebox', namebox)}`);
+      out.push('            padding (0, 0, 0, 0)');
+      out.push('            text who id "who":');
+      out.push('                xalign 0.5');
+      out.push('                yalign 0.5');
+    }
+    out.push('    if not renpy.variant("small"):');
+    out.push('        add SideImage() xalign 0.0 yalign 1.0');
+    for (const button of set.dialogue.buttons) {
+      out.push(...dialogueQuickButtonLines('adv', set, button, annotations));
+    }
+  } else {
+    out.push(`screen ${screenName}(dialogue, items=None):`);
+    out.push('    style_prefix "nvl"');
+    out.push(...dialogueWindowBlockLines(project, set, 'nvl', config.window, annotations));
+    out.push('        vbox:');
+    out.push('            id "vbox"');
+    out.push(`            spacing ${Math.round(set.nvl.lineSpacing)}`);
+    out.push('            for d in dialogue:');
+    out.push('                window:');
+    out.push('                    id d.window_id');
+    out.push('                    style "default"');
+    out.push('                    background None');
+    out.push('                    padding (0, 0, 0, 0)');
+    out.push('                    xfill True');
+    out.push('                    fixed:');
+    out.push('                        yfit True');
+    out.push('                        if d.who is not None:');
+    out.push('                            text d.who:');
+    out.push('                                id d.who_id');
+    out.push('                        text d.what:');
+    out.push('                            id d.what_id');
+    out.push('            if items:');
+    out.push('                vbox:');
+    out.push('                    id "nvl_items"');
+    out.push('                    for i in items:');
+    out.push('                        textbutton i.caption action i.action');
+    for (const button of set.nvl.buttons) {
+      out.push(...dialogueQuickButtonLines('nvl', set, button, annotations));
+    }
+  }
+  out.push('');
+  return out;
+}
+
+function generateDialogueUi(project: Project, annotations: boolean): string[] {
+  if (!project.dialogueUi?.enabled || !project.uiSets.length) return [];
+  const out: string[] = [];
+  out.push('');
+  out.push(HEADER_RULE);
+  if (annotations) out.push(markAnnotation('对话 / NVL 界面 · UI 套件专属的自定义 say / nvl screen'));
+  out.push('# 启用「对话界面」后，本段会覆盖 Ren\'Py 默认的 say / nvl screen，并按活动 UI 套件选择对应版式。');
+  out.push('# 快捷按钮嵌入 say / nvl screen；空 quick_menu 覆盖目标工程默认快捷菜单，避免与自定义按钮重复。');
+  for (const set of project.uiSets) {
+    out.push(...generateDialogueSetScreens(project, set, 'adv', annotations));
+    out.push(...generateDialogueSetScreens(project, set, 'nvl', annotations));
+  }
+  const first = project.uiSets[0];
+  const multi = project.uiSets.length > 1;
+  for (const mode of ['adv', 'nvl'] as DialogueUiMode[]) {
+    const dispatcher = dialogueDispatcherName(mode);
+    const args = mode === 'adv' ? 'who, what' : 'dialogue, items';
+    if (annotations) out.push(markAnnotation(`screen ${dispatcher} · Ren'Py 原生${mode === 'adv' ? ' ADV 对话' : ' NVL 文字页'}入口；按活动 UI 套件选择`));
+    out.push(`screen ${dispatcher}(${mode === 'adv' ? 'who, what' : 'dialogue, items=None'}):`);
+    if (!multi) {
+      out.push(`    use ${dialogueScreenName(mode, first.slug)}(${args})`);
+    } else {
+      const nonDefault = project.uiSets.slice(1);
+      nonDefault.forEach((set, index) => {
+        out.push(`    ${index === 0 ? 'if' : 'elif'} stagelab_active_ui_set == ${pyString(uiSetRuntimeKey(set))}:`);
+        out.push(`        use ${dialogueScreenName(mode, set.slug)}(${args})`);
+      });
+      out.push('    else:');
+      out.push(`        use ${dialogueScreenName(mode, first.slug)}(${args})`);
+    }
+    out.push('');
+  }
+  if (annotations) out.push(markAnnotation('screen quick_menu · 自定义快捷按钮已包含在 say / nvl 中，此空 screen 用于抑制目标工程默认快捷菜单'));
+  out.push('screen quick_menu():');
+  out.push('    pass');
+  out.push('');
+  return out;
+}
+
 /**
  * 生成 stage_frontend.rpy：开场工作室 Logo、四类菜单 screen（按 UI 套件分套 + 活动 UI / 备用条件分发）。
  * 台词侧不需要改动；舞台按钮的套件分发仍在 stage_ui.rpy。
@@ -1356,16 +1575,17 @@ function generateFrontend(project: Project, annotations: boolean): string {
   const out: string[] = [];
   const extra =
     project.uiSets.length > 1
-      ? '开场 Logo 使用 label splashscreen；四类菜单各自生成 screen，main_menu 覆盖开始菜单；UI 套件优先使用活动 UI（stagelab_active_ui_set），未设置时回退到 condition（工程变量表达式）与默认套件。'
-      : '开场 Logo 使用 label splashscreen；四类菜单各自生成 screen，main_menu 覆盖开始菜单；UI 套件按 condition（工程变量表达式）依次选择，默认套件兜底。';
+      ? '开场 Logo 使用 label splashscreen；四类菜单各自生成 screen，main_menu 覆盖开始菜单；UI 套件优先使用活动 UI（stagelab_active_ui_set），未设置时回退到 condition（工程变量表达式）与默认套件；启用对话界面时另生成按套件分发的 say / nvl screen。'
+      : '开场 Logo 使用 label splashscreen；四类菜单各自生成 screen，main_menu 覆盖开始菜单；UI 套件按 condition（工程变量表达式）依次选择，默认套件兜底；启用对话界面时另生成按套件分发的 say / nvl screen。';
   out.push(...fileHeader('stage_frontend.rpy（开场 · 菜单 · 多套 UI）', project, annotations, extra));
   out.push('');
   out.push(...generateSplash(project, annotations));
   out.push(...generateMenus(project, annotations));
+  out.push(...generateDialogueUi(project, annotations));
   return out.join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
 }
 
-/** 导出时需要写入的菜单按钮 SVG 背景（idle / hover），路径相对于 game/。 */
+/** 导出时需要写入的菜单 / 对话界面 SVG 背景，路径相对于 game/。 */
 export function getGeneratedFrontendAssets(project: Project): Array<{ path: string; content: string }> {
   const assets: Array<{ path: string; content: string }> = [];
   for (const set of project.uiSets) {
@@ -1373,6 +1593,43 @@ export function getGeneratedFrontendAssets(project: Project): Array<{ path: stri
       for (const { button } of menuButtonsWithActions(project, set, kind)) {
         assets.push({ path: buttonSvgAssetPath(button, 'idle'), content: buttonSvg(button, 'idle') });
         assets.push({ path: buttonSvgAssetPath(button, 'hover'), content: buttonSvg(button, 'hover') });
+      }
+    }
+    if (project.dialogueUi?.enabled) {
+      for (const mode of ['adv', 'nvl'] as DialogueUiMode[]) {
+        const config = mode === 'adv' ? set.dialogue : set.nvl;
+        const windowBackground = dialoguePanelBackgroundImage(
+          config.window,
+          getAsset(project, config.window.backgroundAssetId),
+        );
+        if (windowBackground.kind === 'svg') {
+          assets.push({
+            path: dialoguePanelSvgAssetPath(mode, set.slug, 'window'),
+            content: dialoguePanelSvg(config.window),
+          });
+        }
+        if (mode === 'adv' && set.dialogue.namebox.enabled) {
+          const nameboxBackground = dialoguePanelBackgroundImage(
+            set.dialogue.namebox,
+            getAsset(project, set.dialogue.namebox.backgroundAssetId),
+          );
+          if (nameboxBackground.kind === 'svg') {
+            assets.push({
+              path: dialoguePanelSvgAssetPath(mode, set.slug, 'namebox'),
+              content: dialoguePanelSvg(set.dialogue.namebox),
+            });
+          }
+        }
+        for (const button of config.buttons) {
+          assets.push({
+            path: dialogueButtonSvgAssetPath(mode, set.slug, button.id, 'idle'),
+            content: dialogueButtonSvg(button, 'idle'),
+          });
+          assets.push({
+            path: dialogueButtonSvgAssetPath(mode, set.slug, button.id, 'hover'),
+            content: dialogueButtonSvg(button, 'hover'),
+          });
+        }
       }
     }
   }

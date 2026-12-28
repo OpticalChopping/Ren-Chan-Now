@@ -1,8 +1,8 @@
 # UI 自定义编辑器与功能按钮
 
-> 本文覆盖「界面」页的完整用法：参考分辨率 / 比例标准、可拖动缩放的按钮预览、功能库（成就浏览库 / 存档 / 读档 / 设置 / 三种菜单入口 / 自定义功能），以及把功能作为按钮导入任意舞台后的预览与导出行为。舞台按钮按 **UI 套件** 分组；四类菜单与开场 Logo 见 [menus-and-splash-guide.md](menus-and-splash-guide.md)；把工程直接同步到本机 Ren'Py 工程并运行 Lint / 启动游戏见 [renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md)；**Steam 成就的 App ID、API 名称、稀有标记、小图标与 Steamworks 清单在顶部「成就」页统一配置**（与本页编辑同一份成就数据），见 [steam-achievements-guide.md](steam-achievements-guide.md)。
+> 本文覆盖「界面」页的完整用法（参考分辨率 / 比例标准、可拖动缩放的按钮预览、功能库与舞台按钮），并在第 10 节说明独立顶部页面「对话界面」：按 UI 套件编辑 ADV 对话框、名牌、NVL 文字页与快捷按钮的默认位置、尺寸、缩放比例与样式。舞台按钮按 **UI 套件** 分组；四类菜单与开场 Logo 见 [menus-and-splash-guide.md](menus-and-splash-guide.md)；把工程直接同步到本机 Ren'Py 工程并运行 Lint / 启动游戏见 [renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md)；**Steam 成就的 App ID、API 名称、稀有标记、小图标与 Steamworks 清单在顶部「成就」页统一配置**（与本页编辑同一份成就数据），见 [steam-achievements-guide.md](steam-achievements-guide.md)。
 >
-> 对应代码状态：2026-12-18。一键启动与页面内终端见 [launcher-and-terminal.md](launcher-and-terminal.md)。
+> 对应代码状态：2026-12-28。一键启动与页面内终端见 [launcher-and-terminal.md](launcher-and-terminal.md)。
 
 ## 1. 这个页面解决什么问题
 
@@ -36,7 +36,7 @@ StageLab 的时间轴负责「舞台演出」（背景、立绘、对白、NVL�
 | 中栏 | 标题与**当前舞台**选择器、**UI 套件**选择器、「在舞台中预览」、参考摘要条、**1920×1080 预览窗口**（安全框 / 模拟对话框开关、可拖动按钮、缩放把手） |
 | 右栏 | 选中按钮 / 选中功能 / 新手引导；底部固定显示**分辨率 / 比例标准参考面板** |
 
-切换「当前舞台」只会切换预览与按钮列表；功能库是工程级共享的。切换到其它舞台后，左侧只显示属于那个舞台的按钮。「UI 套件」选择器同样只影响预览与按钮列表：左侧只显示当前舞台 + 当前 UI 套件的按钮，功能库仍共享；这个选择与「开场菜单」页共享，用于决定新导入按钮的归属套件。旧工程没有 UI 套件概念时，所有按钮自动归入默认 UI 套件。
+切换「当前舞台」只会切换预览与按钮列表；功能库是工程级共享的。切换到其它舞台后，左侧只显示属于那个舞台的按钮。「UI 套件」选择器同样只影响预览与按钮列表：左侧只显示当前舞台 + 当前 UI 套件的按钮，功能库仍共享；这个选择与「开场菜单」「对话界面」页共享，用于决定新导入按钮的归属套件。旧工程没有 UI 套件概念时，所有按钮自动归入默认 UI 套件。
 
 ## 3. 分辨率与比例标准（参考面板）
 
@@ -392,11 +392,137 @@ game/ui/generated/stagelab_button_<按钮 id>_hover.svg   # 悬停背景色
 | 想快速修改外观 | 在 UI 编辑器改样式后重新导出；`ui/generated/*.svg` 为自动生成文件，会覆盖你手动放入的同名文件 |
 | 实际字体 / 圆角效果与预览不同 | 预览使用编辑器字体；Ren'Py 使用项目 GUI 字体。生成的 SVG 圆角与 `Frame` 按设计尺寸写出；请以 Ren'Py 实机为准 |
 
-## 10. 验证记录
+## 10. 对话与 NVL 界面页
 
-- 单元测试：`tests/ui.test.ts`（比例标签、颜色规范化、尺寸夹紧、SVG 生成、预览样式与命名同步），`tests/compiler.test.ts` 新增成就 / 按钮 screen 与 SVG 资源断言，`tests/validator.test.ts` 新增功能 / 按钮体检断言，`tests/exporter.test.ts` 新增 `stage_ui.rpy` 与生成 SVG 的 ZIP 断言；
+顶部 **对话界面** 页（第 5 个导航标签，`AppTab = 'dialogue'`）专门编辑游戏内的对话文字界面，不放在「开场菜单」页内部：
+
+- **对话界面（ADV）**：对应 Ren'Py 的 `say` screen——对话框、说话人名牌与快捷按钮；
+- **NVL 界面**：对应 `nvl` screen——全屏文字窗口、段落行距与快捷按钮。
+
+本页不改变菜单、开场 Logo 或舞台按钮；这些仍在「开场菜单」「界面」页。三页共享 `selectedUiSetId`，因此切换 UI 套件后，舞台按钮、菜单、对话 / NVL 界面编辑的是同一套套件。
+
+### 10.1 数据与默认值
+
+数据保存在每个 `UiSetDef` 的 `dialogue` / `nvl` 字段，工程级开关是 `Project.dialogueUi.enabled`（默认 `false`）。完整类型见 [data-and-script-reference.md](data-and-script-reference.md)。默认套件包含：
+
+| 元素 | 默认位置（中心） | 默认基础尺寸 | 默认缩放 | 默认外观 |
+|---|---|---|---|---|
+| ADV 对话框 | 50% / 82% | 1400×240 | 1.00 | 背景 `#101522` @ 92%、描边 `#ff9d72` 2px、圆角 18、内边距 48 |
+| ADV 名牌（启用） | 28% / 70.5% | 280×60 | 1.00 | 背景 `#1b2438` @ 96%、圆角 12、文字居中 |
+| NVL 窗口 | 50% / 52% | 1500×760 | 1.00 | 背景 `#101522` @ 88%、圆角 20、内边距 64、行距 12 |
+| 快捷按钮 | 各模式 6 个 | 92×44 | — | 每个按钮自带位置、动作与颜色；ADV 默认在 y=69%、NVL 默认在 y=94.5% |
+
+默认快捷按钮为历史 / 跳过 / 自动 / 存档 / 读档 / 设置，分别映射到 Ren'Py 内置动作。两个模式的按钮彼此独立；复制 UI 套件时会给副本的对话 / NVL 快捷按钮重新生成 id。
+
+### 10.2 页面布局与操作
+
+| 区域 | 内容 |
+|---|---|
+| 左栏 | ADV / NVL 模式导航；「画布元素」图层列表（对话框、名牌、每个快捷按钮）；UI 套件列表（新建 / 复制 / 上移 / 下移 / 删除 / 改名）与「管理菜单 / 备用条件」入口 |
+| 中栏 | 当前套件的 1920×1080 预览：示例背景舞台选择、参考线开关、对话框 / 名牌 / 按钮拖动与右下角缩放手柄、添加按钮 |
+| 右栏 | 面板 / 名牌 / 快捷按钮检查器；选中对话框时含 NVL 行距；底部显示生成 screen / transform 名与实际尺寸 |
+| 顶部 | 「启用自定义界面」开关、UI 套件下拉、参考条；预览工具栏显示已启用 / 未启用徽标 |
+
+操作要点：
+
+- **选中**：点画布元素，或点左栏图层列表；名牌关闭后仍可从列表选中，再到右栏重新启用。
+- **移动**：在画布拖动元素；`Shift` 吸附 8px 网格。位置以归一化中心 X/Y 表示（相对 1920×1080）。
+- **改尺寸**：拖右下角圆形手柄，或在检查器输入基础宽高；面板的缩放比例会作用于基础尺寸，文字也随之缩放。
+- **默认位置与缩放**：检查器「默认位置与缩放」可输入默认 X/Y%、基础宽高与缩放比例；「恢复默认位置与缩放」只重置几何，不覆盖背景 / 颜色 / 字体等设置。
+- **背景**：可为对话框 / 名牌 / NVL 窗口选一张图片素材，导出为 `Frame("素材路径", 图片九宫格边距, 图片九宫格边距)`；不选图片时按背景色、背景不透明度、描边色 / 宽度、圆角生成 96×96 SVG 并 9-slice。内边距只对窗口生效，名牌文字居中。
+- **快捷按钮**：顶部 / 图层栏可添加；右栏可改文案、动作、X/Y、宽高、四色、描边、圆角、字号，并复制 / 删除。复制会选中文案加「副本」的新按钮。
+- **NVL**：选中 NVL 窗口可改行距（0–80px）；`items` 菜单项由 Ren'Py 的 `nvl` screen 参数传入。
+- **预览**：背景使用所选示例舞台的 `backgroundAssetId`；没有图片时显示编辑器渐变。预览用首个非旁白 ADV / NVL 角色作为说话人与字体 / 颜色参考；这只是编辑器示意，真实文字字体与颜色仍由「字体与排版」「角色管理」与目标工程 GUI 决定。图片背景在预览里按整图拉伸近似，Ren'Py 中按 9-slice 绘制。
+
+### 10.3 启用与生成结果
+
+未启用时：预览可正常编辑，但 `stage_frontend.rpy` **不会**生成任何对话 / NVL screen，也不会新增对话资源；目标工程原有界面不受影响。
+
+启用后，在 `stage_frontend.rpy` 末尾追加（文件总数仍为 7 个）：
+
+- 每套 UI 的 `screen stagelab_say_<slug>(who, what)` 与 `screen stagelab_nvl_<slug>(dialogue, items=None)`，内含对话框 / 名牌 / NVL 窗口与快捷按钮；
+- `transform stagelab_dialogue_<adv|nvl>_<window|namebox>_<slug>`：`xpos` / `ypos` 按 1920×1080 像素、`xanchor 0.5` / `yanchor 0.5`、`zoom` 为面板缩放比例；
+- 原生入口 `screen say(who, what)` 与 `screen nvl(dialogue, items=None)`：只有一套 UI 时直接 `use` 该套件内容 screen；多套 UI 时按活动 `stagelab_active_ui_set` 依次判断，默认套件作为 `else` 兜底；
+- 空 `screen quick_menu(): pass`：抑制目标工程默认快捷菜单，避免与嵌入 `say` / `nvl` 的自定义快捷按钮重复。
+
+例如单套 UI、默认套件启用后的核心结构（省略按钮与样式，实际输出带 Ren'Py 原生功能注释）：
+
+```renpy
+transform stagelab_dialogue_adv_window_default:
+    xpos 960
+    ypos 885.6
+    xanchor 0.5
+    yanchor 0.5
+    zoom 1
+
+screen stagelab_say_default(who, what):
+    style_prefix "say"
+    window:
+        id "window"
+        at stagelab_dialogue_adv_window_default
+        xysize (1400, 240)
+        background Frame("ui/generated/stagelab_dialogue_adv_default_window.svg", 22, 22)
+        padding (48, 48, 48, 48)
+        text what id "what":
+            yalign 0.5
+    if who is not None:
+        window:
+            id "namebox"
+            style "namebox"
+            at stagelab_dialogue_adv_namebox_default
+            ...
+    ...
+    # 快捷按钮（button xpos / ypos / xanchor / yanchor / xysize / background / action）
+
+screen say(who, what):
+    use stagelab_say_default(who, what)
+
+screen quick_menu():
+    pass
+```
+
+生成时会保留 `window` / `what` / `who` / `namebox` id、`style_prefix "say"` / `"nvl"` 与 `SideImage()`；NVL 内容按 `for d in dialogue`、`d.window_id` / `d.who_id` / `d.what_id` 与 `items` 循环生成。名牌 `<slug>` 仅在该套件启用名牌时生成。
+
+资源路径：
+
+| 资源 | 路径 |
+|---|---|
+| 窗口 / 名牌纯色 9-slice | `ui/generated/stagelab_dialogue_<mode>_<slug>_<window 或 namebox>.svg` |
+| 快捷按钮 idle / hover | `ui/generated/stagelab_dialogue_<mode>_<slug>_btn_<buttonId>_{idle,hover}.svg` |
+
+使用图片素材作为面板背景时，不生成该面板的 SVG，`Frame()` 直接引用素材路径；快捷按钮仍生成 SVG。
+
+### 10.4 快捷按钮动作
+
+| 动作 | 生成表达式 | 依赖 |
+|---|---|---|
+| 回退上一步 | `Rollback()` | Ren'Py 内置 |
+| 对话历史 | `ShowMenu("history")` | 目标工程的 history screen（默认 GUI 具备） |
+| 跳过 | `Skip()` | Ren'Py 内置 |
+| 自动播放 | `Preference("auto-forward", "toggle")` | Ren'Py 内置偏好 |
+| 存档 / 读档 | `ShowMenu("save")` / `ShowMenu("load")` | 目标工程 save / load screen |
+| 快速存档 / 快速读档 | `QuickSave()` / `QuickLoad()` | Ren'Py 内置 |
+| 设置 | `ShowMenu("preferences")` | 目标工程 preferences screen |
+| 隐藏界面 | `HideInterface()` | Ren'Py 内置 |
+
+本页不创建存档 / 读档 / 设置 screen；它们仍来自目标工程（或你合并的自定义 GUI）。
+
+### 10.5 校验与边界
+
+体检会检查对话 / NVL 数据：
+
+- 面板背景素材缺失 / 非图片（`dialogue-panel-background` / `dialogue-panel-background-kind` warning）；
+- 面板尺寸超出 80–1920 × 48–1080（`dialogue-panel-size` error）、缩放 / 位置 / 偏移 / 样式超出建议范围（warning）；
+- 快捷按钮 id 缺失或重复（`dialogue-button-id` error）、动作不受支持（`dialogue-button-action` error）、尺寸越界（`dialogue-button-size` error），文案 / 位置 / 颜色 / 描边 / 圆角 / 字号问题（warning）；
+- NVL 行距超出 0–80（`dialogue-nvl-spacing` warning）。
+
+**尚未实机验证**：真实 Ren'Py 8.x 中覆盖 `say` / `nvl` 后的 screen 重绘、`use` 与 `id "window"` / `id "what"` / `id "who"` / `id "namebox"` 的查找、目标工程 `style_prefix` / `gui.rpy` / `screens.rpy` 加载顺序、`quick_menu` 空 screen 覆盖、9-slice 背景、`renpy.variant("small")` 与 `SideImage()`、NVL `items` 菜单项都需要在真实工程里按 [menus-and-splash-guide.md](menus-and-splash-guide.md) / [export-and-renpy-guide.md](export-and-renpy-guide.md) 的验收清单确认。E2E 第 27 步只检查编辑器交互与生成文本。
+
+## 11. 验证记录
+
+- 单元测试：`tests/ui.test.ts`（比例标签、颜色规范化、尺寸夹紧、SVG 生成、预览样式与命名同步），`tests/compiler.test.ts` 新增成就 / 按钮 screen 与 SVG 资源断言，以及对话 / NVL 界面的默认不生成 / 启用后生成 / 快捷按钮 / 资源 / 图片背景 / 单套直连；`tests/validator.test.ts` 新增功能 / 按钮与对话界面体检断言；`tests/frontend.test.ts` 新增旧工程补齐 `dialogue` / `nvl` 与 `dialogueUi` 的断言；`tests/exporter.test.ts` 新增 `stage_ui.rpy` 与生成 SVG 的 ZIP 断言；
 - E2E 第 22 步：打开「界面」页 → 验证参考标准 → 选中示例按钮拖动 / 缩放 / 数值输入 / 预设 / 对齐 → 新建「设置」功能并改名 → 切到「天台」舞台导入按钮并设置尺寸与位置 → 成就列表增删 → 回到序章并在舞台预览点击成就按钮（校验 1/5 解锁）→ 脚本页检查 `stage_ui.rpy` 生成内容；截图见 `screenshots/16-ui-editor.png`、`17-stage-achievements.png`、`18-ui-generated-script.png`；
-- 开场 / 菜单 / 多套 UI 的生成由 `tests/frontend.test.ts`（8 项，含时间轴 UI 切换优先于备用条件、`key "game_menu"` 关闭键与从暂停菜单打开设置的 `[Hide, Show]` 断言）覆盖，导出断言扩展到 `tests/exporter.test.ts` 第 7 项；Steam 成就的界面 / 数据共享、API 名称、图标、稀有与生成代码由 `tests/steamAchievements.test.ts`（14 项）覆盖；字体与排版由 `tests/fonts.test.ts`（8 项）覆盖；当前单元测试共 14 个文件 / 108 项（含 `tests/renpyLink.test.ts` 5 项）。E2E 第 23 步覆盖「开场菜单」页、第 24 步覆盖「成就」页、第 25 步覆盖右键快捷菜单、第 26 步覆盖时间轴 UI 切换、第 27 步覆盖字体排版（详见 [testing-and-acceptance.md](testing-and-acceptance.md)）；
+- 开场 / 菜单 / 多套 UI 的生成由 `tests/frontend.test.ts`（9 项，含时间轴 UI 切换优先于备用条件、`key "game_menu"` 关闭键、从暂停菜单打开设置的 `[Hide, Show]` 与旧工程补齐断言）覆盖，导出断言扩展到 `tests/exporter.test.ts` 第 7 项；Steam 成就的界面 / 数据共享、API 名称、图标、稀有与生成代码由 `tests/steamAchievements.test.ts`（14 项）覆盖；字体与排版由 `tests/fonts.test.ts`（8 项）覆盖；当前单元测试共 14 个文件 / 111 项（含 `tests/renpyLink.test.ts` 5 项）。E2E 第 23 步覆盖「开场菜单」页、第 24 步覆盖「成就」页、第 25 步覆盖右键快捷菜单、第 26 步覆盖时间轴 UI 切换、第 27 步覆盖对话界面、第 28 步覆盖字体排版（详见 [testing-and-acceptance.md](testing-and-acceptance.md)）；
 - 1366×768 下检查顶部导航不溢出（加入「界面」后，自动保存在 1440px 以下收起）与页面各栏布局；白天模式下检查 UI 编辑器可读性；
 - **未做**：Ren'Py SDK Lint 与实机点击按钮 / 实际 `Frame("*.svg")` 渲染（本环境没有 Ren'Py SDK）。请把 [samples/rain-letter-renpy.zip](../samples/rain-letter-renpy.zip) 导入 Ren'Py 8.x 后执行 Lint 并逐一点击「成就浏览」按钮。
 

@@ -9,6 +9,7 @@ import { makeFeature, makeMenuButton, makeUiButton, makeUiSet } from '../src/lib
 import { MENU_KIND_ORDER, menuSetScreenName } from '../src/lib/frontend';
 import { buttonSvgAssetPath } from '../src/lib/ui';
 import { validateProject } from '../src/lib/validator';
+import { sanitizeImportedProject } from '../src/store';
 
 describe('开场 Logo、菜单与多套 UI', () => {
   it('演示工程与空白工程都带默认 UI 套件，开场可独立启用', () => {
@@ -246,5 +247,24 @@ describe('开场 Logo、菜单与多套 UI', () => {
     dlc.menus.settings.buttons.push(button);
     issues = validateProject(p);
     expect(issues.some((i) => i.code === 'menu-button-target' && i.severity === 'error')).toBe(true);
+  });
+
+  it('旧工程导入时为每套 UI 补齐对话 / NVL 配置，并保留工程级开关', () => {
+    const raw = structuredClone(createSeedProject()) as unknown as Record<string, unknown>;
+    delete raw.dialogueUi;
+    const rawSets = raw.uiSets as Array<Record<string, unknown>>;
+    delete rawSets[0].dialogue;
+    delete rawSets[0].nvl;
+    // importProjectObject 的纯清洗步骤：旧 JSON 不应因缺少新字段而失败。
+    const out = sanitizeImportedProject(raw);
+    expect(out.dialogueUi.enabled).toBe(false);
+    expect(out.uiSets[0].dialogue.window.width).toBe(1400);
+    expect(out.uiSets[0].dialogue.namebox.enabled).toBe(true);
+    expect(out.uiSets[0].dialogue.buttons).toHaveLength(6);
+    expect(out.uiSets[0].nvl.buttons).toHaveLength(6);
+    expect(out.uiSets[0].nvl.lineSpacing).toBe(12);
+
+    raw.dialogueUi = { enabled: true };
+    expect(sanitizeImportedProject(raw).dialogueUi.enabled).toBe(true);
   });
 });

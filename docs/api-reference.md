@@ -8,20 +8,20 @@
 | 模块 | 说明 |
 |---|---|
 | `src/main.tsx` | 读取 `localStorage['stagelab.theme']` 并在首帧前设置 `document.documentElement.dataset.theme`；引入 `styles.css` 与 `theme-light.css`；在 `createRoot` 前调用 `installRuntimeLogging()`；挂载 `<App />` |
-| `src/App.tsx` | 启动 `hydrate()`；同步主题到 DOM；字体素材签名变化时调用 `ensureProjectFontsLoaded` 注册浏览器 FontFace；弹窗 / 确认框 / 快速编辑打开时暂停预览；全局快捷键（撤销 / 重做 / `Ctrl+反引号` 日志面板 / Esc 关闭确认、弹窗与日志面板；Help 自行处理）；按 `activeTab` 切换 8 个页面（含 `FrontendEditorView`、`AchievementsView`）；挂载 `ModalHost`、`LogDock` 与 `TooltipLayer`；加载态显示 `.app-loading` |
+| `src/App.tsx` | 启动 `hydrate()`；同步主题到 DOM；字体素材签名变化时调用 `ensureProjectFontsLoaded` 注册浏览器 FontFace；弹窗 / 确认框 / 快速编辑打开时暂停预览；全局快捷键（撤销 / 重做 / `Ctrl+反引号` 日志面板 / Esc 关闭确认、弹窗与日志面板；Help 自行处理）；按 `activeTab` 切换 9 个页面（含 `FrontendEditorView`、`DialogueUiView`、`AchievementsView`）；挂载 `ModalHost`、`LogDock` 与 `TooltipLayer`；加载态显示 `.app-loading` |
 | `index.html` | 标题 `Ren'Py StageLab · 可视化舞台编辑器`；内联主题预设脚本；`meta[name=theme-color]`；favicon |
 
-`AppTab = 'stage' | 'routes' | 'ui' | 'frontend' | 'achievements' | 'assets' | 'variables' | 'scripts'`（`frontend` = 顶部「开场菜单」页，`achievements` = 第 8 个「成就」页，位于「开场菜单」与「素材库」之间）。
+`AppTab = 'stage' | 'routes' | 'ui' | 'frontend' | 'dialogue' | 'achievements' | 'assets' | 'variables' | 'scripts'`（`frontend` = 顶部「开场菜单」页，`dialogue` = 第 5 个「对话界面」页，`achievements` = 第 6 个「成就」页）。
 
 ## 2. Store（`src/store.ts`）
 
 ### 2.1 状态字段
 
-工程数据（持久化到 IndexedDB）：`project: Project`（含 `uiSets`、`opening`、带 `uiSetId` 的 `uiButtons`、`typography: { advFontId, nvlFontId }`，以及可选 `steam: { appId }` 与成就的 `steamApiName / rare / iconAssetId`；角色含可选 `textColor` / `fontId`，素材 `kind` 可为 `'font'`）、`saveStatus: 'saved' | 'saving' | 'error'`、`hydrated: boolean`。
+工程数据（持久化到 IndexedDB）：`project: Project`（含 `uiSets`、`dialogueUi: { enabled }`、`opening`、带 `uiSetId` 的 `uiButtons`、`typography: { advFontId, nvlFontId }`，以及可选 `steam: { appId }` 与成就的 `steamApiName / rare / iconAssetId`；角色含可选 `textColor` / `fontId`，素材 `kind` 可为 `'font'`）、`saveStatus: 'saved' | 'saving' | 'error'`、`hydrated: boolean`。
 
 历史：`past: Project[]`、`future: Project[]`、`lastMergeKey`、`lastMergeAt`（各最多 25 条）。
 
-界面 / 预览：`activeTab`、`selectedStageId`、`selectedEventId`、`selectedFeatureId`、`selectedUiButtonId`、`selectedUiSetId`（界面页与开场菜单页共享的当前编辑 UI 套件）、`stageSidebarTab: 'stages' | 'assets'`、`playhead`、`playing`、`loop`、`playbackRate`、`previewVolume`、`muted`、`debugMode`、`showGuides`、`timelineZoom`（Store 限 8–80，工具栏滑杆 10–64，默认 24）、`snap`、`snapStep`（默认 0.1）、`previewVarsBase: VarState | null`、`previewVarsStageId: string | null`、`previewUiSetBase: string | null`、`selectedAssetId`、`assetFilter: AssetKind | 'all'`、`assetSearch`、`selectedVariableId`、`selectedScriptFile`、`scriptAnnotations`、`theme: 'dark' | 'light'`、`logPanelOpen`、`modal: ModalType | null`、`quickEditEventId: string | null`、`confirm: ConfirmState | null`、`toast: ToastState | null`。
+界面 / 预览：`activeTab`、`selectedStageId`、`selectedEventId`、`selectedFeatureId`、`selectedUiButtonId`、`selectedUiSetId`（界面页 / 开场菜单页 / 对话界面页共享的当前编辑 UI 套件）、`stageSidebarTab: 'stages' | 'assets'`、`playhead`、`playing`、`loop`、`playbackRate`、`previewVolume`、`muted`、`debugMode`、`showGuides`、`timelineZoom`（Store 限 8–80，工具栏滑杆 10–64，默认 24）、`snap`、`snapStep`（默认 0.1）、`previewVarsBase: VarState | null`、`previewVarsStageId: string | null`、`previewUiSetBase: string | null`、`selectedAssetId`、`assetFilter: AssetKind | 'all'`、`assetSearch`、`selectedVariableId`、`selectedScriptFile`、`scriptAnnotations`、`theme: 'dark' | 'light'`、`logPanelOpen`、`modal: ModalType | null`、`quickEditEventId: string | null`、`confirm: ConfirmState | null`、`toast: ToastState | null`。
 
 `ModalType = 'help' | 'export' | 'new-project' | 'characters' | 'typography' | 'shortcuts' | 'lint' | 'renpy-link'`（`shortcuts` 为兼容保留，实际快捷键在 Help 的 tab 中；`typography` 打开「字体与排版」；`renpy-link` 打开「Ren'Py 开发对接」弹窗）。`quickEditEventId` 与 modal 相互独立，对应「快速编辑对白 / NVL」弹窗。`ConfirmState` 包含 `title / message / confirmLabel / cancelLabel? / danger? / onConfirm()`。
 
@@ -43,7 +43,7 @@ Ren'Py 开发对接没有新增 Store Action：SDK / 工程配置保存在本机
 | `setProjectMeta(patch)` | 修改 `name / subtitle / author / nvlRetro`（mergeKey: project-meta） |
 | `setSteamAppId(appId)` | 写入 `project.steam = { appId: appId.trim() }`（mergeKey `steam-app-id`；页面输入框自行只保留数字；空 = 本地成就；旧工程 / 非法值由校验器 / 页面提示） |
 | `setTypography(patch)` | 合并 `project.typography = { advFontId, nvlFontId }`（mergeKey `typography`）；UI 传字符串 id 或 `null` |
-| `importProjectObject(raw)` | 校验并替换工程；返回 `{ ok, error? }`；旧工程缺少的 `uiSets` / `opening` / `steam` 与成就 Steam 字段由 `sanitizeImportedProject` 补齐（API 名称按 id 推导、默认 `rare: false` / `iconAssetId: null` / `appId: ''`），旧舞台按钮归入默认套件 |
+| `importProjectObject(raw)` | 校验并替换工程；返回 `{ ok, error? }`；旧工程缺少的 `uiSets` / `dialogueUi` / `opening` / `steam` 与成就 Steam 字段由 `sanitizeImportedProject` 补齐（API 名称按 id 推导、默认 `rare: false` / `iconAssetId: null` / `appId: ''`；每套 UI 缺 `dialogue` / `nvl` 时补默认几何 / 默认快捷按钮），旧舞台按钮归入默认套件 |
 | `applyWriterImport(plan)` | 应用 `planWriterImport` 的计划：替换工程、重置历史、`activeTab: 'stage'`、选中首个导入舞台 / 自动保存；写入 `source: 'writer'` 日志 |
 | `newProject(kind, name?)` | `'demo'` 载入《雨停之后》，`'blank'` 创建空白工程 |
 
@@ -68,9 +68,9 @@ Ren'Py 开发对接没有新增 Store Action：SDK / 工程配置保存在本机
 
 | Action | 说明 |
 |---|---|
-| `selectUiSet(id)` | 切换当前 UI 套件（界面页与开场菜单页共享）并清除按钮选中 |
-| `addUiSet() → id` | 以默认套件的四类菜单与菜单按钮为模板（克隆、菜单 / 按钮新 id）新建一套 UI；名称「路线 / DLC UI」去重、slug `set_2` / `set_3`……、备用条件为空、不复制舞台按钮；选中新套件并 Toast，提示可用时间轴「UI切换」点启用 |
-| `duplicateUiSet(id) → id` | 复制指定套件的四类菜单与菜单按钮（新 id）；slug 新分配、名称加「副本」、条件清空、不复制舞台按钮；选中副本 |
+| `selectUiSet(id)` | 切换当前 UI 套件（界面页 / 开场菜单页 / 对话界面页共享）并清除按钮选中 |
+| `addUiSet() → id` | 以默认套件的四类菜单与菜单按钮为模板（克隆、菜单 / 按钮新 id），并克隆对话 / NVL 配置且重新生成快捷按钮 id；名称「路线 / DLC UI」去重、slug `set_2` / `set_3`……、备用条件为空、不复制舞台按钮；选中新套件并 Toast，提示可用时间轴「UI切换」点启用 |
+| `duplicateUiSet(id) → id` | 复制指定套件的四类菜单、菜单按钮与对话 / NVL 配置（快捷按钮新 id）；slug 新分配、名称加「副本」、条件清空、不复制舞台按钮；选中副本 |
 | `updateUiSet(id, patch)` | 更新 `name` / `description` / `condition`；默认套件的 `condition` 更新会被忽略；mergeKey `uiset:<id>:<字段>` |
 | `deleteUiSet(id)` | 默认套件拒绝并 Toast；否则删除该套件及其舞台按钮，并把所有引用它的 `ui_switch` 事件目标改为默认套件（Toast 报告数量），选中回到默认套件；可撤销 |
 | `moveUiSet(id, dir)` | 上移 / 下移非默认套件以调整备用条件优先级与切换点默认插入目标；默认套件固定在第 1 位 |
@@ -83,6 +83,18 @@ Ren'Py 开发对接没有新增 Store Action：SDK / 工程配置保存在本机
 | `duplicateMenuButton(setId, kind, buttonId) → id \| null` | 复制按钮（新 id、名称加副本、位置 +0.03 / +0.04 并夹紧） |
 | `updateMenuButton(setId, kind, buttonId, patch, opts?)` | 更新菜单按钮；默认 mergeKey `menubtn:<buttonId>:<字段>`；拖动 / 缩放用 `{ history: false }` |
 | `deleteMenuButton(setId, kind, buttonId)` | 删除菜单按钮（可撤销） |
+
+**对话 / NVL 界面**
+
+| Action | 说明 |
+|---|---|
+| `setDialogueUiEnabled(enabled)` | 设置 `project.dialogueUi.enabled` 并 Toast（启用会提示覆盖 `say` / `nvl`） |
+| `updateDialoguePanel(setId, mode, part, patch, opts?)` | 更新指定套件的对话框 / 名牌 / NVL 窗口；数值经 `clampDialogue*` 夹紧；`part` 为 `'window' \| 'namebox'`；`dialogue` 模式的 `namebox` 才能启用 / 关闭名牌；支持 `{ history: false }` 与 mergeKey |
+| `updateDialogueNvlSettings(setId, patch, opts?)` | 更新 NVL 配置（目前为 `lineSpacing`，0–80） |
+| `addDialogueButton(setId, mode) → id \| null` | 追加一个快捷按钮（优先使用当前模式尚未使用的下一个动作；ADV 默认 y=64%、NVL 默认 y=91%，文案 / 样式取默认）；返回 id，由组件选中 |
+| `duplicateDialogueButton(setId, mode, buttonId) → id \| null` | 复制按钮（新 id、文案加「副本」、位置 +0.03 / +0.04 并夹紧）；返回 id，由组件选中 |
+| `updateDialogueButton(setId, mode, buttonId, patch, opts?)` | 更新按钮（文案 / 动作 / 位置 / 尺寸 / 颜色 / 描边 / 圆角 / 字号）；默认 mergeKey 含按钮 id 与字段名 |
+| `deleteDialogueButton(setId, mode, buttonId)` | 删除按钮并 Toast（可撤销） |
 
 **预览**
 
@@ -130,7 +142,7 @@ Ren'Py 开发对接没有新增 Store Action：SDK / 工程配置保存在本机
 
 ### 3.1 `types.ts`
 
-全部数据结构与标签常量：`KIND_LABEL`、`CATEGORY_LABEL`、`EVENT_LABEL`、`EFFECT_LABEL`、`ENTRANCE_LABEL`、`TRANSITION_LABEL`、`FEATURE_KIND_LABEL`、`CUSTOM_ACTION_LABEL`，以及 `MenuKind`、`MenuActionType`、`UiSetDef`、`MenuScreenDef`、`MenuButtonDef`、`OpeningConfig`、`StudioLogoDef`、`AchievementDef`、`SteamSettings`；`AppTab` 新增 `'achievements'`。完整字段见 [data-and-script-reference.md](data-and-script-reference.md)、[menus-and-splash-guide.md](menus-and-splash-guide.md) 与 [steam-achievements-guide.md](steam-achievements-guide.md)。
+全部数据结构与标签常量：`KIND_LABEL`、`CATEGORY_LABEL`、`EVENT_LABEL`、`EFFECT_LABEL`、`ENTRANCE_LABEL`、`TRANSITION_LABEL`、`FEATURE_KIND_LABEL`、`CUSTOM_ACTION_LABEL`，以及 `MenuKind`、`MenuActionType`、`UiSetDef`、`MenuScreenDef`、`MenuButtonDef`、`DialogueUiMode`、`DialogueUiDef`、`DialogueNameboxDef`、`DialogueUiButtonDef`、`DialogueQuickAction`、`NvlUiDef`、`DialogueUiSettings`、`OpeningConfig`、`StudioLogoDef`、`AchievementDef`、`SteamSettings`；`AppTab` 新增 `'dialogue'`。完整字段见 [data-and-script-reference.md](data-and-script-reference.md)、[ui-editor-guide.md](ui-editor-guide.md#10-对话与-nvl-界面页)、[menus-and-splash-guide.md](menus-and-splash-guide.md) 与 [steam-achievements-guide.md](steam-achievements-guide.md)。
 
 ### 3.2 `compiler.ts`
 
@@ -159,10 +171,10 @@ getAsset / getCharacter / getVariable / getStage(project, id): 查找或 undefin
 stageEventSort(a, b): 按 start 升序（同值返回 0，保持稳定）
 ```
 
-- `compileProject` 的返回内容始终包含 7 个生成文件；`annotations: false` 会去注释（见架构文档）。`stage_ui.rpy` 由成就功能、Steam 成就元数据与有效按钮生成（含 `usesUiSwitchingState` 时的 `default stagelab_active_ui_set`、`define config.steam_appid`（合法非空 App ID）、成就 screen / 数据、`achievement.register / grant / sync` 注册与自动解锁回调、多套 UI 时的套件 screen 与舞台级分发器）；`stage_frontend.rpy` 由 `generateFrontend` = 开场 `generateSplash` + 菜单 `generateMenus` 生成（内部函数，未导出）。无 Logo 时不生成 `label splashscreen`；无默认套件时不生成菜单。按钮的可见条件 / 自定义目标不合法时该按钮会在编译时跳过（体检报错），`getGeneratedUiAssets` 同样只为有效按钮生成 SVG。Steam 生成代码细节见 [steam-achievements-guide.md](steam-achievements-guide.md) 与 [architecture.md](architecture.md) §21。
+- `compileProject` 的返回内容始终包含 7 个生成文件；`annotations: false` 会去注释（见架构文档）。`stage_ui.rpy` 由成就功能、Steam 成就元数据与有效按钮生成（含 `usesUiSwitchingState` 时的 `default stagelab_active_ui_set`、`define config.steam_appid`（合法非空 App ID）、成就 screen / 数据、`achievement.register / grant / sync` 注册与自动解锁回调、多套 UI 时的套件 screen 与舞台级分发器）；`stage_frontend.rpy` 由 `generateFrontend` = 开场 `generateSplash` + 菜单 `generateMenus` + 可选 `generateDialogueUi` 生成（内部函数，未导出）。无 Logo 时不生成 `label splashscreen`；无默认套件时不生成菜单；`dialogueUi.enabled` 为 false 时不生成任何对话 / NVL 代码。按钮的可见条件 / 自定义目标不合法时该按钮会在编译时跳过（体检报错），`getGeneratedUiAssets` 同样只为有效按钮生成 SVG。`generateDialogueUi` 按每套 UI 生成 say / nvl 内容 screen 与 transform、原生入口 `screen say` / `screen nvl`（多套 UI 按活动 UI 分发）与空 `quick_menu`；动作映射由 `dialogueUi.ts` 的 `dialogueQuickActionExpression` 提供。Steam 生成代码细节见 [steam-achievements-guide.md](steam-achievements-guide.md) 与 [architecture.md](architecture.md) §21。
 - `compileSingleEvent` 给检查器代码预览；返回行之间用 `\n`。
 - `getEffectiveScriptFiles` 顺序：7 个生成文件（覆盖优先）→ `customFiles`（跳过与生成文件同名者）；`generated: true` + `overridden` 标识生成 / 覆盖状态。
-- `getGeneratedUiAssets` 返回舞台按钮的 `ui/generated/stagelab_button_*_{idle,hover}.svg`；`getGeneratedFrontendAssets` 返回菜单按钮的同格式资源（按 UI 套件 → 菜单类型 → 有效按钮遍历）；导出器负责写入 ZIP，测试共用。
+- `getGeneratedUiAssets` 返回舞台按钮的 `ui/generated/stagelab_button_*_{idle,hover}.svg`；`getGeneratedFrontendAssets` 返回菜单按钮的同格式资源（按 UI 套件 → 菜单类型 → 有效按钮遍历），启用对话界面时再返回无图片背景的窗口 / 名牌 SVG 与每个快捷按钮的 idle / hover SVG（`stagelab_dialogue_*`）；导出器负责写入 ZIP，测试共用。
 
 ### 3.3 `preview.ts`
 
@@ -233,7 +245,7 @@ serializeProject(project): string
 - `fetchAssetBlob` 对 `data:` / `blob:` / `http(s):` 直接 fetch，其他 URL 按当前页面解析；失败抛中文错误。
 - `buildRenpyZip` 的 `loader` 可替换（测试 / 自定义素材源）；默认 `fetchAssetBlob`。
 - 文件名默认 `<safeFileName(project.name)>_renpy_<ISO 日期>.zip`。
-- 开场 / 菜单：ZIP 写入 `stage_frontend.rpy`（经生成文件集合）与 `getGeneratedFrontendAssets` 的菜单按钮 SVG；`buildExportReadme` 增加开场 / 菜单 / 多套 UI 的能力对照行、目录项与注意事项（`label splashscreen` 冲突、`main_menu` 覆盖、`Preference(...)`、多套 UI 活动分发与备用条件）。
+- 开场 / 菜单 / 对话界面：ZIP 写入 `stage_frontend.rpy`（经生成文件集合）与 `getGeneratedFrontendAssets` 的菜单按钮及可选对话窗口 / 快捷按钮 SVG；`buildExportReadme` 增加开场 / 菜单 / 多套 UI 的能力对照行、目录项与注意事项（`label splashscreen` 冲突、`main_menu` 覆盖、`Preference(...)`、多套 UI 活动分发与备用条件），以及可选对话 / NVL 界面的能力行与 `.rpy` / SVG 说明。
 - Steam 成就：`buildExportReadme` 在有成就或合法 App ID 时增加「Steam 成就对接」一节（App ID / `options.rpy` 冲突、运行时机制、Steam Support / Steam 启动、图标 / 稀有 / 条件说明、全部成就表与映射表行、未验证声明）；`buildRenpyZip` 在 `achievementEntries.length || manifest.appId`（有 ≥1 个成就或 App ID 非空）时在 ZIP 根目录写 `STEAM_ACHIEVEMENTS.json`；无成就且无 App ID 不写；直接 Ren'Py 同步不复制该清单 / README。清单字段与真实 Steam 限制见 [steam-achievements-guide.md](steam-achievements-guide.md)。
 
 ### 3.8 `assets.ts`
@@ -273,6 +285,11 @@ makeMenuButton(kind, project?, menu?): MenuButtonDef
 makeDefaultMenuScreen(kind, projectName?, subtitle?, backgroundAssetId?, now?): MenuScreenDef
 makeDefaultUiSet(projectName?, subtitle?, backgroundAssetId?, now?): UiSetDef
 makeUiSet(project, name?): UiSetDef
+makeDefaultDialogueUi(now?): DialogueUiDef
+makeDefaultNvlUi(now?): NvlUiDef
+makeDefaultDialogueUiSettings(): DialogueUiSettings
+makeDialogueUiButton(mode, buttons): DialogueUiButtonDef
+cloneDialogueUi / cloneNvlUi(source, now?): DialogueUiDef / NvlUiDef
 uniqueUiSetName / uniqueUiSetSlug(project, base?): string
 defaultMenuButtonStyle(kind): Pick<MenuButtonDef, 'backgroundColor' | ...>
 makeStudioLogo(now?): StudioLogoDef
@@ -542,11 +559,40 @@ ensureProjectFontsLoaded(project): Promise<void>
 - `ensureFontAssetLoaded` 仅在浏览器且 `FontFace` 可用时运行；按 `id:url长度:url尾段` 缓存已加载与进行中的 Promise，失败静默处理；供 `App.tsx` 的字体签名 effect 调用。`DEFAULT_TYPOGRAPHY` / `normalizeTypography` 用于旧工程迁移与 `setTypography`。
 - `TypographyModal.tsx`、`CharactersModal.tsx` 与 `AssetLibrary.tsx` 共享同一组字体素材 / 角色字段；真实 Ren'Py 字体加载未验证。
 
+### 3.21 `dialogueUi.ts`
+
+```ts
+DIALOGUE_QUICK_ACTIONS: DialogueQuickAction[]
+DIALOGUE_QUICK_ACTION_LABEL: Record<DialogueQuickAction, string>
+DIALOGUE_MODE_LABEL / DIALOGUE_MODE_EYEBROW / DIALOGUE_MODE_HINT
+DIALOGUE_PANEL_LIMITS: { width / height / scale / padding / imageBorder / opacity / radius / borderWidth / lineSpacing }
+clampDialogueWidth / Height / Scale / Padding / ImageBorder / Opacity / Radius / BorderWidth / LineSpacing
+clampDialogueCenterX / clampDialogueCenterY
+dialoguePanelPixels(panel): { x, y }
+dialoguePanelRect(panel): { left, top, width, height, overflow }
+dialogueQuickActionExpression(action): string
+dialogueScreenName(mode, slug): string            // stagelab_say_<slug> / stagelab_nvl_<slug>
+dialogueDispatcherName(mode): 'say' | 'nvl'
+dialogueTransformName(mode, slug, 'window' | 'namebox'): string
+dialoguePanelSvgAssetPath(mode, slug, part): string
+dialogueButtonSvgAssetPath(mode, slug, buttonId, 'idle' | 'hover'): string
+dialoguePanelSvg(panel): string                   // 96×96 9-slice 源图
+dialogueButtonSvg(button, variant): string        // 复用 ui.ts buttonSvg
+dialoguePanelFrameBorder(panel): number
+dialogueButtonFrameBorder(button, width?, height?): number
+dialoguePanelBackgroundImage(panel, asset): { kind: 'image'; fileName; slice } | { kind: 'svg' }
+hexToRgba(color, opacity): string
+```
+
+- `dialogueQuickActionExpression` 映射：`rollback → Rollback()`、`history → ShowMenu("history")`、`skip → Skip()`、`auto → Preference("auto-forward", "toggle")`、`save / load / preferences → ShowMenu(...)`、`quick_save / quick_load → QuickSave() / QuickLoad()`、`hide → HideInterface()`。
+- `dialoguePanelPixels` / `dialoguePanelRect` 与编辑器预览共用 1920×1080 设计像素换算；`overflow` 用于检查器 / 体检提示。`dialoguePanelBackgroundImage` 只在素材是图片类型时返回 `image`（`Frame` + `imageBorder`）；否则返回 `svg`，与 `getGeneratedFrontendAssets` 的生成条件一致。
+- 资源路径见 [ui-editor-guide.md](ui-editor-guide.md#10-对话与-nvl-界面页)。测试见 `tests/compiler.test.ts`、`tests/frontend.test.ts`、`tests/validator.test.ts` 的对话界面断言。
+
 ## 4. 组件参考
 
 | 组件 | 主要职责 / 关键行为 |
 |---|---|
-| `TopBar.tsx` | 工程名菜单（新建 / 切换、导入 / 导出 JSON、导入写作 App 剧稿、打开写作 App、导出 ZIP、角色管理、**字体与排版…**、**Ren'Py 对接与调试…**、重载演示）；导航（舞台 / 路线图 / 界面 / 开场菜单 / 成就 / 素材库 / 变量 / 脚本，共 8 页）；保存状态；撤销 / 重做；体检按钮；导出按钮；角色管理、**字体与排版**（`aria-label="字体与排版"`）与 **Ren'Py 对接** 图标；日志与终端开关（错误数角标）；主题开关；帮助；本地持有写作导入弹窗状态与隐藏文件输入。`TABS` 内带 Tooltip 文案 |
+| `TopBar.tsx` | 工程名菜单（新建 / 切换、导入 / 导出 JSON、导入写作 App 剧稿、打开写作 App、导出 ZIP、角色管理、**字体与排版…**、**Ren'Py 对接与调试…**、重载演示）；导航（舞台 / 路线图 / 界面 / 开场菜单 / 对话界面 / 成就 / 素材库 / 变量 / 脚本，共 9 页）；保存状态；撤销 / 重做；体检按钮；导出按钮；角色管理、**字体与排版**（`aria-label="字体与排版"`）与 **Ren'Py 对接** 图标；日志与终端开关（错误数角标）；主题开关；帮助；本地持有写作导入弹窗状态与隐藏文件输入。`TABS` 内带 Tooltip 文案 |
 | `StageWorkspace.tsx` | 舞台页三栏布局；RAF 播放循环（每帧 dt ≤ 80ms）；`Space` / `Delete` / `Esc` / 方向键；非按钮区域按下时释放按钮焦点 |
 | `StageSidebar.tsx` | 「舞台 / 素材」分段；舞台列表（缩略图、START、路线 / 事件图标）；素材抽屉（全部 / 图像 / 音频 / 字体筛选、搜索、双击插入、HTML5 拖到舞台；字体素材不可拖入时间轴，双击打开字体与排版） |
 | `usePreviewAudio.ts` | BGM / SFX 的 HTMLAudio 近似同步（见架构文档） |
@@ -555,7 +601,8 @@ ensureProjectFontsLoaded(project): Promise<void>
 | `PreviewStage.tsx` | 单舞台预览：`getPreviewState` 驱动画面 / 对白 / NVL / 选项 / 特效 / 音频 / 变量 / **活动 UI 套件**；舞台按钮按当前舞台 + 活动 UI + 可见条件过滤；`PreviewPanel` 显示活动 UI 徽标；Debug HUD 显示 `UI：套件`；分支跳转同时携带变量与 UI 基底 |
 | `UiEditorView.tsx` | 「界面」页：功能库 + 新建功能菜单（含三种菜单入口）、当前舞台选择器 + **UI 套件选择器**、本舞台 + 当前套件按钮列表、1920×1080 拖动 / 缩放预览、按钮属性（尺寸 / 位置 / 对齐 / 样式 / 可见条件 / 绑定功能）、功能属性（成就增删改排序 / 自定义动作 / 删除确认；成就功能保留基础字段，Steam 字段引导到「成就」页并提供「前往『成就』页」按钮）、固定参考标准面板；`UiEditorContent` 持有预览缩放与拖动状态 |
 | `FrontendEditorView.tsx` | 「开场菜单」页：左栏页面导航（开场工作室 Logo + 四类菜单）、开场序列 / UI 套件列表（新建、复制、上移 / 下移、删除）、套件名称 / 描述 / 备用条件；中栏 Logo / 菜单静态预览（1920×1080，`ResizeObserver` 缩放）与 UI 套件下拉框；右栏 Logo / 菜单画面 / 菜单按钮检查器（动作按菜单类型过滤、功能绑定、自定义目标、拖拽 / 缩放 / 预设 / 颜色 / 可见条件） |
-| `AchievementsView.tsx` | 第 8 个「成就」页（`STEAM ACHIEVEMENTS`）：左栏 Steam 对接（App ID，输入只保留数字；已配置 / 未配置 / 无效）/ 成就库（新建、多库选择、名称）/ 成就列表；中栏成就墙预览与 Steamworks 清单（读数卡、核对清单、全部行、下载 / 复制清单）与成就检查器；右栏图标上传（创建 UI 素材并引用）/ 选择 / 清除、名称 / 描述 / 提示、Steam API 名称 / 稀有 / App ID 读数、解锁条件 / 初始变量预览、生成代码对照；与 Store 共享 `selectedFeatureId` |
+| `DialogueUiView.tsx` | 「对话界面」页：ADV / NVL 模式导航、元素图层列表（对话框 / 名牌 / 快捷按钮）、共享 UI 套件列表（新建 / 复制 / 删除 / 改名）；中栏示例背景舞台、1920×1080 预览（参考线 / 拖动 / 缩放 / 添加按钮）；右栏面板 / 名牌 / 快捷按钮检查器与 NVL 行距；启用开关；`checkpoint` / `{ history: false }` / `commitTransient` |
+| `AchievementsView.tsx` | 第 6 个「成就」页（`STEAM ACHIEVEMENTS`）：左栏 Steam 对接（App ID，输入只保留数字；已配置 / 未配置 / 无效）/ 成就库（新建、多库选择、名称）/ 成就列表；中栏成就墙预览与 Steamworks 清单（读数卡、核对清单、全部行、下载 / 复制清单）与成就检查器；右栏图标上传（创建 UI 素材并引用）/ 选择 / 清除、名称 / 描述 / 提示、Steam API 名称 / 稀有 / App ID 读数、解锁条件 / 初始变量预览、生成代码对照；与 Store 共享 `selectedFeatureId` |
 | `WriterImportDialog.tsx` | 写作 App 导入预览弹窗：文件与项目信息、新建 / 追加模式卡片、灵感注释文件开关、摘要、将生成舞台列表、解析提示、映射说明；Esc / 遮罩关闭；确认后调用 `applyWriterImport` 并 Toast |
 | `ChoiceEditor.tsx` | 提示语、NVL 菜单开关、选项文本 / 条件 / 目标 / 变量操作、上下移动、增删选项、跳转目标 |
 | `RouteGraph.tsx` | 节点与 SVG 边、端口拖线、节点拖动、画布平移缩放、自动布局 / 适应画布、右侧详情（打开 / 起始 / 默认后继 / 选项目标 / 入边） |
@@ -571,7 +618,7 @@ ensureProjectFontsLoaded(project): Promise<void>
 | `QuickEditDialog.tsx` | 全局快速编辑弹窗：`QuickCharacterSelect`、对白（角色 / 正文 / 起点 / 时长）、NVL 页（标题 / 起点 / 时长 / 逐行角色与文字 / 增删行）；`Ctrl+Enter` 保存、Esc 取消 |
 | `TypographyModal.tsx` | 字体与排版弹窗：TTF / OTF 上传、ADV / NVL 全局字体卡片与实时预览、`ModePreview`、角色字体 / 姓名色 / 台词色列表与预览；打开角色管理；代码 / 边界说明 |
 | `RenpyLinkDialog.tsx` | 「Ren'Py 开发对接」弹窗：`RenpyFolderPicker`（嵌套文件夹选择器：路径输入 / 转到 / 上一级 / roots / 候选徽标 / 当前提示 / 选择即保存并检测 / Esc 只关选择器）、第 1 节配置路径与状态卡（重新检测 / 保存并检测 / 打开文件夹）、第 2 节同步与调试（同步计划计数 / 三类开关 / 五个操作按钮 / 进度）、第 3 节调试输出（自动滚动、复制、清空）；本地状态 `status / log / busy / progress / picker` 等 |
-| `ModalHost.tsx` | 使用 `ModalShell`；Help（快速上手 13 步，第 10 步 Steam 成就，第 13 步字体与角色排版）、Lint、Characters、Typography、Export（页脚含「Ren'Py 对接…」按钮）、NewProject、Confirm、Toast；挂载 `RenpyLinkDialog`（`modal === 'renpy-link'`）与 `QuickEditDialog`（`quickEditEventId`）；`HelpModal` 自己监听 Escape；角色 ID 输入框的 Esc 只还原输入 |
+| `ModalHost.tsx` | 使用 `ModalShell`；Help（快速上手 14 步，第 10 步 Steam 成就，第 13 步字体与角色排版，第 14 步对话与 NVL 界面）、Lint、Characters、Typography、Export（页脚含「Ren'Py 对接…」按钮）、NewProject、Confirm、Toast；挂载 `RenpyLinkDialog`（`modal === 'renpy-link'`）与 `QuickEditDialog`（`quickEditEventId`）；`HelpModal` 自己监听 Escape；角色 ID 输入框的 Esc 只还原输入 |
 | `common.tsx` | `Button`、`IconButton`、`Field`、`TextInput`、`TextArea`、`NumberInput`、`Select`、`SliderField`、`Switch`、`Segmented`、`Kbd` 等；`IconButton` 自动使用 title 作为 aria-label（可用 `ariaLabel` 覆盖） |
 
 ## 5. 数据属性与样式约定
@@ -593,16 +640,16 @@ ensureProjectFontsLoaded(project): Promise<void>
 
 - `step(name, fn)`：执行步骤，成功打印耗时；失败抛出并停止。
 - `shot(name)`：把页面截图保存为 `screenshots/<name>.png`。
-- `nav(label)`：点击导航并等待 350ms。
+- `nav(label)`：按标签前缀正则点击导航（标签可能带数量角标，且「界面」需避免误中点「对话界面」）并等待 350ms。
 - `seekRuler(seconds, pps = 24)`：按当前 24px/s 点击时间轴刻度尺到指定秒。
 - `confirmDanger()`：点击确认对话框的危险按钮。
-- `setNativeColor(locator, value)`：用原生 `HTMLInputElement.value` setter 与 `input` / `change` 事件设置颜色输入（React 受控 input 需要此方式），随后失焦；E2E 第 27 步设置角色台词色 `#ffd166` 时使用。
+- `setNativeColor(locator, value)`：用原生 `HTMLInputElement.value` setter 与 `input` / `change` 事件设置颜色输入（React 受控 input 需要此方式），随后失焦；E2E 第 28 步设置角色台词色 `#ffd166` 时使用。
 
 环境变量：`E2E_BASE_URL`（默认 `http://127.0.0.1:4173/`）、`CHROME_PATH`（默认自动探测 Chrome / Edge 的 Windows / macOS / Linux 常见路径）。运行前需 `npm run preview` 与一个构建好的 `dist/`。
 
 Vitest 测试直接从 `../src/lib/...` 导入纯函数；没有 DOM 环境（`environment: 'node'`）。新增测试文件需匹配 `tests/**/*.test.ts`。
 
-当前单元测试为 **14 个文件 / 108 项**（含 `tests/ui.test.ts`、`tests/fonts.test.ts`、`tests/frontend.test.ts`、`tests/steamAchievements.test.ts`、`tests/renpyLink.test.ts`、`tests/writerImport.test.ts`；`tests/fonts.test.ts` 8 项、`tests/frontend.test.ts` 8 项、`tests/exporter.test.ts` 7 项、`tests/renpyLink.test.ts` 5 项、`tests/steamAchievements.test.ts` 14 项）；E2E 为 **28 步**，第 22 步覆盖「界面」页、第 23 步覆盖「开场菜单」页（Logo / 四类菜单 / 多套 UI 套件）、第 24 步覆盖「成就」页（App ID / 稀有 / 图标 / 条件 / Steamworks 清单 / `stage_ui.rpy`）、第 25 步覆盖右键快捷菜单（舞台属性 / 对白快速编辑 / 预制效果与音效）、第 26 步覆盖时间轴 UI 切换（默认 UI 持续、切换点改目标并持续、舞台按钮过滤、活动 UI 徽标、生成文本）、第 27 步覆盖字体与排版（上传字体、ADV / NVL 字体、角色字体与台词色、生成文本）、第 28 步覆盖「墨稿」写作 App → StageLab 导入（选择器与断言见 `tests/e2e.mjs`）。Ren'Py 开发对接不在 E2E 中，由独立脚本 `npm run check:renpy`（`scripts/check-renpy-link.mjs`）使用隔离服务器 + fake SDK / fake 工程验证（API + 浏览器 UI，输出截图 29–31；不属于 Vitest 计数；同步计划仍为 78 文件）。Steam 成就测试只覆盖纯函数 / 生成文本 / JSON 与浏览器 E2E，**未在真实 Ren'Py / Steam 验证**；字体测试的 Ren'Py 生成文本与浏览器 FontFace 预览同样**未验证真实 Ren'Py 渲染**；UI 切换测试的生成文本与浏览器预览同样未在真实 Ren'Py 中验证 screen 重绘 / 存档行为。
+当前单元测试为 **14 个文件 / 111 项**（含 `tests/ui.test.ts`、`tests/fonts.test.ts`、`tests/frontend.test.ts`、`tests/steamAchievements.test.ts`、`tests/renpyLink.test.ts`、`tests/writerImport.test.ts`；`tests/fonts.test.ts` 8 项、`tests/frontend.test.ts` 9 项、`tests/exporter.test.ts` 7 项、`tests/renpyLink.test.ts` 5 项、`tests/steamAchievements.test.ts` 14 项）；E2E 为 **29 步**，第 22 步覆盖「界面」页、第 23 步覆盖「开场菜单」页（Logo / 四类菜单 / 多套 UI 套件）、第 24 步覆盖「成就」页（App ID / 稀有 / 图标 / 条件 / Steamworks 清单 / `stage_ui.rpy`）、第 25 步覆盖右键快捷菜单（舞台属性 / 对白快速编辑 / 预制效果与音效）、第 26 步覆盖时间轴 UI 切换（默认 UI 持续、切换点改目标并持续、舞台按钮过滤、活动 UI 徽标、生成文本）、第 27 步覆盖对话界面（ADV / NVL 尺寸、缩放、位置、名牌、快捷按钮增改复制删除、启用开关与 `stage_frontend.rpy` 生成文本）、第 28 步覆盖字体与排版（上传字体、ADV / NVL 字体、角色字体与台词色、生成文本）、第 29 步覆盖「墨稿」写作 App → StageLab 导入（选择器与断言见 `tests/e2e.mjs`）。Ren'Py 开发对接不在 E2E 中，由独立脚本 `npm run check:renpy`（`scripts/check-renpy-link.mjs`）使用隔离服务器 + fake SDK / fake 工程验证（API + 浏览器 UI，输出截图 29–31；不属于 Vitest 计数；同步计划仍为 78 文件）。Steam 成就测试只覆盖纯函数 / 生成文本 / JSON 与浏览器 E2E，**未在真实 Ren'Py / Steam 验证**；字体测试的 Ren'Py 生成文本与浏览器 FontFace 预览同样**未验证真实 Ren'Py 渲染**；对话界面测试的生成文本与浏览器预览同样未在真实 Ren'Py 中验证 `say` / `nvl` 覆盖、id 查找与样式继承。
 
 ## 7. 脚本与生成器
 

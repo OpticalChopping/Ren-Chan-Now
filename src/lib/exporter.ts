@@ -114,6 +114,7 @@ export function buildExportReadme(project: Project): string {
   lines.push('| 开场工作室 Logo | `label splashscreen` + `show screen stagelab_splash_logo_<n>` + `with Dissolve(fade)` + `$ renpy.pause(duration[, hard=True])` | 进入主菜单前按顺序播放；allowSkip=false 时使用 hard pause（不可点击跳过）。若目标工程已有 `label splashscreen`，请先删除或改名旧 label |');
   lines.push('| 菜单界面（开始 / 设置 / 游戏进行中 / 暂停） | `screen main_menu()` / `screen stagelab_menu_<kind>()`、菜单按钮 `button ... action ...`、`ShowMenu("save" / "load" / "preferences")`、`Preference(...)`、`Start()`、`MainMenu(confirm=True)`、`Quit(confirm=True)` | `stage_frontend.rpy` 为每个 UI 套件生成 4 个 screen；多套 UI 时入口 screen 优先按活动 UI（默认第一套 + 时间轴 UI 切换点）`use`，活动 UI 为空时才按 condition 备用，默认套件兜底。浮层菜单为 modal True（进行中 / 暂停 zorder 220，设置 zorder 230）；`close_menu` 生成 `Hide`。`main_menu` 会覆盖 Ren\'Py 自带同名 screen；按钮样式使用与舞台按钮相同的 9-slice SVG |');
   lines.push('| 多套 UI（时间轴切换 / 备用条件） | 入口 screen 与舞台按钮分发器的活动 UI / 备用条件分支；`default stagelab_active_ui_set`；舞台按钮 `screen stagelab_ui_<set>_<stage>` | 新游戏从第一套 UI 开始，时间轴「UI切换」点（`$ stagelab_active_ui_set = "<slug>"`）改变活动套件并持续到下一个切换点；变量随存档 / 回滚保存。活动 UI 为空（进入新游戏前）时才按 condition 依次匹配，默认套件兜底。舞台按钮按套件分组，`script.rpy` 仍只 hide / show 舞台级分发器 |');
+  lines.push('| 对话 / NVL 界面（可选） | 覆盖 `screen say(who, what)` / `screen nvl(dialogue, items=None)`；`stagelab_say_<set>` / `stagelab_nvl_<set>` 内容 screen、ATL transform 放置与缩放、9-slice SVG、空 `quick_menu` | 只有顶部「对话界面」页启用「自定义界面」后才生成；每套 UI 分别保存对话框、名牌、NVL 窗口与快捷按钮。未启用时不会覆盖目标工程界面。快捷按钮采用 `ShowMenu` / `Skip` / `Preference` / `HideInterface` 等 Ren\'Py 内置动作；`history` / `save` / `load` / `preferences` 依赖目标工程存在对应 screen（默认 GUI 具备） |');
   lines.push('| Steam 成就 | `define config.steam_appid`、`achievement.register(id, steam=API_NAME)`、`achievement.grant`、`achievement.sync()`、`config.start_interact_callbacks` | 由「成就」页配置的 Steam API 名称 / App ID、解锁条件、稀有标记与图标生成到 `stage_ui.rpy`；运行时在每个 interaction 开始时求值条件并解锁；Steamworks 后台仍需维护名称、描述与图标。详见上方「Steam 成就对接」与 `STEAM_ACHIEVEMENTS.json` |');
   lines.push('| 路线变量 | `default route_akari = False`、`$ affection_akari += 2` | `default` 会自动参与存档与回滚 |');
   lines.push('');
@@ -121,7 +122,7 @@ export function buildExportReadme(project: Project): string {
   lines.push('');
   lines.push('- `stage_characters.rpy` 已经定义 `define narrator_nvl = nvl_narrator` 与若干 `kind=nvl` 角色；');
   lines.push('- 若希望 NVL 菜单在整页文本之后出现，可在「分支选择」属性中勾选「NVL 菜单」（生成 `menu (nvl=True):`）；');
-  lines.push('- 若想微调 NVL 外观，请编辑项目 `game/gui.rpy` 的 `gui.nvl_*` 变量与 `screens.rpy` 中的 `screen nvl`；');
+  lines.push('- 若想微调 NVL 外观，可以启用顶部「对话界面」页按 UI 套件编辑 `screen nvl`；未启用时请编辑项目 `game/gui.rpy` 的 `gui.nvl_*` 变量与 `screens.rpy` 中的 `screen nvl`；');
   lines.push('- 分页回滚可在 `options.rpy` 中添加：`define config.nvl_paged_rollback = True`；');
   lines.push('- 需要让 NVL 窗口在转场期间保持可见时，文档建议设置 `config.empty_window = nvl_show_core`。');
   lines.push('');
@@ -148,6 +149,7 @@ export function buildExportReadme(project: Project): string {
   lines.push('- 导出未包含 `options.rpy` / `gui.rpy` / `screens.rpy`，请沿用 Ren\'Py 新建项目自带文件；若你的项目改过分辨率，请确保为 1920×1080 或在 StageLab 中按实际分辨率新建工程。');
   lines.push('- 舞台 UI 按钮不占时间轴事件：`stage_ui.rpy` 由「界面」页的按钮与功能库生成；切换舞台时 `script.rpy` 会先 hide 所有 `stagelab_ui_*` screen 再 show 当前舞台的 screen。多套 UI 时，舞台按钮按套件生成各自的 screen，分发器优先按 `stagelab_active_ui_set`（第一套默认 + 时间轴 UI 切换点）use，活动 UI 为空时才按 condition 备用 / 默认套件兜底；活动套件没有按钮时该舞台不显示按钮。保存 / 读档 / 设置按钮依赖 Ren\'Py 自带 GUI 的 `ShowMenu("save" / "load" / "preferences")`；自定义功能需要你在目标项目中提供对应 screen / menu / label。');
   lines.push('- 开场与菜单由「开场与菜单」页生成到 `stage_frontend.rpy`：`main_menu` 会覆盖目标工程的同名 screen（只要工程里有默认 UI 套件就会生成，没有单独的开关）；`stagelab_menu_settings` / `stagelab_menu_ingame` / `stagelab_menu_pause` 是由「设置菜单入口 / 游戏内菜单入口 / 暂停菜单入口」功能打开的 modal 浮层。若目标工程已定义 `label splashscreen`，请先删除或改名旧 label。如想完全保留目标工程原有菜单，请在导入时不要复制 `stage_frontend.rpy`，或删除其中你不需要的 `screen main_menu()` / 菜单入口 screen。');
+  lines.push('- 启用「对话界面」后，`stage_frontend.rpy` 会追加 `screen say` / `screen nvl` 及空的 `quick_menu` 覆盖；它们会覆盖目标工程 `screens.rpy` 中的同名 screen，快捷按钮嵌入自定义 say / nvl 中。若目标项目已有自己的 say / nvl 扩展或修改过 quick_menu 行为，请先对照合并或关闭该开关；真实 screen 重绘、快捷按钮与 NVL items 行为需在 Ren\'Py 中 Lint / 实机确认。');
   lines.push('- 浮层关闭后回到游戏：`close_menu` 生成 `Hide("入口 screen")`；从进行中 / 暂停菜单点击「打开自定义设置菜单」会先隐藏当前菜单再打开设置（`[Hide("stagelab_menu_ingame"), Show("stagelab_menu_settings")]` 等），避免与 Ren\'Py 原生存读档 / 设置界面叠层；设置内的偏好开关保持设置打开。');
   lines.push('- 浮层菜单支持 Esc / 鼠标右键关闭：入口 screen 内生成 `key "game_menu" action Hide("...")`，因此右键或 Esc 会先关闭 StageLab 菜单，而不是打开 Ren\'Py 原生游戏菜单；开始菜单本身不绑定该键。');
   lines.push('- 设置菜单中的「显示 / 跳过 / 转场」按钮使用 Ren\'Py 的 `Preference("display" / "skip" / "transitions", ...)` 原生动作；音量、文字速度等完整偏好可通过「更多设置（原生）」进入 Ren\'Py 自带 preferences 界面。UI 套件条件（如 `route_akari` 或 `dlc_night == True`）仅作为活动 UI 尚未设置时的备用；时间轴「UI切换」点决定游戏中的活动套件。变量需在「变量」页定义且初值可参与条件求值。');

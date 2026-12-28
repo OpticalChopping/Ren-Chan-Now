@@ -23,6 +23,7 @@ interface Project {
   features: FeatureDef[];                 // 可复用游戏功能（成就浏览库 / 存档 / 读档 / 设置 / 菜单入口 / 自定义）
   uiButtons: UiButtonDef[];               // 舞台级 UI 按钮（按 uiSetId 归属 UI 套件）
   uiSets: UiSetDef[];                     // 多套 UI：第一套是新游戏默认；时间轴 ui_switch 改变活动套件，condition 仅作备用
+  dialogueUi: DialogueUiSettings;         // { enabled: boolean }；默认 false，启用后生成 say / nvl 覆盖
   opening: OpeningConfig;                 // 开场工作室 Logo 序列（label splashscreen）
   steam?: SteamSettings;                  // Steam 对接：{ appId: string }；空字符串 = 仅本地成就
   typography: TypographySettings;         // ADV / NVL 全局字体：{ advFontId, nvlFontId }（字体素材 id 或 null）
@@ -41,7 +42,7 @@ interface Project {
 | `startStageId` | 起始舞台；`label start` 跳转到它；无效时体检报 `start-stage`，编译回退到第一个舞台 |
 | `assets` / `characters` / `variables` / `stages` | 工程的四个核心集合 |
 | `features` / `uiButtons` | 「界面」页的功能库与舞台按钮；旧工程 JSON / IndexedDB 缺失时会自动补为空数组。字段见下文「功能与 UI 按钮」 |
-| `uiSets` / `opening` | 「开场菜单」页的多套 UI（四类菜单、菜单按钮、备用条件）与开场 Logo 序列；旧工程缺失时自动补默认 UI 套件 / 空开场。字段见下文「开场、菜单与多套 UI 套件」 |
+| `uiSets` / `dialogueUi` / `opening` | 「开场菜单」页的多套 UI（四类菜单、菜单按钮、备用条件与每套的对话 / NVL 界面）、工程级对话界面开关与开场 Logo 序列；旧工程缺失时自动补默认 UI 套件、`dialogueUi = { enabled: false }`、默认对话 / NVL 配置与空开场。字段见下文「开场、菜单与多套 UI 套件」 |
 | `steam` | 可选；`{ appId: string }`，Steam App ID（纯数字字符串；空 = 仅本地成就）。旧工程缺失时补 `{ appId: '' }`；`appId` 非法非空由体检 `steam-app-id` 报 error；不影响 `schemaVersion`。字段见下文「Steam 成就与 Steamworks 清单」 |
 | `typography` | `TypographySettings`：`{ advFontId: string | null; nvlFontId: string | null }`。ADV（常规舞台）与 NVL（全屏文字页）分别引用的字体素材 id；`null` = 沿用目标工程 GUI 默认字体。旧工程缺失时归一化为两项 `null`；引用缺失 / 非 TTF·OTF 素材时体检 `typography-font-missing` 警告并回退默认。字段见下文「字体与排版」 |
 | `customFiles` | 手写 `.rpy` 文件数组（不参与自动生成） |
@@ -49,7 +50,7 @@ interface Project {
 | `nvlRetro` | 新建 NVL 事件时的默认复古预览开关；不影响导出脚本 |
 | `createdAt` / `updatedAt` | 字符串时间戳；新建 / 导入 / 每次 `mutate` 更新 |
 
-**工程 JSON 导入要求**（`sanitizeImportedProject`）：根对象、`schemaVersion === 1`、`stages / assets / characters / variables` 为数组、`stages.length > 0`、每个舞台有字符串 `id` 与数组 `events`。缺失的可选字段会补齐默认值（时间戳、图坐标、转场、时长、`customFiles`、`scriptOverrides`、`nvlRetro`、`features`、`uiButtons`、`uiSets`、`opening`、`steam`、`typography` 等）；功能缺少 `achievements` 时会补为空数组；没有 `uiSets` 时创建默认 UI 套件，没有 `opening` 时为空开场（不添加演示 Logo），旧舞台按钮缺少 / 使用无效 `uiSetId` 时归入默认套件。旧成就缺失 / 空白 `steamApiName` 时按内部 id 推导，`rare` 缺失补 `false`，`iconAssetId` 缺失补 `null`；`Project.steam` 缺失补 `{ appId: '' }`；`Project.typography` 缺失补 `{ advFontId: null, nvlFontId: null }`；角色缺失 `textColor` / `fontId` 时分别补 `undefined` / `null`。数据被强制当作 `Project` 使用，**不会逐字段校验事件类型**，所以手工改 JSON 时请对照本文档。
+**工程 JSON 导入要求**（`sanitizeImportedProject`）：根对象、`schemaVersion === 1`、`stages / assets / characters / variables` 为数组、`stages.length > 0`、每个舞台有字符串 `id` 与数组 `events`。缺失的可选字段会补齐默认值（时间戳、图坐标、转场、时长、`customFiles`、`scriptOverrides`、`nvlRetro`、`features`、`uiButtons`、`uiSets`、`dialogueUi`、`opening`、`steam`、`typography` 等）；功能缺少 `achievements` 时会补为空数组；没有 `uiSets` 时创建默认 UI 套件，没有 `opening` 时为空开场（不添加演示 Logo），旧舞台按钮缺少 / 使用无效 `uiSetId` 时归入默认套件。每套 UI 缺失 `dialogue` / `nvl` 或其中字段时补默认面板、名牌与 6 个 ADV + 6 个 NVL 快捷按钮，数值夹紧、未知快捷按钮动作回退、重复 id 重新生成；`Project.dialogueUi` 缺失补 `{ enabled: false }`。旧成就缺失 / 空白 `steamApiName` 时按内部 id 推导，`rare` 缺失补 `false`，`iconAssetId` 缺失补 `null`；`Project.steam` 缺失补 `{ appId: '' }`；`Project.typography` 缺失补 `{ advFontId: null, nvlFontId: null }`；角色缺失 `textColor` / `fontId` 时分别补 `undefined` / `null`。数据被强制当作 `Project` 使用，**不会逐字段校验事件类型**，所以手工改 JSON 时请对照本文档。
 
 **Ren'Py 开发对接不改变工程 schema**：`schemaVersion` 仍为 `1`，`Project` 字段没有因本机 SDK 同步 / Lint / 启动而变化。SDK 与目标工程路径、`lastSync`、Lint 报告保存在本机 `~/.stagelab/renpy-link.json` / `last-lint.txt`（`STAGELAB_CONFIG_DIR` 可覆盖），不属于工程 JSON 或 IndexedDB，详见 [renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md)。
 
@@ -254,6 +255,57 @@ interface MenuScreenDef {
   createdAt: number; updatedAt: number;
 }
 
+type DialogueUiMode = 'adv' | 'nvl';
+type DialogueQuickAction =
+  | 'rollback' | 'history' | 'skip' | 'auto'
+  | 'save' | 'load' | 'quick_save' | 'quick_load'
+  | 'preferences' | 'hide';
+
+interface DialogueUiPanelDef {
+  backgroundAssetId: string | null;   // 图片素材 id；null = 用下方纯色 / 生成 9-slice SVG
+  backgroundColor: string;            // #rrggbb
+  borderColor: string;                // #rrggbb
+  borderWidth: number;                // 0–6
+  radius: number;                     // 0–32
+  backgroundOpacity: number;          // 0–1；也作用于描边
+  padding: number;                    // 0–200；名牌不导出（文字居中）
+  imageBorder: number;                // 0–96；图片 Frame 的九宫格边距
+  x: number; y: number;               // 归一化中心（0..1，相对 1920×1080）
+  width: number; height: number;      // 基础设计像素，宽 80–1920、高 48–1080
+  scale: number;                      // 0.25–3；导出为 ATL zoom
+}
+
+interface DialogueNameboxDef extends DialogueUiPanelDef {
+  enabled: boolean;                   // false 时不生成 namebox
+}
+
+interface DialogueUiButtonDef {
+  id: string;
+  label: string;
+  action: DialogueQuickAction;
+  x: number; y: number;               // 归一化中心
+  width: number; height: number;      // 设计像素，宽 48–1600、高 32–600
+  backgroundColor: string; hoverColor: string; textColor: string; borderColor: string;
+  borderWidth: number;                // 0–6
+  radius: number;                     // 0–32
+  fontSize: number;                   // 12–72
+  note?: string; createdAt: number; updatedAt: number;
+}
+
+interface DialogueUiDef {
+  window: DialogueUiPanelDef;
+  namebox: DialogueNameboxDef;
+  buttons: DialogueUiButtonDef[];
+}
+
+interface NvlUiDef {
+  window: DialogueUiPanelDef;
+  buttons: DialogueUiButtonDef[];
+  lineSpacing: number;                // 0–80 px
+}
+
+interface DialogueUiSettings { enabled: boolean; }
+
 interface UiSetDef {
   id: string;
   slug: string;                  // 稳定 ASCII 标识（默认套件固定 default；新套件 set_2…）
@@ -261,6 +313,8 @@ interface UiSetDef {
   description?: string;
   condition: string;             // 备用条件；第一套忽略；活动 UI 为空（游戏尚未开始）时才参与匹配
   menus: Record<MenuKind, MenuScreenDef>;
+  dialogue: DialogueUiDef;       // ADV 对话框 / 名牌 / 快捷按钮
+  nvl: NvlUiDef;                 // NVL 窗口 / 行距 / 快捷按钮
   createdAt: number; updatedAt: number;
 }
 ```
@@ -367,6 +421,58 @@ screen stagelab_menu_pause():
     else:
         use stagelab_menu_pause_default
 ```
+
+### 对话 / NVL 界面（DialogueUiDef / NvlUiDef）
+
+数据位于每套 `UiSetDef.dialogue` / `.nvl`，工程开关为 `Project.dialogueUi.enabled`。编辑器入口是顶部「对话界面」页；操作说明见 [ui-editor-guide.md](ui-editor-guide.md#10-对话与-nvl-界面页)。
+
+| 面板字段 | 生成到 Ren'Py | 说明 |
+|---|---|---|
+| `x` / `y` | ATL transform 的 `xpos panel.x*1920`、`ypos panel.y*1080`（中心锚点 0.5 / 0.5） | 归一化中心；变换名 `stagelab_dialogue_<mode>_<part>_<slug>`（mode 为 adv / nvl，part 为 window / namebox） |
+| `width` / `height` | `xysize (width, height)` | 基础设计像素；缩放不改变基础尺寸 |
+| `scale` | `zoom scale` | 0.25–3；作用于整个面板（含文字） |
+| `padding` | `padding (p, p, p, p)` | 仅对话框 / NVL 窗口；名牌不导出 |
+| 图片背景 | `background Frame("<asset.fileName>", imageBorder, imageBorder)` | 仅图片类型素材；不生成对应 SVG |
+| 纯色背景 | `background Frame("ui/generated/stagelab_dialogue_<mode>_<slug>_<window 或 namebox>.svg", border, border)` | 背景色 / 不透明度 / 描边 / 圆角生成 96×96 SVG |
+| `namebox.enabled` | 仅 true 生成 `window id "namebox" style "namebox"` + `text who id "who"` | ADV 专属；文字居中；不改变 `Character(color=...)` |
+| NVL `lineSpacing` | `vbox` 的 `spacing` | 默认 12；0–80 |
+
+默认值：
+
+| 对象 | 默认中心 / 尺寸 / 缩放 | 背景 / 描边 / 圆角 |
+|---|---|---|
+| ADV `window` | (0.5, 0.82) / 1400×240 / 1 | `#101522` @ 0.92 / `#ff9d72` 2px / 18 |
+| ADV `namebox` | (0.28, 0.705) / 280×60 / 1 | `#1b2438` @ 0.96 / `#ff9d72` 2px / 12，`enabled: true` |
+| NVL `window` | (0.5, 0.52) / 1500×760 / 1 | `#101522` @ 0.88 / `#ff9d72` 2px / 20 |
+| 快捷按钮 | ADV 6 个 y=0.69；NVL 6 个 y=0.945；默认 92×44 | `#1b2438` / hover `#2c3a56` / 文字 `#f7f1e6` / 描边 `#ff9d72` 1px / 圆角 10 / 字号 20 |
+
+默认快捷按钮：历史（`history`）、跳过（`skip`）、自动（`auto`）、存档（`save`）、读档（`load`）、设置（`preferences`）。引擎映射：
+
+| `DialogueQuickAction` | 生成表达式 |
+|---|---|
+| `rollback` | `Rollback()` |
+| `history` | `ShowMenu("history")` |
+| `skip` | `Skip()` |
+| `auto` | `Preference("auto-forward", "toggle")` |
+| `save` / `load` | `ShowMenu("save")` / `ShowMenu("load")` |
+| `quick_save` / `quick_load` | `QuickSave()` / `QuickLoad()` |
+| `preferences` | `ShowMenu("preferences")` |
+| `hide` | `HideInterface()` |
+
+生成规则（仅在 `dialogueUi.enabled === true` 时）：
+
+- `stage_frontend.rpy` 追加每套 UI 的 `screen stagelab_say_<slug>(who, what)` / `screen stagelab_nvl_<slug>(dialogue, items=None)`；`say` 内保留 `style_prefix "say"`、`window id "window"`、`text what id "what"`（`yalign 0.5`）、可选 `window id "namebox" style "namebox"` 与 `text who id "who"`，并在非 small 变体添加 `add SideImage() xalign 0.0 yalign 1.0`；`nvl` 内为 `style_prefix "nvl"`、`window id "window"`、`vbox id "vbox"`、`for d in dialogue`（`d.window_id` / `d.who_id` / `d.what_id`）、`spacing` 与 `if items:` 的 `textbutton i.caption action i.action`。
+- 快捷按钮生成在内容 screen 内：`button` + 设计像素 `xpos` / `ypos` / 中心锚点 / `xysize`、`background`（idle SVG）与 `hover_background`（hover SVG）、`action`、居中 `text`（字号 / 文字色）。
+- 原生入口 `screen say(who, what)` / `screen nvl(dialogue, items=None)`：单套 UI 直接 `use` 内容 screen；多套 UI 按 `if / elif stagelab_active_ui_set == "<slug>"` 分发，默认套件为 `else`。同时生成空 `screen quick_menu(): pass`，抑制目标工程默认快捷菜单。
+- 资源：面板 SVG `ui/generated/stagelab_dialogue_<mode>_<slug>_<window|namebox>.svg`；按钮 SVG `ui/generated/stagelab_dialogue_<mode>_<slug>_btn_<buttonId>_{idle,hover}.svg`。由 `getGeneratedFrontendAssets(project)` 返回并写入 ZIP。
+- 未启用时上述 screen / transform / SVG 都不生成，`stage_frontend.rpy` 与既有资源集合不变。`Project.dialogueUi.enabled` 默认 `false`。
+
+清洗与边界：
+
+- `sanitizeDialoguePanel` 将宽 / 高 / 缩放 / 内边距 / 图片九宫格边距 / 不透明度 / 描边 / 圆角夹回范围；x/y 留在 0–1；`sanitizeDialogueButton` 复用 `clampButtonSize` / `clampButtonCenter`，字号 12–72，未知动作回退默认动作；缺失字段用默认按钮 / 面板补齐；快捷按钮 id 全局去重。
+- `sanitizeImportedProject` 为旧工程及每套 UI 补齐 `dialogueUi` / `dialogue` / `nvl`；`makeUiSet` / `duplicateUiSet` 复制时重新生成对话 / NVL 快捷按钮 id。
+- 复选框 / 滑块 / 数字输入在 Store 层再次夹紧；导出时编译器的 `dialogueQuickActionExpression` 只生成白名单动作。
+- 真实 Ren'Py 中 `say` / `nvl` screen 覆盖、`use` 与 `window` / `what` / `who` / `namebox` id 查找、目标工程样式加载顺序、9-slice、空 `quick_menu` 与 NVL `items` 行为**未在交付环境验证**；`history` / `save` / `load` / `preferences` 仍依赖目标工程 screen。
 
 ## 写作 App 剧稿（`.stagewriter.json`）
 
@@ -967,6 +1073,22 @@ interface UiSwitchEvent extends BaseEvent {
 | `menu-button-font` | warning | 字号不在 12–72px |
 | `menu-button-condition` | error | 可见条件无法解析 |
 | `menu-title-empty` | info | 开始菜单没有标题 |
+| `dialogue-panel-missing` | error | UI 套件缺少对话框 / NVL 窗口数据 |
+| `dialogue-panel-background` | warning | 对话面板背景素材不存在（导出回退生成的纯色 9-slice） |
+| `dialogue-panel-background-kind` | warning | 对话面板背景引用非图片素材（导出回退生成的纯色 9-slice） |
+| `dialogue-panel-size` | error | 面板基础宽不在 80–1920 或高不在 48–1080 |
+| `dialogue-panel-scale` | warning | 面板缩放不在 0.25–3 |
+| `dialogue-panel-position` | warning | 面板归一化中心超出 0–1 |
+| `dialogue-panel-offscreen` | warning | 面板按基础尺寸 × 缩放部分超出 1920×1080 |
+| `dialogue-panel-style` | warning | 内边距 / 不透明度 / 描边 / 圆角超出建议范围 |
+| `dialogue-button-label` | warning | 快捷按钮没有文案 |
+| `dialogue-button-id` | error | 快捷按钮 id 缺失或重复 |
+| `dialogue-button-action` | error | 快捷按钮动作不在白名单 |
+| `dialogue-button-size` | error | 快捷按钮宽不在 48–1600 或高不在 32–600 |
+| `dialogue-button-position` | warning | 快捷按钮归一化中心超出 0–1 |
+| `dialogue-button-color` | warning | 快捷按钮颜色不是 6 位十六进制 |
+| `dialogue-button-style` | warning | 快捷按钮描边 / 圆角 / 字号超出建议范围 |
+| `dialogue-nvl-spacing` | warning | NVL 行距不在 0–80 |
 | `logo-id` | error | 开场 Logo 内部 id 缺失或重复 |
 | `logo-image` | warning | Logo 图片素材不存在（只显示文字） |
 | `logo-image-kind` | warning | Logo 引用音频等非图片素材（只显示文字） |
@@ -1039,8 +1161,8 @@ interface ScriptFile { id: string; name: string; content: string; createdAt: num
 - `stage_ui.rpy` 包含：多套 UI 或存在 `ui_switch` 时的 `default stagelab_active_ui_set = ""`；合法非空 Steam App ID 的 `define config.steam_appid = <数字>`；每个成就功能的 `init python` 数据（含 `steam / rare / icon`）、`*_rows()`（读取 `achievement.has`）/ `*_progress()` 函数与 `stagelab_feature_*()` screen（图标 56×56 / ★☆、`· 稀有`）；全局 `stagelab_achievement_entries`、`stagelab_achievements_check()`、`achievement.register(..., steam=...)` 与 `config.start_interact_callbacks`（仅当至少一个成就；位于成就 screen 之后、舞台按钮 screen 之前）；每个有效按钮所在舞台的 `stagelab_ui_*()` screen（按钮在 screens 层 `zorder 150`；单套 UI 保持旧命名；多套 UI 时每个有按钮套件生成 `stagelab_ui_<setSlug>_<舞台>`，舞台级 `stagelab_ui_<舞台>` 变为活动 UI / 备用条件分发 screen）。没有功能 / 按钮时仍含文件头与说明注释（但合法 App ID / 活动 UI 状态仍会生成）。
 - `stage_characters.rpy` 包含全部角色定义；启用字体排版时追加 `style say_dialogue / say_label`（ADV）与 `style nvl_dialogue / nvl_label / nvl_thought`（NVL）字体覆盖；角色独立字体 / 台词颜色写入对应 `Character(...)` 的 `who_font / what_font / what_color` 参数（旁白需要自定义时生成 `Character(None, …)`）。关闭注释时仍保留这些语句。
 - `script.rpy` 的 `label start` 在多套 UI / 有切换点时写入 `$ stagelab_active_ui_set = "<第一套 slug>"`，之后由各舞台的 `ui_switch` 赋值改变并持续生效。
-- `stage_frontend.rpy` 包含：开场 `stagelab_splash_logo_*` screen 与 `label splashscreen`（仅当 `opening.logos` 非空）；每套 UI 的四类菜单内容 screen `stagelab_menu_<kind>_<setSlug>`；入口 `main_menu`（覆盖开始菜单）、`stagelab_menu_settings`、`stagelab_menu_ingame`、`stagelab_menu_pause`（后三者为 modal 浮层，带 `key "game_menu" action Hide("入口 screen")`；多套 UI 时优先按活动 UI、活动 UI 为空时按备用条件 / 默认套件分发；单套 UI 保持旧的直接 / 条件逻辑）。没有默认 UI 套件时不会生成菜单部分（体检报 `ui-set-missing`），开场部分仍按 `opening.logos` 生成。
-- 额外生成资源（不进入脚本文件树）：每个有效舞台按钮与菜单按钮的 idle / hover 9-slice SVG，分别由 `getGeneratedUiAssets(project)` / `getGeneratedFrontendAssets(project)` 返回，路径 `ui/generated/stagelab_button_*_{idle,hover}.svg`；导出 ZIP 时写入 `game/` 下。
+- `stage_frontend.rpy` 包含：开场 `stagelab_splash_logo_*` screen 与 `label splashscreen`（仅当 `opening.logos` 非空）；每套 UI 的四类菜单内容 screen `stagelab_menu_<kind>_<setSlug>`；入口 `main_menu`（覆盖开始菜单）、`stagelab_menu_settings`、`stagelab_menu_ingame`、`stagelab_menu_pause`（后三者为 modal 浮层，带 `key "game_menu" action Hide("入口 screen")`；多套 UI 时优先按活动 UI、活动 UI 为空时按备用条件 / 默认套件分发；单套 UI 保持旧的直接 / 条件逻辑）。若 `dialogueUi.enabled` 为 true，还追加每套 UI 的 `stagelab_say_*` / `stagelab_nvl_*` 内容 screen、transform、快捷按钮、入口 `screen say` / `screen nvl`（活动 UI 分发 / 单套 `use`）与空 `screen quick_menu()`。没有默认 UI 套件时不会生成菜单 / 对话界面部分（体检报 `ui-set-missing`），开场部分仍按 `opening.logos` 生成。
+- 额外生成资源（不进入脚本文件树）：每个有效舞台按钮与菜单按钮的 idle / hover 9-slice SVG，分别由 `getGeneratedUiAssets(project)` / `getGeneratedFrontendAssets(project)` 返回，路径 `ui/generated/stagelab_button_*_{idle,hover}.svg`；启用对话界面时 `getGeneratedFrontendAssets` 还会返回 `stagelab_dialogue_*` 面板 SVG（仅无图片背景的面板）与快捷按钮 SVG；导出 ZIP 时写入 `game/` 下。
 - 输入规则：`scriptOverrides[name]` 一旦存在，自动生成内容被忽略，直到 `resetScriptOverride(name)`（代码视图「恢复自动生成」）；可撤销。
 - 导入本地 `.rpy`：若名称与生成文件相同 → 写入 `scriptOverrides` 并提示已接管；若与手写文件同名 → 返回错误；否则新建手写文件。不会解析脚本内容。
 
@@ -1050,7 +1172,7 @@ interface ScriptFile { id: string; name: string; content: string; createdAt: num
 |---|---|
 | `compileProject(project, { annotations })` | 返回 7 个生成文件的内容与顺序（含 `stage_frontend.rpy`）；`annotations: false` 输出去注释版本 |
 | `getGeneratedUiAssets(project)` | 返回有效按钮的 idle / hover SVG 资源 `{ path, content }[]`；导出 ZIP 与单元测试使用 |
-| `getGeneratedFrontendAssets(project)` | 返回有效菜单按钮的 idle / hover SVG 资源 `{ path, content }[]`；导出 ZIP 与单元测试使用 |
+| `getGeneratedFrontendAssets(project)` | 返回有效菜单按钮的 idle / hover SVG 资源 `{ path, content }[]`；启用对话界面时追加面板 / 名牌与快捷按钮 SVG（有图片背景的面板不生成）；导出 ZIP 与单元测试使用 |
 | `compileSingleEvent(project, stage, event, options)` | 返回单个事件的脚本文本（检查器代码预览使用） |
 | `getEffectiveScriptFiles(project, options)` | 返回生成 + 覆盖 + 手写文件的最终列表 |
 | `computeStageLength(stage)` / `computeStageLength` 相关 | 见「时间与预览语义」 |

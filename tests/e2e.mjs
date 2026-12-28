@@ -62,7 +62,8 @@ async function shot(name) {
 }
 
 async function nav(label) {
-  await page.locator('.nav-tab').filter({ hasText: label }).click();
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await page.locator('.nav-tab').filter({ hasText: new RegExp(`^\\s*${escaped}(\\s|\\d|$)`) }).click();
   await page.waitForTimeout(350);
 }
 
@@ -1176,6 +1177,128 @@ await step('时间轴 UI 切换：默认 UI 持续生效，切换点之后持续
   assert.ok(scriptCode.includes('$ stagelab_active_ui_set = "set_2"'), '第一个切换点切到 UI二号');
   assert.ok(scriptCode.includes('之后持续使用「夜篇 DLC」'));
   assert.ok(scriptCode.includes('之后持续使用「默认 UI」'), '第二个切换点切回默认 UI');
+});
+
+await step('对话界面：按 UI 套件自定义对话框、名牌、NVL 与快捷按钮', async () => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await nav('对话界面');
+  await page.waitForSelector('.dialogue-ui-view', { timeout: 10000 });
+  await page.waitForTimeout(600);
+  assert.equal(await page.locator('.nav-tab').count(), 9, '顶层标签新增对话界面');
+  assert.ok((await page.locator('.dialogue-ui-view').innerText()).includes('对话 / NVL 界面套件'));
+  assert.equal(await page.locator('.dialogue-design-stage').getAttribute('data-dialogue-preview-mode'), 'adv');
+  assert.equal(await page.locator('.dialogue-quick-button').count(), 6);
+  assert.equal(await page.locator('.dialogue-panel-wrap[data-panel="namebox"]').count(), 1);
+  assert.equal(await page.locator('.dialogue-enable-switch .switch').getAttribute('aria-checked'), 'false');
+
+  // 对话框：默认基础尺寸、缩放与位置（新游戏默认套件）
+  await page.locator('.dialogue-field-width input').fill('1280');
+  await page.locator('.dialogue-field-width input').blur();
+  await page.locator('.dialogue-field-scale input').fill('1.1');
+  await page.locator('.dialogue-field-scale input').blur();
+  await page.locator('.dialogue-field-x input').fill('46');
+  await page.locator('.dialogue-field-x input').blur();
+  await page.waitForTimeout(400);
+  const dialogueWindow = page.locator('.dialogue-panel-wrap[data-panel="window"]');
+  assert.equal(await dialogueWindow.evaluate((el) => el.style.width), '1280px');
+  assert.ok((await dialogueWindow.evaluate((el) => el.style.transform)).includes('scale(1.1)'));
+  assert.equal(await dialogueWindow.evaluate((el) => el.style.left), '46%');
+  assert.ok((await page.locator('.dialogue-effective-size').innerText()).includes('1408 × 264 px'));
+
+  // 名牌：选择并移动 Y 位置
+  await page.locator('.dialogue-element-btn[data-dialogue-layer="namebox"]').click();
+  await page.waitForTimeout(300);
+  assert.ok((await page.locator('.ui-right').innerText()).includes('名牌属性'));
+  await page.locator('.dialogue-field-y input').fill('67');
+  await page.locator('.dialogue-field-y input').blur();
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.dialogue-panel-wrap[data-panel="namebox"]').evaluate((el) => el.style.top), '67%');
+
+  // 快捷按钮：添加、改文案 / 动作 / 位置 / 尺寸，复制后删除副本
+  await page.locator('.dialogue-add-button').click();
+  await page.waitForTimeout(450);
+  assert.equal(await page.locator('.dialogue-quick-button').count(), 7);
+  assert.ok((await page.locator('.ui-right').innerText()).includes('快捷按钮属性'));
+  await page.locator('.dialogue-button-field-label input').fill('快进');
+  await page.locator('.dialogue-button-field-label input').blur();
+  await page.getByLabel('快捷按钮动作').selectOption('quick_save');
+  await page.locator('.dialogue-button-field-x input').fill('42');
+  await page.locator('.dialogue-button-field-x input').blur();
+  await page.locator('.dialogue-button-field-y input').fill('60');
+  await page.locator('.dialogue-button-field-y input').blur();
+  await page.locator('.dialogue-button-field-width input').fill('112');
+  await page.locator('.dialogue-button-field-width input').blur();
+  await page.locator('.dialogue-button-field-height input').fill('48');
+  await page.locator('.dialogue-button-field-height input').blur();
+  await page.waitForTimeout(450);
+  const quickButton = page.locator('.dialogue-quick-button').last();
+  assert.equal(await quickButton.innerText(), '快进');
+  assert.equal(await quickButton.evaluate((el) => el.style.width), '112px');
+  assert.equal(await quickButton.evaluate((el) => el.style.height), '48px');
+  assert.equal(await quickButton.evaluate((el) => el.style.left), '42%');
+  assert.equal(await quickButton.evaluate((el) => el.style.top), '60%');
+  await page.locator('.dialogue-duplicate-button').click();
+  await page.waitForTimeout(450);
+  assert.equal(await page.locator('.dialogue-quick-button').count(), 8);
+  await page.locator('.dialogue-delete-button').click();
+  await page.waitForTimeout(450);
+  assert.equal(await page.locator('.dialogue-quick-button').count(), 7);
+  await page.locator('.dialogue-element-btn').last().click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.dialogue-quick-button.is-selected').innerText(), '快进');
+
+  // NVL：独立于 ADV 的窗口缩放与快捷按钮配置
+  await page.locator('[data-dialogue-mode-nav="nvl"]').click();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.dialogue-design-stage').getAttribute('data-dialogue-preview-mode'), 'nvl');
+  assert.equal(await page.locator('.dialogue-panel-wrap[data-panel="namebox"]').count(), 0);
+  assert.equal(await page.locator('.dialogue-quick-button').count(), 6);
+  await page.locator('.dialogue-field-scale input').fill('0.9');
+  await page.locator('.dialogue-field-scale input').blur();
+  await page.waitForTimeout(400);
+  assert.ok(
+    (await page.locator('.dialogue-panel-wrap[data-panel="window"]').evaluate((el) => el.style.transform)).includes(
+      'scale(0.9)',
+    ),
+  );
+
+  // 回到 ADV 选中新增按钮，再启用自定义界面
+  await page.locator('[data-dialogue-mode-nav="adv"]').click();
+  await page.waitForTimeout(500);
+  await page.locator('.dialogue-element-btn').last().click();
+  await page.waitForTimeout(350);
+  await page.locator('.dialogue-enable-switch .switch').click();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.dialogue-enable-switch .switch').getAttribute('aria-checked'), 'true');
+  assert.ok((await page.locator('.ui-preview-toolbar').innerText()).includes('已启用'));
+  if (await page.locator('.toast').count()) {
+    await page.locator('.toast-close').click();
+    await page.waitForTimeout(250);
+  }
+  await shot('37-dialogue-ui');
+
+  // 生成脚本：覆盖 say / nvl、快捷按钮与 quick_menu，按活动 UI 套件分发
+  await nav('脚本');
+  await page.waitForTimeout(500);
+  await page.locator('.script-file-item').filter({ hasText: 'stage_frontend.rpy' }).click();
+  await page.waitForTimeout(500);
+  const dialogueCode = await readFullCode();
+  assert.ok(dialogueCode.includes('screen say(who, what):'));
+  assert.ok(dialogueCode.includes('screen stagelab_say_default(who, what):'));
+  assert.ok(dialogueCode.includes('screen stagelab_say_set_2(who, what):'));
+  assert.ok(dialogueCode.includes('screen nvl(dialogue, items=None):'));
+  assert.ok(dialogueCode.includes('screen stagelab_nvl_default(dialogue, items=None):'));
+  assert.ok(dialogueCode.includes('screen stagelab_nvl_set_2(dialogue, items=None):'));
+  assert.ok(dialogueCode.includes('if stagelab_active_ui_set == "set_2":'));
+  assert.ok(dialogueCode.includes('use stagelab_say_set_2(who, what)'));
+  assert.ok(dialogueCode.includes('use stagelab_nvl_set_2(dialogue, items)'));
+  assert.ok(dialogueCode.includes('transform stagelab_dialogue_adv_window_default:'));
+  assert.ok(dialogueCode.includes('xysize (1280, 240)'));
+  assert.ok(dialogueCode.includes('zoom 1.1'));
+  assert.ok(dialogueCode.includes('zoom 0.9'));
+  assert.ok(dialogueCode.includes('text "快进":'));
+  assert.ok(dialogueCode.includes('action QuickSave()'));
+  assert.ok(dialogueCode.includes('screen quick_menu():'));
 });
 
 await step('字体与排版：上传字体、ADV / NVL 分设字体并覆盖角色颜色', async () => {
