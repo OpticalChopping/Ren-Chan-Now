@@ -2,7 +2,7 @@
 
 > 本文面向不熟悉 Git 的使用者，说明 StageLab 当前已经配置好的版本管理方式：如何保存和回退版本、如何维护特殊场景的长期分支、如何手动发布 Git 标签、如何生成版本拓扑 SVG，以及如何在本机同时运行新旧版本而不污染工程数据。
 >
-> 对应配置状态：2026-12-28。当前 `main` 与 `origin/main` 同步，远端为 `https://github.com/OpticalChopping/Ren-Chan-Now.git`；当前 `package.json` 版本为 `1.0.1`，已创建 annotated tag `v1.0.1` 作为第一个可回退基线。
+> 对应配置状态：2026-12-28。当前 `main` 与 `origin/main` 同步，远端为 `https://github.com/OpticalChopping/Ren-Chan-Now.git`；当前 `package.json` 版本为 `1.0.1`，已创建并推送 annotated tag `v1.0.1` 作为第一个可回退基线。
 
 ## 1. 已经配置好的部分
 
@@ -316,7 +316,7 @@ Git **不会**保存 IndexedDB 中的工程，也不会因为切换 tag 而恢�
    backups/雨停之后-v1.0.1-2026-12-28-2212.stagelab.json
    ```
 
-   `backups/` 已加入 `.gitignore`，不会误提交到仓库；但导出文件可能包含上传素材的 data URL，体积较大且可能包含私人内容，请妥善保管。
+   如果仓库根目录还没有 `backups/`，先新建该目录。`backups/` 已加入 `.gitignore`，不会误提交到仓库；但导出文件可能包含上传素材的 data URL，体积较大且可能包含私人内容，请妥善保管。
 4. 需要时再导出一次；不要用 Git 代替工程数据备份。
 
 ### 9.2 恢复
