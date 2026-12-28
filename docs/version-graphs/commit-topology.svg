@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="494" viewBox="0 0 1440 494" role="img" aria-labelledby="graph-title graph-desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="581" viewBox="0 0 1440 581" role="img" aria-labelledby="graph-title graph-desc">
 <title id="graph-title">StageLab · 完整提交拓扑</title>
-<desc id="graph-desc">12 个提交 · 1 个本地分支 · 1 个标签 · 生成基准 a130e11 · main　|　本地分支与标签可达的全部提交；不包含远程跟踪分支。</desc>
+<desc id="graph-desc">15 个提交 · 1 个本地分支 · 1 个标签 · 生成基准 26aca1d · main　|　本地分支与标签可达的全部提交；不包含远程跟踪分支。</desc>
 <style>
     text { font-family: "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif; fill: #2b251e; }
     .title { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
@@ -21,9 +21,9 @@
     .footer { fill: #8b8173; font-size: 11px; }
     .count { fill: #7c7264; font-size: 11px; }
   </style>
-<rect width="1440" height="494" fill="#fffdf8"/>
+<rect width="1440" height="581" fill="#fffdf8"/>
 <text class="title" x="28" y="36">StageLab · 完整提交拓扑</text>
-<text class="subtitle" x="28" y="59">12 个提交 · 1 个本地分支 · 1 个标签 · 生成基准 a130e11 · main　|　本地分支与标签可达的全部提交；不包含远程跟踪分支。</text>
+<text class="subtitle" x="28" y="59">15 个提交 · 1 个本地分支 · 1 个标签 · 生成基准 26aca1d · main　|　本地分支与标签可达的全部提交；不包含远程跟踪分支。</text>
 <text class="legend" x="1412" y="35" text-anchor="end"><tspan fill="#1e6f9f">分支</tspan> · <tspan fill="#a45a00">版本标签</tspan> · <tspan fill="#1f7a55">HEAD 标记</tspan></text>
 <text class="legend muted" x="1412" y="54" text-anchor="end">节点颜色按轨道区分 · 上 → 较新 · 下 → 较旧</text>
 <line x1="28" y1="78" x2="1412" y2="78" stroke="#e8e0d3"/>
@@ -41,31 +41,40 @@
 <path d="M 38 348.5 C 38 363, 38 363, 38 377.5" fill="none" stroke="#d65f3f" stroke-width="1.7" stroke-linecap="round" opacity="0.58"/>
 <path d="M 38 377.5 C 38 392, 38 392, 38 406.5" fill="none" stroke="#d65f3f" stroke-width="1.7" stroke-linecap="round" opacity="0.58"/>
 <path d="M 38 406.5 C 38 421, 38 421, 38 435.5" fill="none" stroke="#d65f3f" stroke-width="1.7" stroke-linecap="round" opacity="0.58"/>
+<path d="M 38 435.5 C 38 450, 38 450, 38 464.5" fill="none" stroke="#d65f3f" stroke-width="1.7" stroke-linecap="round" opacity="0.58"/>
+<path d="M 38 464.5 C 38 479, 38 479, 38 493.5" fill="none" stroke="#d65f3f" stroke-width="1.7" stroke-linecap="round" opacity="0.58"/>
+<path d="M 38 493.5 C 38 508, 38 508, 38 522.5" fill="none" stroke="#d65f3f" stroke-width="1.7" stroke-linecap="round" opacity="0.58"/>
 <circle cx="38" cy="116.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="120.5"><tspan class="ref branch">[main]</tspan><tspan class="head"> (HEAD)</tspan><tspan class="sep">  </tspan><tspan class="muted">2026-12-28</tspan><tspan class="sep"> · </tspan><tspan class="hash">a130e11</tspan><tspan class="sep"> · </tspan><tspan class="subject">chore: add Git versioning workflow and topology tools</tspan></text>
-<circle cx="38" cy="145.5" r="9.3" fill="none" stroke="#c58a2c" stroke-width="1.5" opacity="0.85"/>
+<text class="row-label" x="84" y="120.5"><tspan class="ref branch">[main]</tspan><tspan class="head"> (HEAD)</tspan><tspan class="sep">  </tspan><tspan class="muted">2026-12-28</tspan><tspan class="sep"> · </tspan><tspan class="hash">26aca1d</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: clarify project backup folder</tspan></text>
 <circle cx="38" cy="145.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="149.5"><tspan class="ref tag">[v1.0.1]</tspan><tspan class="sep">  </tspan><tspan class="muted">2026-12-28</tspan><tspan class="sep"> · </tspan><tspan class="hash">ea81006</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: record dialogue UI push status</tspan></text>
+<text class="row-label" x="84" y="149.5"><tspan class="muted">2026-12-28</tspan><tspan class="sep"> · </tspan><tspan class="hash">1966985</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: record Git versioning setup</tspan></text>
 <circle cx="38" cy="174.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="178.5"><tspan class="muted">2026-12-28</tspan><tspan class="sep"> · </tspan><tspan class="hash">195169e</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: record dialogue UI editor commit</tspan></text>
+<text class="row-label" x="84" y="178.5"><tspan class="muted">2026-12-28</tspan><tspan class="sep"> · </tspan><tspan class="hash">6bccc1c</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: refresh version topology graphs</tspan></text>
 <circle cx="38" cy="203.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="207.5"><tspan class="muted">2026-12-28</tspan><tspan class="sep"> · </tspan><tspan class="hash">0715bdc</tspan><tspan class="sep"> · </tspan><tspan class="subject">feat: add dialogue and NVL UI set editor</tspan></text>
+<text class="row-label" x="84" y="207.5"><tspan class="muted">2026-12-28</tspan><tspan class="sep"> · </tspan><tspan class="hash">a130e11</tspan><tspan class="sep"> · </tspan><tspan class="subject">chore: add Git versioning workflow and topology tools</tspan></text>
+<circle cx="38" cy="232.5" r="9.3" fill="none" stroke="#c58a2c" stroke-width="1.5" opacity="0.85"/>
 <circle cx="38" cy="232.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="236.5"><tspan class="muted">2026-12-27</tspan><tspan class="sep"> · </tspan><tspan class="hash">a6125bc</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: record timeline UI set switching commit</tspan></text>
+<text class="row-label" x="84" y="236.5"><tspan class="ref tag">[v1.0.1]</tspan><tspan class="sep">  </tspan><tspan class="muted">2026-12-28</tspan><tspan class="sep"> · </tspan><tspan class="hash">ea81006</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: record dialogue UI push status</tspan></text>
 <circle cx="38" cy="261.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="265.5"><tspan class="muted">2026-12-27</tspan><tspan class="sep"> · </tspan><tspan class="hash">1df07f8</tspan><tspan class="sep"> · </tspan><tspan class="subject">feat: add timeline-driven UI set switching</tspan></text>
+<text class="row-label" x="84" y="265.5"><tspan class="muted">2026-12-28</tspan><tspan class="sep"> · </tspan><tspan class="hash">195169e</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: record dialogue UI editor commit</tspan></text>
 <circle cx="38" cy="290.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="294.5"><tspan class="muted">2026-12-20</tspan><tspan class="sep"> · </tspan><tspan class="hash">4ca4339</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: record right-click and typography feature commit</tspan></text>
+<text class="row-label" x="84" y="294.5"><tspan class="muted">2026-12-28</tspan><tspan class="sep"> · </tspan><tspan class="hash">0715bdc</tspan><tspan class="sep"> · </tspan><tspan class="subject">feat: add dialogue and NVL UI set editor</tspan></text>
 <circle cx="38" cy="319.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="323.5"><tspan class="muted">2026-12-20</tspan><tspan class="sep"> · </tspan><tspan class="hash">15234a0</tspan><tspan class="sep"> · </tspan><tspan class="subject">feat: add right-click quick editing and typography controls</tspan></text>
+<text class="row-label" x="84" y="323.5"><tspan class="muted">2026-12-27</tspan><tspan class="sep"> · </tspan><tspan class="hash">a6125bc</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: record timeline UI set switching commit</tspan></text>
 <circle cx="38" cy="348.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="352.5"><tspan class="muted">2026-12-19</tspan><tspan class="sep"> · </tspan><tspan class="hash">74eb425</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: record AI handoff commit on origin/main</tspan></text>
+<text class="row-label" x="84" y="352.5"><tspan class="muted">2026-12-27</tspan><tspan class="sep"> · </tspan><tspan class="hash">1df07f8</tspan><tspan class="sep"> · </tspan><tspan class="subject">feat: add timeline-driven UI set switching</tspan></text>
 <circle cx="38" cy="377.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="381.5"><tspan class="muted">2026-12-19</tspan><tspan class="sep"> · </tspan><tspan class="hash">b148574</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: add AI handoff guide and repository publishing info</tspan></text>
+<text class="row-label" x="84" y="381.5"><tspan class="muted">2026-12-20</tspan><tspan class="sep"> · </tspan><tspan class="hash">4ca4339</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: record right-click and typography feature commit</tspan></text>
 <circle cx="38" cy="406.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="410.5"><tspan class="muted">2026-12-19</tspan><tspan class="sep"> · </tspan><tspan class="hash">7c7657d</tspan><tspan class="sep"> · </tspan><tspan class="subject">Update README.md</tspan></text>
+<text class="row-label" x="84" y="410.5"><tspan class="muted">2026-12-20</tspan><tspan class="sep"> · </tspan><tspan class="hash">15234a0</tspan><tspan class="sep"> · </tspan><tspan class="subject">feat: add right-click quick editing and typography controls</tspan></text>
 <circle cx="38" cy="435.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
-<text class="row-label" x="84" y="439.5"><tspan class="muted">2026-12-19</tspan><tspan class="sep"> · </tspan><tspan class="hash">20dea51</tspan><tspan class="sep"> · </tspan><tspan class="subject">chore: initial commit (Ren'Py StageLab 1.0.1)</tspan></text>
-<text class="footer" x="28" y="477">节点 = 提交；连线 = 父提交（向下指向更旧提交）。仅包含本地分支与标签可达的提交，不绘制远程跟踪分支。</text>
-<text class="footer" x="1412" y="477" text-anchor="end">npm run graph:versions · 本地 Git 历史</text>
+<text class="row-label" x="84" y="439.5"><tspan class="muted">2026-12-19</tspan><tspan class="sep"> · </tspan><tspan class="hash">74eb425</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: record AI handoff commit on origin/main</tspan></text>
+<circle cx="38" cy="464.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
+<text class="row-label" x="84" y="468.5"><tspan class="muted">2026-12-19</tspan><tspan class="sep"> · </tspan><tspan class="hash">b148574</tspan><tspan class="sep"> · </tspan><tspan class="subject">docs: add AI handoff guide and repository publishing info</tspan></text>
+<circle cx="38" cy="493.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
+<text class="row-label" x="84" y="497.5"><tspan class="muted">2026-12-19</tspan><tspan class="sep"> · </tspan><tspan class="hash">7c7657d</tspan><tspan class="sep"> · </tspan><tspan class="subject">Update README.md</tspan></text>
+<circle cx="38" cy="522.5" r="4.8" fill="#d65f3f" stroke="#fffdf8" stroke-width="2"/>
+<text class="row-label" x="84" y="526.5"><tspan class="muted">2026-12-19</tspan><tspan class="sep"> · </tspan><tspan class="hash">20dea51</tspan><tspan class="sep"> · </tspan><tspan class="subject">chore: initial commit (Ren'Py StageLab 1.0.1)</tspan></text>
+<text class="footer" x="28" y="564">节点 = 提交；连线 = 父提交（向下指向更旧提交）。仅包含本地分支与标签可达的提交，不绘制远程跟踪分支。</text>
+<text class="footer" x="1412" y="564" text-anchor="end">npm run graph:versions · 本地 Git 历史</text>
 </svg>
