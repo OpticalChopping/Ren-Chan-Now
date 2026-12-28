@@ -12,12 +12,12 @@
 | Repository | <https://github.com/OpticalChopping/Ren-Chan-Now> (public) |
 | Local folder | `renpy-stagelab/` (remote repo name is `Ren-Chan-Now`) |
 | Branch / remote | `main` → `origin/main` |
-| Version tag | `v1.0.1` (annotated, baseline `ea81006`; manual tag policy) |
+| Version tag | `v1.0.1` (annotated, baseline `ea81006`; pushed; manual tag policy) |
 | Version | `1.0.1` (`package.json`) |
 | License | MIT ([LICENSE](LICENSE)); third-party notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 | Base commit | `20dea51` — `chore: initial commit (Ren'Py StageLab 1.0.1)` |
 | Handoff commit | `b148574` — `docs: add AI handoff guide and repository publishing info`; followed by `74eb425` (docs handoff record) |
-| Latest feature commit | `0715bdc` — `feat: add dialogue and NVL UI set editor` (2026-12-28), pushed to `origin/main` with its handoff docs follow-up; the push reported the repository moved to `Ren-Chan-Now.git`. Previous pushed commit: `4ca4339`. |
+| Latest feature commit | `a130e11` — `chore: add Git versioning workflow and topology tools` (2026-12-28), pushed to `origin/main` with its docs follow-up and annotated tag `v1.0.1`; the push reported the repository moved to `Ren-Chan-Now.git`. Previous pushed feature commit: `0715bdc`. |
 | Tech stack | React 18, TypeScript 5.9, Vite 6, Zustand, CodeMirror 6, JSZip, IndexedDB; Node local launcher; Vitest + Playwright |
 | Node / Chrome used | Node 24.20 (Node 20+ supported); Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe` (auto-detected by tests) |
 
@@ -122,7 +122,7 @@
 | `npm run docs:check` | **18 Markdown files, 0 problems** (after 2026-12-28 versioning docs sync) |
 | `npm run sample` | not rerun after last source changes; existing sample is 2,723,268 bytes, includes `STEAM_ACHIEVEMENTS.json`, 20 assets, 50 SVGs; its embedded README predates the optional dialogue / NVL UI row (seed has `dialogueUi.enabled = false`, so generated scripts / SVG counts are unchanged) |
 | Static GitHub Pages-style subpath | tested earlier with a local server at `/renpy-stagelab/`: editor + `/writer/` loaded, images loaded; only expected `/api/session` 404; **live GitHub Pages not verified** |
-| Git push | Success: `git push origin main` sent `0715bdc` and its handoff docs follow-up to `origin/main`; the remote reported the repository moved to `https://github.com/OpticalChopping/Ren-Chan-Now.git`. Never paste tokens into the repo. |
+| Git push | Success: `git push origin main` sent `a130e11` and `6bccc1c`, and `git push origin v1.0.1` created the baseline tag on the remote; the remote reported the repository moved to `https://github.com/OpticalChopping/Ren-Chan-Now.git`. The final handoff docs follow-up is pushed too. Never paste tokens into the repo. |
 
 ## Known limitations / open items
 
@@ -157,8 +157,9 @@
    `check:renpy` (needs Chrome + launcher); run locally as above.
 4. **APK removed** — do not restore; writing PWA is the only mobile deliverable. `window.StageWriter`
    native bridge remains unused legacy code in `public/writer/app.js`.
-5. **Git state**: feature commit `0715bdc` (2026-12-28) and its handoff docs follow-up are on
-   `origin/main`; `git push origin main` succeeded and the remote reported the repository moved to
+5. **Git state**: feature commit `a130e11` (2026-12-28), its topology refresh and handoff docs
+   follow-ups are on `origin/main`; annotated baseline tag `v1.0.1` (at `ea81006`) is on the remote;
+   the remote reported the repository moved to
    `https://github.com/OpticalChopping/Ren-Chan-Now.git`. Earlier attempts in this environment
    had failed with `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS`, so keep
    using the maintainer's credential manager when pushing. No Git identity/token should be changed

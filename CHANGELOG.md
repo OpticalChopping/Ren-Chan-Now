@@ -8,7 +8,7 @@
 
 按用户要求配置本地开发用的 Git 版本体系：当前只有本地开发环境（尚未部署到正式生产），新旧版本通过不同端口 / 不同 origin 隔离；特殊场景使用本仓库内的长期分支；版本标签由用户手动创建；不引入自动发布脚本。应用代码、UI、生成器、`schemaVersion: 1` 与 `package.json` 版本 `1.0.1` 均未改动：
 
-- **初始版本基线**：创建 annotated tag `v1.0.1`，指向 `ea81006`（当前可运行基线）；`main` 继续作为稳定线，后续发布由用户手动更新 `package.json` / `CHANGELOG.md`、提交、创建并推送标签。
+- **初始版本基线**：创建 annotated tag `v1.0.1`，指向 `ea81006`（当前可运行基线），并已推送到远端；`main` 继续作为稳定线，后续发布由用户手动更新 `package.json` / `CHANGELOG.md`、提交、创建并推送标签。
 - **版本拓扑 SVG**（[scripts/generate-version-graph.mjs](scripts/generate-version-graph.mjs)、`npm run graph:versions`）：从本地 Git 分支 / 标签 / 父提交生成两张矢量图到 [docs/version-graphs/](docs/version-graphs/)：`version-topology.svg`（版本标签 / 分支尖端到最近版本祖先的压缩主图）与 `commit-topology.svg`（完整提交图）；不修改 Git 历史、不创建标签 / 提交 / 推送，远程跟踪分支不参与绘制。
 - **旧版本隔离预览**（[scripts/preview-version.mjs](scripts/preview-version.mjs)、`npm run preview:version -- <ref> --port 4174`）：基于 Git worktree，在忽略的 `.versions/<安全名称>` 中安装依赖、构建并启动旧版本；不同端口属于不同浏览器 origin，IndexedDB / localStorage 自动隔离；当前工作区与 `main` 不变。`--rebuild` 可强制重建；工作区已指向不同提交时不会自动重置，需先手动移除。
 - **分支与标签约定**：普通改动使用 `feature/<主题>`；特殊场景使用长期分支 `fork/<场景>` 与独立标签 `fork/<场景>/vX.Y.Z`；GitHub 的独立 Fork、Rulesets / 分支保护与 Required checks 属于网页设置，本次未代改。
