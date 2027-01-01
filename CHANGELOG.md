@@ -4,6 +4,20 @@
 
 > **历史说明**：下文 2026-12-19 之前关于 Android APK 的记录（构建、签名、版本、SHA-256、真机验证、APK 截图 23/24、旧文档与旧测试计数等）均为 APK 移除前的历史事实；APK 已不再构建或分发。旧条目中的文档数 / 截图数 / APK 计数为当时状态，当前状态以顶部记录与 [README.md](README.md) 为准。
 
+## 2027-01-02 · 画面图层时间轴、素材默认位置与 Ren'Py 左 / 中 / 右预设
+
+在不改变 `schemaVersion: 1`、7 个生成 `.rpy` 契约与 `package.json` 版本 `1.0.1` 的前提下，完成三项编辑能力；仍遵循手动标签策略，未自动 bump / 打新 tag：
+
+- **画面轨道按图层上下关系分层**：`buildVisualLane()`（`src/lib/lanes.ts`）为每个 `layer:tag` 生成一条轨道；从上到下为 UI 层 → master 立绘层（各自按 zorder 从高到低，同 zorder 取最近显示）→ 舞台主背景（最底）。主背景显示为只读长条（点击进入舞台设置），中途 `background` 事件在背景轨道上变成从切换点到下一次切换 / 舞台结束的可编辑条；背景分段 / hide 标记首尾相接时可共享行。时间轴暴露 `TimelineLane.tracks` / `clip.trackId`，并显示图层分隔线。
+- **素材默认位置**：`Asset.defaultX/defaultY` 保存立绘 / UI 的自定义默认中心；检查器选中一个立绘 / UI 事件后点 **「设为该素材默认位置」**，以后从素材库「插入当前舞台」、素材抽屉双击与时间轴「立绘 / UI」工具插入时自动使用该位置。单独拖动 / 修改某个事件只改事件本身；已有事件不被新默认批量移动。显式的画布拖放仍落在释放点，并覆盖默认。
+- **Ren'Py 内建左 / 中 / 右预设**：`Asset.positionPreset` 与 `SpriteEvent.positionPreset`（`'left' | 'center' | 'right'`）。素材库「默认摆放（新插入）」可为每个图片素材选择自定义 / 左 / 中 / 右；检查器可只切换当前事件的摆放方式。立绘 / UI 生成 `show expression ... as tag at left|center|right zorder N`，并用内联 ATL 保留缩放 / 透明度 / 旋转 / 滑入动画（预设分支不写 xpos / ypos / xanchor / yanchor）；背景素材生成 `scene / show ... as stage_bg at ...`。`src/lib/placement.ts` 统一预设归一化、默认坐标、新事件落点、预览底部对齐中心点与摘要。拖动预设事件或改 X / Y 会退出该事件的预设，素材默认保持不变；素材的预设选择只影响新插入（以及背景的 stage_bg），不改已有事件。
+- **数据兼容**：新增字段全部可选；`sanitizeImportedProject()` 清洗非法预设并夹紧默认坐标到 `[-0.2, 1.2]`。旧工程 / 旧素材不迁移字段，按原自定义 x / y 与类型默认坐标运行。演示种子输出不变，未重新生成 `samples/rain-letter-renpy.zip`。
+- **验证**：
+  - 单测新增 8 项（compiler 2、lanes 3、preview 2、frontend 导入清洗 1），总数 **14 文件 / 119 项通过**；
+  - 全量 E2E **30 步通过**，新增第 29 步「画面图层时间轴、素材默认位置与左 / 中 / 右引擎预设」（第 30 步仍为墨稿导入）；新增截图 `screenshots/38-sprite-layers-default-placement.png`、更新对应 E2E 截图；
+  - `npm run typecheck`、`npm run build`、`npm run docs:check`（18 个 Markdown 文件）通过；`npm run check:server` / `npm run check:renpy` 与 `npm run sample` 未因本功能重跑（启动器 / 同步 / 种子生成逻辑未改）。
+- **边界**：`at left/center/right` 的实际外观及内联 ATL 在真实 Ren'Py 8.x 中的组合（缩放 / 旋转 / 翻转 / 滑入 xoffset、目标工程重定义这些 transform）尚未实机验证；背景自定义模式仍为全屏；自定义默认坐标只面向立绘 / UI；画面轨道按 tag 固定显示，某 tag 中途多次改 zorder 时只能近似排布；预览的中心点 / 背景预设是近似实现。说明见 [README.md](README.md)、[docs/user-guide.md](docs/user-guide.md#素材默认位置与图层时间轴)、[docs/architecture.md](docs/architecture.md)、[docs/testing-and-acceptance.md](docs/testing-and-acceptance.md) 与 [docs/data-and-script-reference.md](docs/data-and-script-reference.md)。
+
 ## 2026-12-28 · Git 版本管理、分支 Fork 与本地多版本并行
 
 按用户要求配置本地开发用的 Git 版本体系：当前只有本地开发环境（尚未部署到正式生产），新旧版本通过不同端口 / 不同 origin 隔离；特殊场景使用本仓库内的长期分支；版本标签由用户手动创建；不引入自动发布脚本。应用代码、UI、生成器、`schemaVersion: 1` 与 `package.json` 版本 `1.0.1` 均未改动：

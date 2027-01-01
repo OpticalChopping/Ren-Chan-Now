@@ -80,6 +80,14 @@ import {
 } from './common';
 import { ChoiceInspector } from './ChoiceEditor';
 import { uiSetAtTime } from '../lib/frontend';
+import {
+  ASSET_PLACEMENT_OPTIONS,
+  assetDefaultPlacementSummary,
+  isPositionPreset,
+  normalizePositionPreset,
+  POSITION_PRESET_AT,
+  POSITION_PRESET_LABEL,
+} from '../lib/placement';
 
 // ------------------------------------------------------------------------------------------------
 // shared bits
@@ -441,6 +449,42 @@ function SpriteInspector({ project, stage, event, patch }: { project: Project; s
   const asset = getAsset(project, event.assetId);
   const tagValid = /^[A-Za-z_][A-Za-z0-9_]*$/.test(event.tag);
   const selectEvent = useApp((s) => s.selectEvent);
+  const updateAsset = useApp((s) => s.updateAsset);
+  const showToast = useApp((s) => s.showToast);
+  const eventPreset = normalizePositionPreset(event.positionPreset);
+
+  const setPlacementMode = (value: string) => {
+    if (value === 'custom') patch({ positionPreset: null }, 'placement');
+    else if (isPositionPreset(value)) patch({ positionPreset: value }, 'placement');
+  };
+
+  const savePlacementAsDefault = () => {
+    if (!asset) {
+      showToast('素材缺失，无法保存默认位置。', 'error');
+      return;
+    }
+    if (eventPreset) {
+      updateAsset(
+        asset.id,
+        { positionPreset: eventPreset },
+        { mergeKey: `asset:${asset.id}:default-placement` },
+      );
+      showToast(
+        `已将「${asset.name}」的默认摆放设为 Ren'Py 引擎预设 ${POSITION_PRESET_LABEL[eventPreset]}（${POSITION_PRESET_AT[eventPreset]}）；以后新调用会使用它。`,
+        'success',
+      );
+    } else {
+      updateAsset(
+        asset.id,
+        { defaultX: event.x, defaultY: event.y, positionPreset: null },
+        { mergeKey: `asset:${asset.id}:default-placement` },
+      );
+      showToast(
+        `已将当前 ${Math.round(event.x * 100)}% / ${Math.round(event.y * 100)}% 设为「${asset.name}」的默认位置；已有事件保持不变。`,
+        'success',
+      );
+    }
+  };
   return (
     <>
       <Field label="素材" hint={asset ? `${KIND_LABEL[asset.kind]} · ${asset.width ?? '?'}×${asset.height ?? '?'} · 导出路径 ${asset.fileName}` : '素材缺失，请重新选择。'}>
@@ -476,15 +520,44 @@ function SpriteInspector({ project, stage, event, patch }: { project: Project; s
         </div>
       </div>
       <SectionTitle title="位置与外观" icon={<Sparkles size={13} />} />
+      <Field
+        label="摆放方式（仅此事件）"
+        hint={
+          eventPreset
+            ? `导出使用 Ren'Py 内建 ${POSITION_PRESET_AT[eventPreset]}（水平对齐 + 底部对齐）；X / Y 已停用。`
+            : '当前使用这个事件自己的 X / Y 中心点。切换到左 / 中 / 右会直接使用 Ren\'Py 内建变换；不影响素材默认。'
+        }
+      >
+        <Segmented
+          size="sm"
+          value={eventPreset ?? 'custom'}
+          onChange={setPlacementMode}
+          options={ASSET_PLACEMENT_OPTIONS}
+        />
+      </Field>
       <div className="grid-2">
-        <SliderField label="X 位置" value={event.x} min={0} max={1} step={0.005} onChange={(v) => patch({ x: v }, 'x')} format={(v) => `${Math.round(v * 100)}%`} />
-        <SliderField label="Y 位置" value={event.y} min={0} max={1} step={0.005} onChange={(v) => patch({ y: v }, 'y')} format={(v) => `${Math.round(v * 100)}%`} />
+        <SliderField label="X 位置" value={event.x} min={0} max={1} step={0.005} disabled={eventPreset !== null} onChange={(v) => patch({ x: v, positionPreset: null }, 'x')} format={(v) => `${Math.round(v * 100)}%`} />
+        <SliderField label="Y 位置" value={event.y} min={0} max={1} step={0.005} disabled={eventPreset !== null} onChange={(v) => patch({ y: v, positionPreset: null }, 'y')} format={(v) => `${Math.round(v * 100)}%`} />
         <SliderField label="缩放" value={event.scale} min={0.1} max={2.5} step={0.01} onChange={(v) => patch({ scale: v }, 'scale')} format={(v) => `${(v * 100).toFixed(0)}%`} />
         <SliderField label="不透明度" value={event.opacity} min={0} max={1} step={0.01} onChange={(v) => patch({ opacity: v }, 'opacity')} format={(v) => `${Math.round(v * 100)}%`} />
         <SliderField label="旋转" value={event.rotation} min={-180} max={180} step={1} onChange={(v) => patch({ rotation: v }, 'rotation')} format={(v) => `${v.toFixed(0)}°`} />
         <Field label="Z 顺序">
           <NumberInput value={event.zorder} onChange={(v) => patch({ zorder: Math.round(v) }, 'zorder')} step={1} />
         </Field>
+      </div>
+      <div className="placement-default-box">
+        <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          data-action="set-asset-default-position"
+          onClick={savePlacementAsDefault}
+          disabled={!asset}
+        >
+          <Check size={13} /> 设为该素材默认位置
+        </button>
+        <div className="field-hint">
+          素材「{asset?.name ?? '缺失'}」当前默认：{assetDefaultPlacementSummary(asset)}。这里只改变以后新插入的该素材；已有事件（包括本事件的单独拖动）不会被改写。
+        </div>
       </div>
       <div className="toggle-row">
         <div>

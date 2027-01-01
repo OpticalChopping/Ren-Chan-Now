@@ -10,12 +10,14 @@ import type {
   Stage,
   StageEvent,
   SpriteEvent,
+  PositionPreset,
   TransitionName,
   VarOp,
 } from '../types';
 import { getAsset, getVariable, getCharacter } from './compiler';
 import type { ExprValue } from './expr';
 import { uiSetAtTime } from './frontend';
+import { effectiveSpriteCenter, normalizePositionPreset } from './placement';
 
 export type VarState = Record<string, string | number | boolean>;
 
@@ -24,6 +26,10 @@ export interface PreviewElement {
   asset?: Asset;
   x: number;
   y: number;
+  /** 入场动画的目标中心；素材引擎预设 / 自定义 x、y 的最终位置 */
+  baseX: number;
+  baseY: number;
+  positionPreset: PositionPreset | null;
   scale: number;
   opacity: number;
   rotation: number;
@@ -231,10 +237,13 @@ export function getPreviewState(
   const elements: PreviewElement[] = [];
   for (const e of activeMap.values()) {
     const asset = getAsset(project, e.assetId);
+    const center = effectiveSpriteCenter(e, asset, { width: w, height: h });
+    const baseX = center.x;
+    const baseY = center.y;
     const entrance = e.entrance ?? 'none';
     let progress = 1;
-    let x = e.x;
-    let y = e.y;
+    let x = baseX;
+    let y = baseY;
     let scale = e.scale;
     let opacity = e.opacity;
     if (entrance !== 'none') {
@@ -246,16 +255,16 @@ export function getPreviewState(
       if (entrance === 'fade') {
         opacity = lerp(0, e.opacity, p);
       } else if (entrance === 'slide_left') {
-        x = lerp(e.x - intensity, e.x, p);
+        x = lerp(baseX - intensity, baseX, p);
         opacity = lerp(0, e.opacity, p);
       } else if (entrance === 'slide_right') {
-        x = lerp(e.x + intensity, e.x, p);
+        x = lerp(baseX + intensity, baseX, p);
         opacity = lerp(0, e.opacity, p);
       } else if (entrance === 'slide_up') {
-        y = lerp(e.y + intensity * aspect, e.y, p);
+        y = lerp(baseY + intensity * aspect, baseY, p);
         opacity = lerp(0, e.opacity, p);
       } else if (entrance === 'slide_down') {
-        y = lerp(e.y - intensity * aspect, e.y, p);
+        y = lerp(baseY - intensity * aspect, baseY, p);
         opacity = lerp(0, e.opacity, p);
       } else if (entrance === 'zoom_in') {
         scale = lerp(e.scale * (1 - intensity * 0.6), e.scale, p);
@@ -270,6 +279,9 @@ export function getPreviewState(
       asset,
       x,
       y,
+      baseX,
+      baseY,
+      positionPreset: normalizePositionPreset(e.positionPreset),
       scale,
       opacity,
       rotation: e.rotation,

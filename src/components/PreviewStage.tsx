@@ -27,6 +27,7 @@ import { IconButton, Select } from './common';
 import { buttonCssStyle, clampButtonCenter, clampButtonSize, featureActionSummary } from '../lib/ui';
 import { characterFontFamily, modeFontFamily } from '../lib/fonts';
 import { uiSetAtTime } from '../lib/frontend';
+import { normalizePositionPreset, POSITION_PRESET_AT, POSITION_PRESET_LABEL } from '../lib/placement';
 import { ContextMenu, type ContextMenuState } from './ContextMenu';
 import { buildEventContextMenu, buildStageContextMenu } from './contextMenus';
 
@@ -137,7 +138,30 @@ function BackgroundLayers({
   const bg = state.background;
   const cur = getAsset(project, bg.assetId);
   const prev = getAsset(project, bg.previousAssetId);
-  const styleForCur: React.CSSProperties = {};
+  const frame = { width: 1920, height: 1080 };
+  const nativeBackgroundStyle = (asset: Asset | undefined): React.CSSProperties | undefined => {
+    if (!asset) return undefined;
+    const preset = normalizePositionPreset(asset.positionPreset);
+    if (!preset) return undefined;
+    const width = asset.width && asset.width > 0 ? asset.width : frame.width;
+    const height = asset.height && asset.height > 0 ? asset.height : frame.height;
+    const left =
+      preset === 'left'
+        ? 0
+        : preset === 'right'
+          ? frame.width - width
+          : (frame.width - width) / 2;
+    return {
+      left: `${left}px`,
+      top: `${frame.height - height}px`,
+      right: 'auto',
+      bottom: 'auto',
+      width: `${width}px`,
+      height: `${height}px`,
+    };
+  };
+  const styleForCur: React.CSSProperties = { ...(nativeBackgroundStyle(cur) ?? {}) };
+  const styleForPrev: React.CSSProperties = { ...(nativeBackgroundStyle(prev) ?? {}) };
   let showPrev = false;
   if (bg.transitioning) {
     if (bg.transition === 'wipeleft') {
@@ -159,7 +183,7 @@ function BackgroundLayers({
       {bg.transitioning && bg.transition === 'fade' && (
         <div className="stage-bg-transition-fade" style={{ opacity: bg.progress < 0.5 ? bg.progress * 2 : (1 - bg.progress) * 2 }} />
       )}
-      {showPrev && prev && <img className="stage-bg" src={resolveAssetUrl(prev.url)} alt="" draggable={false} />}
+      {showPrev && prev && <img className="stage-bg" src={resolveAssetUrl(prev.url)} alt="" draggable={false} style={styleForPrev} />}
       {cur ? (
         <img
           className="stage-bg"
@@ -269,7 +293,10 @@ function ElementLayer({
             }}
           >
             <div className="selection-tag">
-              {layer === 'ui' ? 'UI' : '立绘'} · {asset.name} · {Math.round(selected.x * 100)}% / {Math.round(selected.y * 100)}%
+              {layer === 'ui' ? 'UI' : '立绘'} · {asset.name} ·{' '}
+              {selected.positionPreset
+                ? `引擎预设 ${POSITION_PRESET_LABEL[selected.positionPreset]}（${POSITION_PRESET_AT[selected.positionPreset]}）`
+                : `${Math.round(selected.x * 100)}% / ${Math.round(selected.y * 100)}%`}
               {playing ? '' : ' · 可拖动'}
             </div>
             <span className="selection-corner tl" />
@@ -751,8 +778,8 @@ function StageCanvas({ stage }: { stage: Stage }) {
       if (playing) pause();
       const startX = e.clientX;
       const startY = e.clientY;
-      const ox = el.event.x;
-      const oy = el.event.y;
+      const ox = el.baseX;
+      const oy = el.baseY;
       let started = false;
       const onMove = (ev: PointerEvent) => {
         const dx = (ev.clientX - startX) / (1920 * scale);
@@ -770,7 +797,11 @@ function StageCanvas({ stage }: { stage: Stage }) {
         }
         nx = Math.max(-0.2, Math.min(1.2, Math.round(nx * 1000) / 1000));
         ny = Math.max(-0.2, Math.min(1.2, Math.round(ny * 1000) / 1000));
-        patchEventTransient(el.event.id, { x: nx, y: ny });
+        patchEventTransient(el.event.id, {
+          x: nx,
+          y: ny,
+          ...(el.positionPreset ? { positionPreset: null } : {}),
+        });
       };
       const onUp = () => {
         window.removeEventListener('pointermove', onMove);
@@ -793,8 +824,8 @@ function StageCanvas({ stage }: { stage: Stage }) {
       const scaler = scalerRef.current;
       if (!scaler) return;
       const rect = scaler.getBoundingClientRect();
-      const cx = rect.left + el.event.x * 1920 * scale;
-      const cy = rect.top + el.event.y * 1080 * scale;
+      const cx = rect.left + el.baseX * 1920 * scale;
+      const cy = rect.top + el.baseY * 1080 * scale;
       const d0 = Math.max(8, Math.hypot(e.clientX - cx, e.clientY - cy));
       const s0 = el.event.scale;
       let started = false;
@@ -1088,7 +1119,7 @@ export function PreviewPanel() {
               <PanelsTopLeft size={11} /> UI · {activeUiSet?.name || activeUiSet?.slug || '未设置'}
             </span>
           )}
-          <span className="preview-hint-inline">拖拽立绘 / UI 调整位置 · 右键舞台 / 对白快捷编辑 · 双击时间轴片段跳转</span>
+          <span className="preview-hint-inline">拖拽立绘 / UI 调整位置、右键编辑；素材默认位置与左 / 中 / 右预设可在检查器设置 · 双击时间轴片段跳转</span>
         </div>
         <div className="preview-controls">
           <div className="preview-time" title="当前播放头 / 时间轴总长">

@@ -345,9 +345,21 @@ PWA 的离线依赖 service worker 缓存 app shell，注册需要安全上下�
 
 ### 时间轴上看不到某个事件？
 - 可能它在可视范围外：用鼠标在轨道区域水平滚动、点击「适应宽度」或缩小缩放；
-- 可能它的轨道是标记（hide / background / variable / stop），片段很窄；
+- 可能它的轨道是标记（hide / variable / stop），片段很窄；
 - 也可能它被其他片段遮住（同轨道会分行显示；向上 / 下滚动时间轴）；
 - 播放头不在它附近时，预览不显示它（预览显示的是该时刻状态，不是全部内容）。
+
+### 为什么「画面」轨道变成了多条横条？
+这是按 Ren'Py 图层上下关系展开的画面轨道：UI 层置顶，master 立绘按 zorder 从高到低，舞台主背景永远在最底。每个立绘 / UI 图像 `tag` 各占一条轨道；相同 tag 的替换事件共用一条轨道。可在检查器修改事件「Z 顺序」或 UI / master 图层来调整上下关系。主背景只读条不是事件，点击它会打开舞台设置；中途「背景」事件则在同一背景轨道上分段。
+
+### 为什么我在素材库设置「默认摆放」后，已有立绘没有移动？
+默认摆放只用于以后新插入的该素材，不会批量修改已有事件；同理，「设为该素材默认位置」也不会改写当前画布上已经放好的其他实例。若新插入时仍没看到预期位置，请确认你是点击「插入当前舞台」/ 双击素材 / 工具栏按钮（这些使用默认），而不是把素材拖到画布上——拖放的释放点是显式位置，会覆盖默认。还要确认事件检查器里的「摆放方式」没有被单独切到自定义 / 其他预设。
+
+### 为什么 X / Y 滑杆灰掉了，或者拖一下事件就变成「自定义」？
+当前事件正在使用 Ren'Py 内建 `at left/center/right` 预设时，X / Y 不再参与编译，所以滑杆停用。要单独移动这个实例，可以直接在画布上拖动它（自动退出预设，只影响该事件），或在检查器切回「自定义」；这不改变素材库里的默认预设。若想把当前事件的位置 / 预设变成以后插入的默认，再点「设为该素材默认位置」。
+
+### 背景素材的「左 / 中 / 右」预设会怎样？
+背景在素材库设为左 / 中 / 右后，开场 `scene` 与中途切换的 `show` 会写成 `as stage_bg at left|center|right`；这是 Ren'Py 内建变换，要求按文字语义理解（水平对齐 + 底部对齐）。选择「自定义」时保持原来的舞台全屏显示。若背景图本来就是 1920×1080，几个预设可能看起来接近；建议在真实 Ren'Py / 目标项目中确认实际显示，特别是有缩放或目标工程重定义这些 transform 时。
 
 ### 路线图端口拖拽没有连上？
 从节点右侧橙色端口按住并拖到**另一个节点的卡片内**再松开。松开在空白处、自己身上、端口外，都不会建立连接（会有 Toast 提示）。如果卡片被缩得很小，先放大 / 适应画布。也可以直接在右侧「默认后继」下拉中选择。
@@ -510,10 +522,10 @@ E2E 会自动探测 Windows 上的 Chrome / Edge 常见路径，以及 macOS / L
 自定义 Tooltip 在悬停时会把 `title` 临时移走（存成 `data-tooltip`），所以悬停后的元素可能不再有 `title`。`IconButton` 用 `title` 作为 `aria-label` 的回退，因此 E2E 统一使用 `aria-label^="撤销"` 等稳定属性。自己补 E2E 时请遵循这个约定。
 
 ### E2E 截图和 README 里的旧图不一致？
-每次 E2E 运行都会重写 `screenshots/` 中其步骤对应的截图（`01`–`22` 系列、`25-frontend-logo.png`、`26-frontend-main-menu.png`、`27-frontend-ui-sets.png`、`28-frontend-generated-script.png`、`32-achievements-editor.png`、`33-achievements-steamworks.png`、`34-context-menu.png`、`35-typography.png`、`36-ui-switch.png`、`37-dialogue-ui.png`，以及 `e2e-export.zip`、`e2e-log-export.txt`、`e2e-writer-draft.stagewriter.json` 与 `e2e-steam-achievements.json`）。`29-renpy-link-dialog.png`、`30-renpy-link-picker.png`、`31-renpy-link-sync-log.png` 由 `npm run check:renpy` 生成（fake SDK / fake 工程，不是真实 Ren'Py 界面）；当前共有 **37 张**截图（01–22、25–37；原 APK 截图 23/24 已随 APK 移除，不再由任何脚本生成）。`32`–`33` 是 E2E 状态（App ID 480、2 个稀有、21 个素材、512×512 提示），`34` 由第 25 步、`36` 由第 26 步、`37` 由第 27 步、`35` 由第 28 步生成（使用 `tests/fixtures/` 的 Noto CJK 子集字体夹具，按 SIL OFL 1.1）；不是纯种子或真实 Steamworks。README 与文档引用同一目录。若你只改了 UI 而没跑 E2E，截图会落后；跑一次 `npm run e2e` 更新即可（涉及对接弹窗时运行 `npm run check:renpy`；涉及成就页时 E2E 第 24 步会更新 32–33）。
+每次 E2E 运行都会重写 `screenshots/` 中其步骤对应的截图（`01`–`22` 系列、`25-frontend-logo.png`、`26-frontend-main-menu.png`、`27-frontend-ui-sets.png`、`28-frontend-generated-script.png`、`32-achievements-editor.png`、`33-achievements-steamworks.png`、`34-context-menu.png`、`35-typography.png`、`36-ui-switch.png`、`37-dialogue-ui.png`、`38-sprite-layers-default-placement.png`，以及 `e2e-export.zip`、`e2e-log-export.txt`、`e2e-writer-draft.stagewriter.json` 与 `e2e-steam-achievements.json`）。`29-renpy-link-dialog.png`、`30-renpy-link-picker.png`、`31-renpy-link-sync-log.png` 由 `npm run check:renpy` 生成（fake SDK / fake 工程，不是真实 Ren'Py 界面）；当前共有 **38 张**截图（01–22、25–38；原 APK 截图 23/24 已随 APK 移除，不再由任何脚本生成）。`32`–`33` 是 E2E 状态（App ID 480、2 个稀有、21 个素材、512×512 提示），`34` 由第 25 步、`36` 由第 26 步、`37` 由第 27 步、`35` 由第 28 步、`38` 由第 29 步生成（`35` 使用 `tests/fixtures/` 的 Noto CJK 子集字体夹具，按 SIL OFL 1.1）；不是纯种子或真实 Steamworks。README 与文档引用同一目录。若你只改了 UI 而没跑 E2E，截图会落后；跑一次 `npm run e2e` 更新即可（涉及对接弹窗时运行 `npm run check:renpy`；涉及成就页时 E2E 第 24 步会更新 32–33）。
 
 ### 单元测试需要浏览器吗？
-不需要。Vitest 在 Node 环境运行 `tests/**/*.test.ts`（当前 14 个文件 / 111 项，含 `tests/fonts.test.ts` 8 项与 `tests/steamAchievements.test.ts` 14 项）；只有 `tests/e2e.mjs` 需要 Chrome 与本地启动器（29 步，含右键菜单第 25 步、时间轴 UI 切换第 26 步、对话界面第 27 步、字体与排版第 28 步），`npm run check:renpy` 需要 Chrome + 最新 `dist/`（自己启动隔离服务器）。`npm test` 不会启动服务。
+不需要。Vitest 在 Node 环境运行 `tests/**/*.test.ts`（当前 14 个文件 / 119 项，含 `tests/fonts.test.ts` 8 项与 `tests/steamAchievements.test.ts` 14 项）；只有 `tests/e2e.mjs` 需要 Chrome 与本地启动器（30 步，含右键菜单第 25 步、时间轴 UI 切换第 26 步、对话界面第 27 步、字体与排版第 28 步、画面图层与素材摆放第 29 步），`npm run check:renpy` 需要 Chrome + 最新 `dist/`（自己启动隔离服务器）。`npm test` 不会启动服务。
 
 ## 性能与大工程
 

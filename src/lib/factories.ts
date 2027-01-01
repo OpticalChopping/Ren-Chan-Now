@@ -41,6 +41,13 @@ import { labelOfStage, getCharacter } from './compiler';
 import { UI_BUTTON_STYLE_DEFAULTS, clampButtonCenter, clampButtonSize } from './ui';
 import { defaultUiSetId, logoDuration, logoFade, nextUiSetId, uiSetAtTime } from './frontend';
 import { DIALOGUE_QUICK_ACTIONS, DIALOGUE_QUICK_ACTION_LABEL } from './dialogueUi';
+import {
+  resolveAssetCreationPlacement,
+  SPRITE_ASSET_FALLBACK,
+  SPRITE_PLACEMENT_FALLBACK,
+  UI_ASSET_FALLBACK,
+  UI_PLACEMENT_FALLBACK,
+} from './placement';
 
 export function uid(prefix = 'id'): string {
   const rnd =
@@ -265,6 +272,10 @@ export function createEventOfType(project: Project, stage: Stage, kind: InsertKi
       if (!pool.length) throw new Error(layer === 'ui' ? '素材库中还没有 UI 叠加图，请先上传。' : '素材库中还没有立绘，请先上传。');
       const asset = pool[0];
       const tag = tagTaken(stage, layer, tagFromAsset(asset, layer));
+      const placement = resolveAssetCreationPlacement(
+        asset,
+        layer === 'ui' ? UI_PLACEMENT_FALLBACK : SPRITE_PLACEMENT_FALLBACK,
+      );
       const event: SpriteEvent = {
         id,
         type: 'sprite',
@@ -274,8 +285,9 @@ export function createEventOfType(project: Project, stage: Stage, kind: InsertKi
         assetId: asset.id,
         tag,
         layer,
-        x: layer === 'ui' ? 0.5 : 0.52,
-        y: layer === 'ui' ? 0.28 : 0.72,
+        positionPreset: placement.positionPreset,
+        x: placement.x,
+        y: placement.y,
         scale: layer === 'ui' ? 0.7 : 0.86,
         opacity: 1,
         rotation: 0,
@@ -403,6 +415,12 @@ export function createEventForAsset(
   if (asset.kind === 'sprite' || asset.kind === 'ui') {
     const layer: 'sprite' | 'ui' = asset.kind === 'ui' ? 'ui' : 'sprite';
     const tag = tagTaken(stage, layer, tagFromAsset(asset, layer));
+    const fallback = layer === 'ui' ? UI_ASSET_FALLBACK : SPRITE_ASSET_FALLBACK;
+    const basePlacement = resolveAssetCreationPlacement(asset, fallback);
+    const explicitPosition = typeof pos?.x === 'number' || typeof pos?.y === 'number';
+    const placement = explicitPosition
+      ? { x: pos?.x ?? basePlacement.x, y: pos?.y ?? basePlacement.y, positionPreset: null }
+      : basePlacement;
     const event: SpriteEvent = {
       id,
       type: 'sprite',
@@ -412,8 +430,9 @@ export function createEventForAsset(
       assetId: asset.id,
       tag,
       layer,
-      x: pos?.x ?? (layer === 'ui' ? 0.5 : 0.52),
-      y: pos?.y ?? (layer === 'ui' ? 0.26 : 0.7),
+      positionPreset: placement.positionPreset,
+      x: placement.x,
+      y: placement.y,
       scale: layer === 'ui' ? 0.68 : 0.86,
       opacity: 1,
       rotation: 0,

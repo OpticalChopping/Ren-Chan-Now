@@ -559,6 +559,9 @@ interface Asset {
   size?: number;          // 字节
   tags: string[];
   description?: string;
+  positionPreset?: 'left' | 'center' | 'right' | null; // 新插入 / 背景使用的 Ren'Py 内建 at 预设
+  defaultX?: number;      // 立绘 / UI 自定义默认中心点（0–1）；只影响以后新插入的事件
+  defaultY?: number;
   source: 'demo' | 'upload';
   createdAt: number;      // 毫秒时间戳
 }
@@ -583,6 +586,7 @@ interface Asset {
 - 删除素材会同时清理所有引用它的舞台背景与事件（立绘 / UI / 背景切换 / 音频 play）；删除字体素材还会清空 `Project.typography` 与角色上的字体引用；不会删除角色；可撤销。
 - 素材 `fileName` 不得以 `/` 开头或包含 `..`；两个素材使用同一 `fileName` 时体检给 warning（后写覆盖前者）。
 - 字体素材不会插入时间轴：在素材库 / 素材抽屉点击或双击字体素材会打开「字体与排版」弹窗；导出时字体文件原样写入 `game/fonts/`，浏览器预览通过 FontFace 使用同一 data URL。
+- `positionPreset`：所有图片素材（背景 / 立绘 / UI）都可选择左 / 中 / 右。立绘 / UI 新事件继承该预设；背景写入 `scene / show ... as stage_bg at left|center|right`。`defaultX / defaultY` 是立绘 / UI 的自定义默认中心点；没有预设且有默认坐标时，新插入的立绘 / UI 使用它们；显式拖放到画布仍以释放点为准。`schemaVersion` 保持 1；导入时非法预设回退、坐标夹紧到 `[-0.2, 1.2]`。
 
 ## 角色（CharacterDef）
 
@@ -670,6 +674,7 @@ interface Stage {
 
 - `label` 必须是合法 Python 标识符且工程内唯一（体检）；为空时编译会用 `stage.id` 或 `stage_unnamed` 作为回退（`labelOfStage`）；建议在检查器里明确设置。起始舞台仍按 `id` 关联，不按 label。
 - `transition`：开场转场，可选值见转场表；`none` 不生成 `with`。
+- `backgroundAssetId` 对应素材若设置 `positionPreset`，开场生成 `scene expression ... as stage_bg at left|center|right`；未设置时保持原全屏 `scene`。中途背景切换同理（`show ... at ... zorder -100`）。
 - `duration`：最短时间轴长度；实际预览 / 导出的 `computeStageLength` 至少 8 秒并自动伸展。
 - `nextStageId`：默认后继；舞台末尾生成 `jump`；为 null 时生成 `return`。**不会**自动核对可达性或环；自环会报错。
 - `graph`：路线图节点坐标（画布世界坐标）。
@@ -740,6 +745,7 @@ interface SpriteEvent extends BaseEvent {
   tag: string;
   layer: 'sprite' | 'ui';
   x: number; y: number;       // 归一化中心（0–1）
+  positionPreset?: 'left' | 'center' | 'right' | null; // 此事件使用 Ren'Py 内建 at；null/缺省用 x/y
   scale: number;
   opacity: number;
   rotation: number;           // 度，-180..180
@@ -753,11 +759,11 @@ interface SpriteEvent extends BaseEvent {
 
 - `tag`：显示 / 替换 / 隐藏的键；同图层同 tag 的后一次 show 覆盖前一次；合法规则 `[A-Za-z_][A-Za-z0-9_]*`。
 - `layer: 'sprite'` 在 master 层；`'ui'` 带 `onlayer ui`，在自定义 `ui` 层。UI 不参与镜头特效，`scene` 不会清空。
-- 位置：`xpos = x`、`ypos = y`，配合 `xanchor 0.5` / `yanchor 0.5`（以舞台中心为锚点）。位置范围检查：远在画面外（x 或 y < −0.5 或 > 1.5）给 info。
+- 位置：无 `positionPreset` 时 `xpos = x`、`ypos = y`，配合 `xanchor 0.5` / `yanchor 0.5`（以舞台中心为锚点）。`positionPreset` 为 `left/center/right` 时生成 `at left/center/right`：Ren'Py 内建的 xpos+xanchor 0 / 0.5 / 1、ypos+yanchor 1（底部对齐）；内联 ATL 只写缩放 / 透明度 / 旋转 / 滑入偏移，不覆盖位置。拖动或检查器改 X/Y 清除该事件的预设；只影响该事件，不改素材默认。位置范围检查：远在画面外（x 或 y < −0.5 或 > 1.5）给 info。
 - 入场类型：`none / fade / slide_left / slide_right / slide_up / slide_down / zoom_in / zoom_out`；强度 `intensity` 对滑入是屏幕宽度比例，对缩放是额外比例；`entranceDuration` 至少 0.05s。
-- 预览：取每个 `layer:tag` 在时间 t 之前最后一个 sprite / hide 决定当前元素；入场使用 `raw²` 近似 easein，`progress = clamp((t − start) / entranceDuration)`；`zorder` 升序渲染。
+- 预览：取每个 `layer:tag` 在时间 t 之前最后一个 sprite / hide 决定当前元素；入场使用 `raw²` 近似 easein，`progress = clamp((t − start) / entranceDuration)`；`zorder` 升序渲染。预设事件按素材像素尺寸 / 事件缩放换算底部对齐中心，返回 `baseX/baseY` 供拖拽起点。
 - 时间轴显示跨度：从 show 起点推导到下一次同图层同 tag 的 show、对应 hide、或舞台结束；`duration` 字段不用于此推导（只用于事件对象完整性 / 某些总长判断以外场景）。舞台实际总长中 sprite 使用 `start + entranceDuration + 0.4`。
-- 工具栏「立绘」默认：第一个立绘素材；x 0.52，y 0.72，scale 0.86，zorder 20，fade 0.6s，强度 0.15；「UI」默认：第一个 UI 素材；x 0.5，y 0.28，scale 0.7，zorder 75。素材抽屉拖入 / 双击默认：立绘 y 0.70，UI y 0.26，UI scale 0.68，其余相同（以插入后检查器为准）。无合适素材时会提示先上传。
+- 工具栏「立绘」默认：第一个立绘素材；x 0.52，y 0.72，scale 0.86，zorder 20，fade 0.6s，强度 0.15；「UI」默认：第一个 UI 素材；x 0.5，y 0.28，scale 0.7，zorder 75。素材抽屉拖入 / 双击默认：立绘 y 0.70，UI y 0.26，UI scale 0.68，其余相同（以插入后检查器为准）。以上默认坐标只在素材没有 `positionPreset` / 默认坐标时回退；有默认坐标时使用默认中心点，有预设时使用 `at`。无合适素材时会提示先上传。
 - 翻转：导出使用 `xzoom -scale` 与 `yzoom scale`；预览用 CSS scaleX(-1)。
 
 ### hide 隐藏图像
@@ -786,10 +792,10 @@ interface BackgroundEvent extends BaseEvent {
 }
 ```
 
-- 生成：`show expression "<fileName>" as stage_bg zorder -100` + 可选 `with`；**保留已有立绘**（不 `scene`）。
+- 生成：`show expression "<fileName>" as stage_bg zorder -100` + 可选 `with`；**保留已有立绘**（不 `scene`）。背景素材设了 `positionPreset` 时追加 `at left/center/right`，舞台主背景同样如此。
 - 预览：当前背景取 t 之前最后一个 background 事件（否则为舞台主背景），与上一张背景按转场近似交叉淡入 / wipe（fade 用黑色遮罩近似）；`background.transitionDuration` 见转场表。
 - 插入默认：第一个不是当前舞台背景的背景素材（否则第一个背景素材）；`duration: 0.5`、`transition: dissolve`；没有背景素材时报错。
-- 时间轴显示为标记。
+- 时间轴：主背景是 `画面` 最底部轨道里 0s 至首次换背景的只读片段；每次 `background` 事件是从切换点至下一次切换 / 舞台结束的可编辑条（同一背景轨道），不再只是 0.25s 标记。点击主背景只读条打开舞台设置。
 
 ### effect 演出特效
 
@@ -889,14 +895,25 @@ interface UiSwitchEvent extends BaseEvent {
 - **预览**：`getPreviewState(project, stage, time, varsBase?, uiSetBase?)` 返回 `activeUiSetId`（从第一套或基底开始，应用 `start <= time` 的切换点）；分支选项跳转时基底随变量一起带入下一舞台，重新开始 / 循环 / 手动切舞台时重置为第一套。默认值 `duration: 0.4`。
 - **状态持久**：`default stagelab_active_ui_set = ""` 定义在 `stage_ui.rpy`（需要多套 UI 或存在切换点时）；`label start` 初始化为第一套 slug；之后的切换点赋值跨舞台保持，并随存档 / 回滚保存。空字符串代表“尚未开始游戏”，此时菜单 / 舞台按钮才按备用 `condition` 选择。
 
+## 时间轴画面分层规则
+
+`buildTimelineLanes()` 的「画面」轨道不再用单一 `pack()` 混排，而是由 `buildVisualLane()` 按**图层关系**展开：
+
+1. 每个立绘 / UI 图像 `layer:tag` 一条轨道；同一 tag 的 show / hide / 替换事件留在同一轨道。
+2. 整体从上到下：**UI 层**（`layer: 'ui'`）→ **master 层**（`layer: 'sprite'`）→ **舞台主背景**（最底层）。UI 层始终在 master 之上，不因 zorder 数值改变；同层内 zorder 越大越靠上。
+3. 同 zorder 轨道按最近一次 show / hide 的起点降序、事件顺序降序破平（最近操作的轨道在上）。
+4. 舞台主背景在 0s 到首次换背景（或舞台结束）显示为只读片段；它的合成 id 是 `__stage_background__:<stageId>`，`locked: true`，点击会打开舞台设置。带 `transition` 的 `background` 事件是从切换点到下一次切换 / 舞台结束的可编辑条；所有背景段在同一背景轨道。
+5. 同一轨道内首尾相接的片段（背景段、hide 标记）共享行；真正重叠才增加子行。`TimelineLane.tracks` 暴露每层 `id / kind / label / zorder / row / rows`，`TimelineClip.trackId` 用于 UI 与 E2E 定位。
+6. 这是**时间轴显示规则**，不改变事件数据或编译顺序；主背景只读条不是 `StageEvent`，不能拖动。`zorder` 修改会立即重排对应 master / UI 轨道；某个 tag 中途多次修改 zorder 时，轨道用最近一次 show 的 zorder 作为固定排序列（近似）。
+
 ## 事件插入默认值速查
 
 | 插入入口 | 默认起点 | 默认时长 | 默认内容 / 素材 | 依赖 |
 |---|---|---|---|---|
 | 对白 | 播放头 | 2.4s | 第一个 ADV 非旁白角色 / 「在这里输入新的对白。」 | 角色可有可无（回退 `narrator`） |
 | NVL | 播放头 | 6.0s | 2 行、标题「NVL 段落」、复古取 `project.nvlRetro` | 至少一个 NVL 角色 |
-| 立绘 | 播放头 | 0.6s | 第一个立绘素材；0.52/0.72；scale 0.86；zorder 20；fade 0.6s；强度 0.15 | 有立绘素材 |
-| UI | 播放头 | 0.6s | 第一个 UI 素材；0.5/0.28；scale 0.7；zorder 75 | 有 UI 素材 |
+| 立绘 | 播放头 | 0.6s | 第一个立绘素材；素材预设 / 默认坐标优先，回退 0.52/0.72；scale 0.86；zorder 20；fade 0.6s；强度 0.15 | 有立绘素材 |
+| UI | 播放头 | 0.6s | 第一个 UI 素材；素材预设 / 默认坐标优先，回退 0.5/0.28；scale 0.7；zorder 75 | 有 UI 素材 |
 | 背景 | 播放头 | 0.5s | 首个非当前背景；dissolve | 有背景素材 |
 | 特效 | 播放头 | 0.5s | flash，强度 0.4 | 无 |
 | BGM | 播放头 | 4s | 第一个 BGM；音量 0.72；fadeIn 1.2；fadeOut 1.2；loop | 有 BGM 素材 |
@@ -906,7 +923,7 @@ interface UiSwitchEvent extends BaseEvent {
 | UI切换 | 播放头 | 0.4s（仅标记宽度） | 从插入点之前活动套件循环取下一套；`uiSetId` 指向该套件 | 至少一套 UI（旧工程自动补默认套件） |
 | 隐藏 | 播放头 | 0.4s | 之前最近显示的 sprite / UI tag；dissolve | 之前存在 sprite / UI |
 
-起点统一取 `max(0, round(playhead × 10) / 10)`。素材抽屉拖放到画布的图片使用释放点坐标；双击 / 「插入当前舞台」使用默认坐标。
+起点统一取 `max(0, round(playhead × 10) / 10)`。素材抽屉拖放到画布的图片使用释放点坐标并把事件设为自定义（覆盖预设 / 默认）；双击 / 「插入当前舞台」/ 工具栏使用素材默认（自定义坐标或 `positionPreset`）。所有新插入事件都保留自己的 `x / y` / `positionPreset`；后续移动事件不会修改素材默认。
 
 **右键快捷添加**（`insertPresetEffect` / `insertPresetSfx`）：以被右键片段 / 事件的 `start` 为起点（四舍五入到 0.1s）。预制演出效果来自 `QUICK_EFFECT_PRESETS`：闪白 0.45s / 45%、镜头震动 0.45s / 55%、镜头推近 1.4s / 35%、焦点模糊 0.8s / 40%、电影黑边 2.5s / 35%；以 `note` 标记来源。预制音效列出工程中 `kind: 'sfx'` 的素材，创建 `channel: 'sfx'`、`action: 'play'`、音量 0.6、时长取素材时长或 2.0s 的事件；无 SFX 素材时菜单入口改为前往素材库。两者都会选中新事件并写入撤销历史，可在检查器继续微调。
 
@@ -922,8 +939,8 @@ interface UiSwitchEvent extends BaseEvent {
 ### 预览状态（`getPreviewState`）
 
 - 事件过滤：`start <= t` 的事件才参与；按 `start` 升序，同起点按数组原顺序。
-- 背景：取最后一个 background 作为当前背景，之前一个作为上一张背景；转场在起点后按近似时长推进。
-- 叠加元素：对每个 `layer:tag` 取最后一个 show / hide，按 `zorder` 升序渲染；入场插值 `p = clamp((t-start)/entranceDuration, 0, 1)`，但实际进度用 `p²` 近似 easein；`progress` 用于调试 HUD。
+- 背景：取最后一个 background 作为当前背景，之前一个作为上一张背景；转场在起点后按近似时长推进。素材设了 `positionPreset` 时预览按原始像素尺寸与底部对齐近似定位（自定义 / 未设置时保持原全屏近似）。
+- 叠加元素：对每个 `layer:tag` 取最后一个 show / hide，按 `zorder` 升序渲染；入场插值 `p = clamp((t-start)/entranceDuration, 0, 1)`，但实际进度用 `p²` 近似 easein；`progress` 用于调试 HUD。预设事件会返回 `baseX / baseY`（按素材宽高、事件缩放和内建 at 底对齐计算）及 `positionPreset`；拖动从该目标起算。
 - 对白：`start <= t < start + duration`，若多条重叠取起点更晚的；choice 或 NVL 活动时隐藏对白。
 - NVL：活动条件 `start <= t < start + duration`，多条取起点更晚的；行逐行显现规则见上。
 - 分支：活动窗口同上；取起点更晚的一个；显示时隐藏对白。
@@ -1183,5 +1200,7 @@ interface ScriptFile { id: string; name: string; content: string; createdAt: num
 | `collectAchievementEntries(project)` / `buildSteamAchievementManifest(project)` / `steamAchievementReadiness(project)`（`steamAchievements.ts`） | 收集全部成就（含 API 名称、稀有、图标）；构建 Steamworks 对照清单；页面就绪度统计（不直接作为校验器规则） |
 | `achievementApiName(ach)` / `safeSteamApiName(ach)` / `deriveSteamApiName(id)` / `uniqueSteamApiName(project, preferred)` | 有效 / 安全 / 推导 / 唯一 Steam API 名称 |
 | `isValidSteamAppId(value)` / `normalizedSteamAppId(project)` / `achievementIconIssues(asset)` | App ID 校验 / 规范化；图标规格提示 |
+| `resolveAssetCreationPlacement(asset, fallback)` / `effectiveSpriteCenter(event, asset, frame)`（`placement.ts`） | 计算新插入立绘 / UI 的默认坐标 / 预设；按 Ren'Py 内建 at 预设计算事件预览中心 |
+| `buildTimelineLanes(project, stage, stageEnd, pps)` / `buildVisualLane(...)`（`lanes.ts`） | 9 条轨道；画面按图层 / zorder / 背景轨道分层并生成 `tracks` 与只读背景条 |
 
 完整函数签名与返回值见 [api-reference.md](api-reference.md)。

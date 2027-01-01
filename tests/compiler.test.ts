@@ -196,6 +196,60 @@ describe('Ren\'Py 编译器', () => {
     expect(out).not.toMatch(/^\s+zoom 0\.5$/m);
   });
 
+  it('摆放预设直接使用 Ren\'Py 内建 at left / center / right，并保留缩放与入场动画', () => {
+    const p = createSeedProject();
+    const st = p.stages[1];
+    const sprite = st.events.find((e) => e.type === 'sprite' && e.layer === 'sprite')!;
+    if (sprite.type !== 'sprite') throw new Error('fixture');
+    sprite.positionPreset = 'left';
+    sprite.x = 0.7;
+    sprite.y = 0.72;
+    sprite.scale = 0.5;
+    sprite.entrance = 'none';
+    sprite.flipX = false;
+    const staticOut = compileSingleEvent(p, st, sprite, { annotations: false });
+    expect(staticOut).toContain('show expression "sprites/akari_smile.svg" as sprite_akari at left zorder 20:');
+    expect(staticOut).toContain('    zoom 0.5');
+    expect(staticOut).toContain('    alpha 1');
+    expect(staticOut).not.toContain('xanchor 0.5');
+
+    sprite.positionPreset = 'right';
+    sprite.entrance = 'slide_left';
+    sprite.entranceDuration = 0.4;
+    sprite.intensity = 0.1;
+    const slideOut = compileSingleEvent(p, st, sprite, { annotations: false });
+    expect(slideOut).toContain('show expression "sprites/akari_smile.svg" as sprite_akari at right zorder 20:');
+    expect(slideOut).toContain('    xoffset -192');
+    expect(slideOut).toContain('    yoffset 0');
+    expect(slideOut).toContain('    easein 0.4 xoffset 0 yoffset 0 alpha 1');
+    expect(slideOut).not.toContain('xanchor 0.5');
+
+    // 未选择预设时保持原有自定义 xpos / ypos 路径。
+    sprite.positionPreset = null;
+    sprite.entrance = 'none';
+    const customOut = compileSingleEvent(p, st, sprite, { annotations: false });
+    expect(customOut).not.toContain(' at right ');
+    expect(customOut).toContain('    xanchor 0.5');
+    expect(customOut).toContain('    xpos 0.7');
+  });
+
+  it('背景素材的摆放预设写入 stage_bg 的 scene / show 语句', () => {
+    const p = createSeedProject();
+    const background = p.assets.find((a) => a.id === 'bg-classroom')!;
+    background.positionPreset = 'center';
+    p.stages[0].events.push({
+      id: 'bg-preset-test',
+      type: 'background',
+      assetId: background.id,
+      start: 4,
+      duration: 0.5,
+      transition: 'none',
+    });
+    const script = compileProject(p, { annotations: false }).files['script.rpy'];
+    expect(script).toContain('scene expression "bg/classroom_sunset.svg" as stage_bg at center');
+    expect(script).toContain('show expression "bg/classroom_sunset.svg" as stage_bg at center zorder -100');
+  });
+
   it('有效文件集合应用手动覆盖与手写脚本', () => {
     const p = createSeedProject();
     p.scriptOverrides['script.rpy'] = '# custom override\nlabel start:\n    return\n';

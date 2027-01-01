@@ -77,6 +77,7 @@ import {
   type InsertKind,
 } from './lib/factories';
 import { normalizeTypography } from './lib/fonts';
+import { normalizePositionPreset } from './lib/placement';
 import {
   DIALOGUE_QUICK_ACTIONS,
   clampDialogueBorderWidth,
@@ -681,6 +682,23 @@ export function sanitizeImportedProject(raw: unknown): Project {
   const projectName = typeof r.name === 'string' && r.name.trim() ? r.name : '导入的工程';
   const projectSubtitle = typeof r.subtitle === 'string' ? r.subtitle : '';
   const rawAssets = Array.isArray(r.assets) ? (r.assets as Asset[]) : [];
+  const assets = rawAssets.map((asset) => {
+    const next: Asset = { ...asset };
+    const preset = normalizePositionPreset(asset.positionPreset);
+    if (preset) next.positionPreset = preset;
+    else if ('positionPreset' in next) next.positionPreset = null;
+    if (Number.isFinite(asset.defaultX)) {
+      next.defaultX = Math.max(-0.2, Math.min(1.2, Math.round((asset.defaultX as number) * 1000) / 1000));
+    } else {
+      delete next.defaultX;
+    }
+    if (Number.isFinite(asset.defaultY)) {
+      next.defaultY = Math.max(-0.2, Math.min(1.2, Math.round((asset.defaultY as number) * 1000) / 1000));
+    } else {
+      delete next.defaultY;
+    }
+    return next;
+  });
   const fallbackBackground = rawAssets.find((a) => a && a.kind === 'background')?.id ?? null;
   const base = createBlankProject(projectName);
   const fallbackSet = makeDefaultUiSet(projectName, projectSubtitle, fallbackBackground, Date.now());
@@ -704,7 +722,7 @@ export function sanitizeImportedProject(raw: unknown): Project {
       ? r.resolution
       : { width: 1920, height: 1080 },
     startStageId: typeof r.startStageId === 'string' ? r.startStageId : (r.stages[0] as Stage).id,
-    assets: r.assets as Asset[],
+    assets,
     characters: (r.characters as CharacterDef[]).map((c) => ({
       ...c,
       textColor: typeof c.textColor === 'string' && c.textColor.trim() ? c.textColor.trim() : undefined,
@@ -717,7 +735,16 @@ export function sanitizeImportedProject(raw: unknown): Project {
       nextStageId: s.nextStageId ?? null,
       transition: s.transition ?? 'fade',
       duration: typeof s.duration === 'number' ? s.duration : 20,
-      events: Array.isArray(s.events) ? s.events : [],
+      events: Array.isArray(s.events)
+        ? s.events.map((event) => {
+            if (!event || (event as StageEvent).type !== 'sprite') return event;
+            const sprite = event as Extract<StageEvent, { type: 'sprite' }>;
+            const preset = normalizePositionPreset(sprite.positionPreset);
+            if (preset) return { ...sprite, positionPreset: preset };
+            if ('positionPreset' in sprite) return { ...sprite, positionPreset: null };
+            return sprite;
+          })
+        : [],
     })),
     customFiles: Array.isArray(r.customFiles) ? (r.customFiles as ScriptFile[]) : [],
     scriptOverrides: r.scriptOverrides && typeof r.scriptOverrides === 'object' ? (r.scriptOverrides as Record<string, string>) : {},

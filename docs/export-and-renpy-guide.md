@@ -280,7 +280,8 @@ show expression "ui/chapter_card.png" as ui_chapter_card zorder 75 onlayer ui:
     ...
 ```
 
-- 基础属性：`xanchor 0.5`、`yanchor 0.5`、`xpos x`、`ypos y`、`alpha opacity`；无翻转时 `zoom scale`，翻转时 `xzoom -scale`、`yzoom scale`；`rotation` 非零时额外 `rotate <度>`；`zorder` 取整。
+- 基础属性（自定义位置）：`xanchor 0.5`、`yanchor 0.5`、`xpos x`、`ypos y`、`alpha opacity`；无翻转时 `zoom scale`，翻转时 `xzoom -scale`、`yzoom scale`；`rotation` 非零时额外 `rotate <度>`；`zorder` 取整。
+- 使用素材或事件的 `positionPreset` 时改为 Ren'Py 内建 `at left/center/right`：xpos+xanchor 0 / 0.5 / 1、ypos+yanchor 1（底部对齐）；内联 ATL 块只写 `zoom / xzoom / yzoom / alpha / rotate` 与滑入 `xoffset / yoffset`，不写位置属性，让原生变换继承生效。无预设时保持原有 `x / y` 输出。
 - 入场动画（`entrance` 与 `entranceDuration`、`intensity`）：
   - `none`：只输出静态属性；
   - `fade`：初始 `alpha 0`，`easein dur alpha opacity`；
@@ -290,6 +291,21 @@ show expression "ui/chapter_card.png" as ui_chapter_card zorder 75 onlayer ui:
   - 水平翻转时 `easein` 行使用 `xzoom/yzoom` 而非 `zoom`。
 - 同一个 `tag` 的后一次 `show` 会替换前一次（包括换表情）；`hide` 按 `tag` + 图层隐藏。
 - 立绘 `scale` 是图片的显示缩放（Ren'Py `zoom` 语义），素材原始像素尺寸乘以 `scale` 即显示尺寸。
+
+#### 位置预设与素材默认位置
+
+在素材库把图片素材的「默认摆放（新插入）」设为左 / 中 / 右，或在检查器切换单个事件的「摆放方式（仅此事件）」后，导出代码直接使用 Ren'Py 内建变换：
+
+```renpy
+show expression "sprites/akari_smile.svg" as sprite_akari at left zorder 20:
+    zoom 0.86
+    alpha 0
+    easein 0.6 alpha 1
+```
+
+滑入类入场在预设模式下使用 `xoffset / yoffset`（像素 = intensity × 工程宽度）做起始偏移，再 `easein ... xoffset 0 yoffset 0 alpha ...`；不覆盖原生位置。`left / center / right` 是 Ren'Py 自带的、在目标项目里可被重定义的变换；StageLab 只负责 `at` 引用与其余 ATL 属性。预览按素材记录的像素尺寸与底部对齐近似计算，旋转 / 翻转 / 缩放围绕 DOM 中心的近似与真实 Ren'Py 不完全一致，需按第 6 节清单实机确认。
+
+素材库的默认坐标不是导出期的全局设置：它只在新事件插入时写入事件的 `x / y`；显式拖放到画布会覆盖预设 / 默认坐标并把该事件设为自定义。检查器的「设为该素材默认位置」保存的是素材级 `positionPreset` 或 `defaultX / defaultY`，不会批量改动已有事件。详细 UI 流程见 [user-guide.md](user-guide.md#素材默认位置与图层时间轴)。
 
 ### 隐藏与背景切换
 
@@ -308,6 +324,7 @@ with dissolve
 
 - 隐藏保留图层：UI 的 `hide` 带 `onlayer ui`；无转场时是单行。隐藏不会删除时间轴事件。
 - 中途换背景使用 `show ... as stage_bg zorder -100`，不 `scene`，因此已有立绘保留；转场为 `none` 时不输出 `with`。
+- 若背景素材设置了位置预设，舞台开场为 `scene expression "<fileName>" as stage_bg at left|center|right`，中途切换为 `show expression ... as stage_bg at ... zorder -100`；未设置时保持上面的全屏写法。背景预设也属于目标项目可重定义的 Ren'Py 内建变换，实际外观需实机确认。
 - 转场白名单：`dissolve / fade / pixellate / move / vpunch / hpunch / blinds / squares / wipeleft / wiperight`；未知值回退为 `dissolve`（UI 中类型受限于固定列表）。`none` 不输出。
 
 ### 音频

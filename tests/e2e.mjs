@@ -1398,6 +1398,82 @@ await step('字体与排版：上传字体、ADV / NVL 分设字体并覆盖角�
   assert.ok(code.includes('what_color="#ffd166"'));
 });
 
+await step('画面图层时间轴、素材默认位置与左 / 中 / 右引擎预设', async () => {
+  await nav('舞台');
+  await page.locator('.stage-row').first().click();
+  await page.waitForTimeout(400);
+  await page.waitForFunction(() => !document.querySelector('.toast'), null, { timeout: 6000 }).catch(() => {});
+
+  // 画面轨道按 Ren'Py 图层自上而下：UI 层 → master 立绘 → 舞台主背景
+  const uiBox = await page.locator('.tl-clip[data-track^="ui:"]').first().boundingBox();
+  const spriteBox = await page.locator('.tl-clip[data-track^="sprite:"]').first().boundingBox();
+  const backgroundBox = await page.locator('.tl-clip[data-track="background"]').first().boundingBox();
+  assert.ok(uiBox && spriteBox && backgroundBox, 'layered visual clips visible');
+  assert.ok(uiBox.y < spriteBox.y, 'UI layer sits above master sprites');
+  assert.ok(spriteBox.y < backgroundBox.y, 'master sprites sit above the main background');
+  assert.ok((await page.locator('.tl-clip[data-track="background"]').first().innerText()).includes('背景 · 黄昏教室'));
+  assert.ok((await page.locator('.tl-clip[data-track="background"]').first().getAttribute('class')).includes('is-locked'));
+
+  // 选择演示立绘，把当前位置保存为素材默认位置；单独拖动事件不应改变默认值
+  await seekRuler(6.6);
+  const sprite = page.locator('img.stage-element[alt="明里 · 微笑"]').first();
+  const box = await sprite.boundingBox();
+  assert.ok(box, 'seed sprite visible');
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.inspector .slider-value').nth(0).innerText(), '69%');
+  assert.equal(await page.locator('.inspector .slider-value').nth(1).innerText(), '72%');
+  await page.locator('[data-action="set-asset-default-position"]').click();
+  await page.waitForTimeout(300);
+  assert.match(await page.locator('.toast-msg').innerText(), /设为「明里 · 微笑」的默认位置/);
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 56, box.y + box.height / 2 + 18, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(350);
+  assert.ok((await page.locator('.placement-default-box .field-hint').innerText()).includes('X 69% / Y 72%'));
+  await page.locator('.topbar .icon-btn[aria-label^="撤销"]').click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.inspector .slider-value').nth(0).innerText(), '69%');
+
+  // 从素材库插入同一素材：应使用保存的默认位置，事件仍为自定义模式
+  await nav('素材库');
+  await page.locator('.asset-card').filter({ hasText: '明里 · 微笑' }).first().click();
+  await page.waitForTimeout(250);
+  assert.ok((await page.locator('.asset-detail .field-hint-block').innerText()).includes('自定义中心点：X 69% / Y 72%'));
+  await page.locator('.asset-detail .btn-primary').click();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('.inspector .slider-value').nth(0).innerText(), '69%');
+  assert.equal(await page.locator('.inspector .slider-value').nth(1).innerText(), '72%');
+  assert.ok((await page.locator('.inspector').innerText()).includes('当前使用这个事件自己的 X / Y 中心点'));
+  await page.keyboard.press('Delete');
+  await page.waitForTimeout(300);
+
+  // 素材默认切换为 Ren'Py 内建 at left；再次插入时应直接使用它
+  await nav('素材库');
+  await page.locator('.asset-card').filter({ hasText: '明里 · 微笑' }).first().click();
+  const placementField = page.locator('.asset-detail .field').filter({ hasText: '默认摆放（新插入）' });
+  await placementField.getByRole('tab', { name: '左', exact: true }).click();
+  await page.waitForTimeout(250);
+  assert.ok((await page.locator('.asset-detail .field-hint-block').innerText()).includes('Ren\'Py 引擎预设：左（at left）'));
+  await page.locator('.asset-detail .btn-primary').click();
+  await page.waitForTimeout(500);
+  assert.ok((await page.locator('.inspector').innerText()).includes('导出使用 Ren\'Py 内建 at left'));
+
+  await nav('脚本');
+  await page.locator('.script-file-item').filter({ hasText: 'script.rpy' }).first().click();
+  await page.waitForTimeout(350);
+  const code = await readFullCode();
+  assert.ok(code.includes('as sprite_akari_smile at left zorder 20'), 'generated script uses at left');
+
+  await nav('舞台');
+  await seekRuler(7.2);
+  await page.waitForTimeout(300);
+  await page.waitForFunction(() => !document.querySelector('.toast'), null, { timeout: 5000 }).catch(() => {});
+  await shot('38-sprite-layers-default-placement');
+});
+
 await step('墨稿写作 App：灵感与手稿 → 导出 → 导入 StageLab（新建工程）', async () => {
   const writer = await context.newPage();
   writer.on('pageerror', (e) => pageErrors.push(`writer page: ${e.message}`));

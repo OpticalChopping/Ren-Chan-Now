@@ -61,13 +61,61 @@ describe('时间轴轨道', () => {
     expect(timelineDisplayLength(stage)).toBeGreaterThan(computeStageLength(stage));
   });
 
-  it('背景 / 隐藏 / 变量作为标记显示', () => {
+  it('隐藏 / 变量作为标记显示', () => {
     const visual = lanes.find((l) => l.id === 'visual')!.clips;
     expect(visual.some((c) => c.kind === 'is-hide' && c.isMarker)).toBe(true);
     const variable = lanes.find((l) => l.id === 'variable')!.clips;
     expect(variable.length).toBe(1);
     expect(variable[0].kind).toBe('is-var');
     expect(variable[0].minPx).toBeGreaterThan(30);
+  });
+
+  it('画面按 UI 层 → master 立绘 → 主背景的图层顺序分轨，背景在主背景条中显示', () => {
+    const visual = lanes.find((l) => l.id === 'visual')!;
+    expect(visual.tracks?.map((t) => t.kind)).toEqual(['ui', 'sprite', 'background']);
+    const uiClip = visual.clips.find((c) => c.event.type === 'sprite' && c.event.tag === 'ui_chapter_card')!;
+    const spriteClip = visual.clips.find((c) => c.event.type === 'sprite' && c.event.tag === 'sprite_akari')!;
+    const backgroundClip = visual.clips.find((c) => c.trackId === 'background' && c.locked)!;
+    expect(uiClip.trackId).toBe('ui:ui_chapter_card');
+    expect(spriteClip.trackId).toBe('sprite:sprite_akari');
+    expect(uiClip.row).toBeLessThan(spriteClip.row);
+    expect(spriteClip.row).toBeLessThan(backgroundClip.row);
+    expect(backgroundClip.label).toContain('黄昏教室');
+    expect(backgroundClip.start).toBe(0);
+    expect(backgroundClip.locked).toBe(true);
+  });
+
+  it('新插入的立绘根据 zorder 排在背景之上；同 zorder 时最近显示的轨道在上', () => {
+    const p = createSeedProject();
+    const stage = p.stages[0];
+    const base = stage.events.find((e) => e.type === 'sprite' && e.layer === 'sprite')!;
+    if (base.type !== 'sprite') throw new Error('fixture');
+    stage.events.push(
+      { ...base, id: 'sprite-high', tag: 'sprite_high', start: 0, zorder: 40, x: 0.4, y: 0.7 },
+      { ...base, id: 'sprite-later', tag: 'sprite_later', start: 1, zorder: 20, x: 0.6, y: 0.7 },
+    );
+    const visual = buildTimelineLanes(p, stage, computeStageLength(stage), pps).find((l) => l.id === 'visual')!;
+    const spriteTracks = visual.tracks?.filter((t) => t.kind === 'sprite') ?? [];
+    expect(spriteTracks.map((t) => t.id)).toEqual(['sprite:sprite_high', 'sprite:sprite_akari', 'sprite:sprite_later']);
+    expect(spriteTracks[0].row).toBeLessThan(spriteTracks[1].row);
+    expect(spriteTracks[1].row).toBeLessThan(spriteTracks[2].row);
+    expect(visual.clips.find((c) => c.event.id === 'sprite-high')!.row).toBeLessThan(
+      visual.clips.find((c) => c.event.id === 'sprite-later')!.row,
+    );
+  });
+
+  it('舞台主背景是只读的底层条；中途背景切换沿用同一背景轨道', () => {
+    const p = createSeedProject();
+    p.stages[0].events.push({ id: 'bg-switch-test', type: 'background', assetId: 'bg-rooftop', start: 6, duration: 0.5, transition: 'dissolve' });
+    const visual = buildTimelineLanes(p, p.stages[0], computeStageLength(p.stages[0]), pps).find((l) => l.id === 'visual')!;
+    const bgClips = visual.clips.filter((c) => c.trackId === 'background');
+    expect(bgClips.map((c) => c.event.id)).toEqual(['__stage_background__:stage-classroom', 'bg-switch-test']);
+    expect(bgClips.every((c) => c.event.type === 'background')).toBe(true);
+    expect(bgClips[0].locked).toBe(true);
+    expect(bgClips[0].end).toBe(6);
+    expect(bgClips[1].isMarker).toBe(false);
+    expect(bgClips[1].end).toBeCloseTo(computeStageLength(p.stages[0]), 3);
+    expect(new Set(bgClips.map((c) => c.row)).size).toBe(1);
   });
 
   it('UI 切换点显示在 UI 切换轨道并标明目标套件', () => {

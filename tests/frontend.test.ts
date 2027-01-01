@@ -267,4 +267,35 @@ describe('开场 Logo、菜单与多套 UI', () => {
     raw.dialogueUi = { enabled: true };
     expect(sanitizeImportedProject(raw).dialogueUi.enabled).toBe(true);
   });
+
+  it('导入时清洗素材摆放字段：保留合法预设 / 默认坐标并夹紧，非法预设回退', () => {
+    const raw = structuredClone(createSeedProject()) as unknown as {
+      assets: Array<Record<string, unknown>>;
+      stages: Array<{ events: Array<Record<string, unknown>> }>;
+    };
+    const spriteAsset = raw.assets.find((a) => a.id === 'sprite-akari-smile')!;
+    spriteAsset.positionPreset = 'left';
+    spriteAsset.defaultX = 0.31;
+    spriteAsset.defaultY = 0.44;
+    const backgroundAsset = raw.assets.find((a) => a.id === 'bg-classroom')!;
+    backgroundAsset.positionPreset = 'not-a-preset';
+    backgroundAsset.defaultX = 99;
+    const spriteEvent = raw.stages[0].events.find((e) => e.type === 'sprite')!;
+    spriteEvent.positionPreset = 'right';
+    raw.stages[0].events.push({ ...spriteEvent, id: 'bad-preset', tag: 'bad_preset', positionPreset: 'top' });
+
+    const out = sanitizeImportedProject(raw);
+    const outSprite = out.assets.find((a) => a.id === 'sprite-akari-smile')!;
+    expect(outSprite.positionPreset).toBe('left');
+    expect(outSprite.defaultX).toBe(0.31);
+    expect(outSprite.defaultY).toBe(0.44);
+    const bg = out.assets.find((a) => a.id === 'bg-classroom')!;
+    expect(bg.positionPreset).toBeNull();
+    expect(bg.defaultX).toBe(1.2);
+    expect(bg.defaultY).toBeUndefined();
+    const keptEvent = out.stages[0].events.find((e) => e.id === spriteEvent.id)!;
+    const badEvent = out.stages[0].events.find((e) => e.id === 'bad-preset')!;
+    expect(keptEvent.type === 'sprite' ? keptEvent.positionPreset : undefined).toBe('right');
+    expect(badEvent.type === 'sprite' ? badEvent.positionPreset : undefined).toBeNull();
+  });
 });

@@ -226,6 +226,7 @@ export function Slider({
   step = 0.01,
   onChange,
   ariaLabel,
+  disabled = false,
 }: {
   value: number;
   min: number;
@@ -233,6 +234,7 @@ export function Slider({
   step?: number;
   onChange: (v: number) => void;
   ariaLabel?: string;
+  disabled?: boolean;
 }) {
   const pct = max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
   return (
@@ -244,6 +246,7 @@ export function Slider({
       max={max}
       step={step}
       aria-label={ariaLabel}
+      disabled={disabled}
       style={{ ['--pct' as string]: `${pct * 100}%` }}
       onChange={(e) => onChange(Number(e.target.value))}
     />
@@ -259,6 +262,7 @@ export function SliderField({
   onChange,
   format,
   suffix,
+  disabled = false,
 }: {
   label: React.ReactNode;
   value: number;
@@ -268,6 +272,7 @@ export function SliderField({
   onChange: (v: number) => void;
   format?: (v: number) => string;
   suffix?: string;
+  disabled?: boolean;
 }) {
   return (
     <div className="slider-field">
@@ -275,7 +280,7 @@ export function SliderField({
         <span className="field-label">{label}</span>
         <span className="slider-value">{format ? format(value) : value}{suffix}</span>
       </div>
-      <Slider value={value} min={min} max={max} step={step} onChange={onChange} ariaLabel={typeof label === 'string' ? label : undefined} />
+      <Slider value={value} min={min} max={max} step={step} onChange={onChange} ariaLabel={typeof label === 'string' ? label : undefined} disabled={disabled} />
     </div>
   );
 }

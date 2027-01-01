@@ -78,6 +78,7 @@
 - `image` 定义图像，`show` 在图层上显示，`scene` **清空一个图层**并可选显示一张图，`hide` 移除 tag；`with` 应用转场（会触发一次 interaction）。
 - 内置图层：`master`（默认 scene/show/hide 图层）、`transient`、`screens`、`overlay`；可用 `renpy.add_layer(name, above=..., below=...)` 添加自定义图层；`config.layers` 决定顺序。
 - `show` 支持属性：`as`（显示别名 / 同图多次出现）、`at`（变换）、`behind`、`onlayer`、`zorder`；`show expression <expr> as <tag>` 可以显示任意 displayable（例如文件路径字符串）。
+- Ren'Py 自带 `left / center / right` 变换（[Built-in Transforms](https://www.renpy.org/doc/html/transforms.html)）：`00definitions.rpy` 中 `left` 为 `xpos 0 xanchor 0 ypos 1 yanchor 1`，`center / right` 分别为 `xpos+xanchor 0.5 / 1.0`，三者都 `ypos 1 yanchor 1`（底部对齐）。`show ... at left|center|right` 与在 ATL 中显式写等价 x/y 属性效果相同；目标项目可重新定义这些 transform。
 - 同名 tag 的 `show` 会替换已有图像，因此换表情不需要先 hide；hide 语句只接受 tag。
 - 图像搜索路径：`images/` 目录按文件名自动注册（扩展名含 `.png`、`.jpg`、`.webp`、`.avif`、`.svg` 等）；`game/` 下的相对路径也可直接被 `show expression "sprites/xxx.png"` 使用。
 - 分辨率：`gui.init()` 决定逻辑分辨率；默认示例 1920×1080。
@@ -99,6 +100,10 @@
   ```
 
   只替换背景 tag，不 `scene`，因此已有立绘不会被清掉；`zorder -100` 让背景位于所有默认立绘（zorder 20 起）之下。
+
+  若该背景素材在素材库选择了左 / 中 / 右「默认摆放」，对应的 `scene expression ... as stage_bg` 会追加 `at left|center|right`；中途 `show expression ... as stage_bg zorder -100` 同理。没有预设时保持全屏原输出。
+
+- **立绘位置预设**：素材 / 事件选择 `positionPreset` 时生成 `show expression ... as tag at left|center|right zorder N: ...`，内联 ATL 只设置 `zoom / alpha / rotate` 与滑入 `xoffset / yoffset`，位置由原生 transform 提供。`xoffset / yoffset` 的像素偏移 = StageLab 的 `intensity × project.resolution.width`；背景与立绘的预设仍属于“README 已知边界”里的待真实 Ren'Py 验证项。
 - **立绘**：显示在 master（`show expression "sprites/..." as sprite_akari zorder 20:`），用 ATL 块设置 `xanchor/yanchor 0.5`、归一化 `xpos/ypos`、`zoom`、`alpha`、可选 `rotate`，翻转用 `xzoom -scale` / `yzoom scale`。
 - **UI 叠加图**：单独放在自定义 `ui` 图层。`stage_effects.rpy` 在 `init python` 中：
 

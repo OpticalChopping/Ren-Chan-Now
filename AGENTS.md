@@ -25,7 +25,7 @@ For product documentation start at [docs/README.md](docs/README.md) and [README.
   (`idb-keyval`); local Node launcher (`scripts/serve.mjs`, built-ins only); Playwright E2E;
   Vitest unit tests.
 - **Current status**: all local checks pass as of the handoff date:
-  `typecheck`, `build`, Vitest **14 files / 111 tests**, E2E **29 steps**, `check:server`,
+  `typecheck`, `build`, Vitest **14 files / 119 tests**, E2E **30 steps**, `check:server`,
   `check:renpy`, `docs:check` (**18 Markdown files**). See HANDOFF for the exact verification log.
   Real Ren'Py SDK and real Steam/Steamworks have *not* been verified in this environment.
 
@@ -83,6 +83,7 @@ src/                         React app
     exporter.ts              Ren'Py ZIP + RENPY_EXPORT_README.md + STEAM_ACHIEVEMENTS.json; downloads
     expr.ts                  safe expression subset for conditions
     preview.ts, lanes.ts, factories.ts, describe.ts, ui.ts, frontend.ts
+    placement.ts             asset default placement + Ren'Py left/center/right preset helpers
     dialogueUi.ts            say/nvl screen naming, geometry clamps, SVG generation helpers
     assets.ts, storage.ts, logger.ts, terminal.ts
     steamAchievements.ts     API-name rules, readiness, manifest, icon specs
@@ -101,10 +102,10 @@ scripts/
   generate-version-graph.mjs manual SVG version / commit topology generator
   preview-version.mjs        isolated local preview of an old tag / branch (worktree + port)
   gen_*.py                   procedural demo/icon generators
-tests/                       Vitest unit tests (14 files, 111 tests) + e2e.mjs + fixtures (incl. OFL Noto subsets)
+tests/                       Vitest unit tests (14 files, 119 tests) + e2e.mjs + fixtures (incl. OFL Noto subsets)
 docs/                        full documentation (16 files; docs/README.md is the index); version-graphs/ = generated SVG topology
 samples/                     clean exported Ren'Py ZIP + extracted folder + writer demo JSON
-screenshots/                 37 PNG screenshots + small E2E artifacts
+screenshots/                 38 PNG screenshots + small E2E artifacts
 .github/workflows/           ci.yml + pages.yml
 README.md, CHANGELOG.md, LICENSE, THIRD_PARTY_NOTICES.md, AGENTS.md, HANDOFF.md, CLAUDE.md
 ```
@@ -154,6 +155,21 @@ validator and exporter. Keep that separation when changing features.
   `save` / `load` / `preferences` still depend on target-project screens. Real Ren'Py overriding /
   id lookup / style inheritance / load order / 9-slice / `quick_menu` behavior are **not verified**;
   E2E step 27 only checks editor interactions and generated text.
+- Visual layers / placement (2027-01-02): the timeline `画面` lane now expands into one row per
+  image tag plus a bottom background track, ordered UI-layer → master-layer zorder → stage
+  background. Higher zorder / layer is higher on screen; same-zorder ties use most recent
+  show/activity. The stage's initial background is a read-only bottom clip (click selects stage
+  settings); later `background` events are editable bars until the next switch / stage end on the
+  same background track. `SpriteEvent.positionPreset?: 'left'|'center'|'right'|null` compiles to
+  `at left/center/right` (native Ren'Py transforms with horizontal alignment + bottom alignment)
+  and inherits through the inline ATL block; custom events keep the old x/y path. Asset-level
+  `positionPreset` drives new sprite/UI events and stage/background `scene/show ... as stage_bg`;
+  `defaultX/defaultY` stores a custom default center. `npm run e2e` step 29 covers layer ordering,
+  saving an asset default, and preset insertion; the inspector's "设为该素材默认位置" only changes
+  future insertions (existing events keep their own positions). Both fields are optional and
+  sanitized on import (`schemaVersion` remains 1). Background custom mode remains full-screen;
+  default custom coordinates target sprite/UI overlays. Real Ren'Py visual verification of
+  `at left/center/right` is still **not done**.
 - `samples/rain-letter-renpy.zip` currently **2,723,268 bytes** (20 assets, 50 generated SVGs,
   includes `STEAM_ACHIEVEMENTS.json`). Its `generatedAt` timestamp can make a fresh export differ
   by a few bytes; if you regenerate it with `npm run sample`, update any byte counts in docs.
@@ -210,7 +226,7 @@ Node.js 20+ (Node 24 used here); npm; Chrome/Chromium for E2E and `check:renpy`.
 ```bash
 npm ci                 # or npm install
 npm run typecheck
-npm test               # Vitest: 14 files / 111 tests currently
+npm test               # Vitest: 14 files / 119 tests currently
 npm run build          # tsc -b && vite build; dist/ is ignored
 npm run docs:check     # currently 18 Markdown files, 0 problems
 npm run graph:versions # manual version / commit topology SVG generation
@@ -224,7 +240,7 @@ $env:TMP = $env:TEMP
 New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
 ```
 
-**E2E** (29 steps; requires the built app + local launcher + Chrome; not in CI):
+**E2E** (30 steps; requires the built app + local launcher + Chrome; not in CI):
 
 ```bash
 npm run build
@@ -240,11 +256,12 @@ worktree in `.versions/`; it is a local preview helper, not a release script.
 
 ### Screenshots / regenerated artifacts
 
-- Screenshot numbers: `01`–`22`, `25`–`37` (37 PNGs). **23/24 intentionally removed** with the
-  APK. `29`–`31` come from `npm run check:renpy`; `32`–`36` from E2E (`34` context menu, `35`
-  typography, `36` UI switch, `37` dialogue UI); `01`–`22` and `25`–`28` are E2E screenshots. `screenshots/e2e-export.zip` is a temporary E2E download (ignored);
+- Screenshot numbers: `01`–`22`, `25`–`38` (38 PNGs). **23/24 intentionally removed** with the
+  APK. `29`–`31` come from `npm run check:renpy`; `32`–`38` from E2E (`34` context menu, `35`
+  typography, `36` UI switch, `37` dialogue UI, `38` layered visual tracks / default placement);
+  `01`–`22` and `25`–`28` are E2E screenshots. `screenshots/e2e-export.zip` is a temporary E2E download (ignored);
   other `e2e-*.json/txt` artifacts are tracked.
-- `npm run e2e` overwrites `01`–`22`, `25`–`28`, `32`–`37`. `npm run check:renpy` overwrites
+- `npm run e2e` overwrites `01`–`22`, `25`–`28`, `32`–`38`. `npm run check:renpy` overwrites
   `29`–`31`.
 - **Path hygiene**: running `check:renpy` normally makes the fake SDK/config paths use the OS
   temp directory, which can expose a local Windows username in screenshots 29–31. The committed
@@ -277,7 +294,7 @@ worktree in `.versions/`; it is a local preview helper, not a release script.
 
 See [HANDOFF.md](HANDOFF.md) for the dated snapshot. Summary:
 
-- Verified locally: typecheck, build, 111 unit tests, 29-step E2E, `check:server`, `check:renpy`
+- Verified locally: typecheck, build, 119 unit tests, 30-step E2E, `check:server`, `check:renpy`
   (fake SDK), `docs:check`, sample 2,723,268 bytes, GitHub Pages-style static subpath load
   (editor + writer; expected `/api/session` 404).
 - **Not verified**: real Ren'Py SDK Lint/launch/Steam sync, real Ren'Py font loading / CJK glyph coverage / style precedence, real Steam client/Steamworks backend,

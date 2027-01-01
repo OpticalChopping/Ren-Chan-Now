@@ -75,6 +75,7 @@ import {
   dialogueScreenName,
   dialogueTransformName,
 } from './dialogueUi';
+import { normalizePositionPreset, positionPresetAtClause } from './placement';
 
 export interface CompileOptions {
   /** 是否输出中文 Ren'Py 原生功能注释（默认 true） */
@@ -268,6 +269,7 @@ function entranceATL(
   const w = project.resolution.width || 1920;
   const h = project.resolution.height || 1080;
   const aspect = w / h;
+  const preset = normalizePositionPreset(e.positionPreset);
   const targetX = e.x;
   const targetY = e.y;
   const scale = Math.max(0.01, e.scale);
@@ -292,6 +294,69 @@ function entranceATL(
     lines.push(`    alpha ${fmt(alpha)}`);
     if (Math.abs(rot) > 0.001) lines.push(`    rotate ${fmt(rot)}`);
   };
+
+  const addPresetProps = (zoom: number, alpha: number, offsets?: { x?: number; y?: number }) => {
+    if (offsets?.x !== undefined) lines.push(`    xoffset ${fmt(offsets.x)}`);
+    if (offsets?.y !== undefined) lines.push(`    yoffset ${fmt(offsets.y)}`);
+    if (flip) {
+      lines.push(`    xzoom ${fmt(-zoom)}`);
+      lines.push(`    yzoom ${fmt(zoom)}`);
+    } else {
+      lines.push(`    zoom ${fmt(zoom)}`);
+    }
+    lines.push(`    alpha ${fmt(alpha)}`);
+    if (Math.abs(rot) > 0.001) lines.push(`    rotate ${fmt(rot)}`);
+  };
+
+  if (preset) {
+    if (entrance === 'none') {
+      addPresetProps(scale, opacity);
+      if (annotations) {
+        lines.push(`    ${markAnnotation(`transform 属性：缩放 / 透明度 / 旋转；位置沿用 Ren'Py 内建 ${preset}（x / y 自定义坐标仅在切回自定义时使用）`)}`);
+      }
+      return;
+    }
+    if (annotations) {
+      const desc: Record<string, string> = {
+        fade: '淡入',
+        slide_left: '自左侧滑入',
+        slide_right: '自右侧滑入',
+        slide_up: '自下方升起',
+        slide_down: '自上方落下',
+        zoom_in: '缩放放大入场',
+        zoom_out: '缩放缩小入场',
+      };
+      lines.push(`    ${markAnnotation(`ATL 入场动画：${desc[entrance] ?? entrance}，时长 ${fmt(dur)}s，强度 ${fmt(intensity)}；位置沿用 Ren'Py 内建 at ${preset}`)}`);
+    }
+    if (entrance === 'fade') {
+      addPresetProps(scale, 0);
+      lines.push(`    easein ${fmt(dur)} alpha ${fmt(opacity)}`);
+    } else if (entrance === 'slide_left' || entrance === 'slide_right' || entrance === 'slide_up' || entrance === 'slide_down') {
+      const dx = entrance === 'slide_left' ? -intensity : entrance === 'slide_right' ? intensity : 0;
+      const dy = entrance === 'slide_up' ? intensity * aspect : entrance === 'slide_down' ? -intensity * aspect : 0;
+      addPresetProps(scale, 0, { x: dx * w, y: dy * h });
+      lines.push(`    easein ${fmt(dur)} xoffset 0 yoffset 0 alpha ${fmt(opacity)}`);
+    } else if (entrance === 'zoom_in') {
+      const start = Math.max(0.02, scale * (1 - intensity * 0.6));
+      addPresetProps(start, 0);
+      if (flip) {
+        lines.push(`    easein ${fmt(dur)} xzoom ${fmt(-scale)} yzoom ${fmt(scale)} alpha ${fmt(opacity)}`);
+      } else {
+        lines.push(`    easein ${fmt(dur)} zoom ${fmt(scale)} alpha ${fmt(opacity)}`);
+      }
+    } else if (entrance === 'zoom_out') {
+      const start = scale * (1 + intensity * 0.5);
+      addPresetProps(start, 0);
+      if (flip) {
+        lines.push(`    easein ${fmt(dur)} xzoom ${fmt(-scale)} yzoom ${fmt(scale)} alpha ${fmt(opacity)}`);
+      } else {
+        lines.push(`    easein ${fmt(dur)} zoom ${fmt(scale)} alpha ${fmt(opacity)}`);
+      }
+    } else {
+      addPresetProps(scale, opacity);
+    }
+    return;
+  }
 
   if (entrance === 'none') {
     addProps(targetX, targetY, scale, opacity);
@@ -403,14 +468,20 @@ function compileSprite(e: SpriteEvent, project: Project, annotations: boolean): 
   const asset = getAsset(project, e.assetId);
   const path = assetPath(asset);
   const layerClause = e.layer === 'ui' ? ' onlayer ui' : '';
+  const preset = normalizePositionPreset(e.positionPreset);
+  const atClause = preset ? ` at ${preset}` : '';
   const out: string[] = [];
   if (annotations) {
     const layerLabel = e.layer === 'ui' ? '自定义 ui 图层（位于 master 之上，scene 不会清空它）' : 'master 图层（立绘层）';
-    out.push(markAnnotation(`show · 显示/替换 ${e.layer === 'ui' ? 'UI 叠加图' : '立绘'}「${asset?.name ?? e.assetId}」→ ${layerLabel}`));
-    out.push(`# 关键词：show expression ... as ${e.tag}${e.layer === 'ui' ? ' onlayer ui' : ''} zorder ${e.zorder}`);
+    out.push(
+      markAnnotation(
+        `show · 显示/替换 ${e.layer === 'ui' ? 'UI 叠加图' : '立绘'}「${asset?.name ?? e.assetId}」→ ${layerLabel}${preset ? `；摆放使用 Ren'Py 内建变换 at ${preset}（水平对齐 + 底部对齐）` : ''}`,
+      ),
+    );
+    out.push(`# 关键词：show expression ... as ${e.tag}${atClause}${e.layer === 'ui' ? ' onlayer ui' : ''} zorder ${e.zorder}`);
     if (e.note) out.push(`# 备注：${commentText(e.note)}`);
   }
-  out.push(`show expression ${pyString(path)} as ${e.tag} zorder ${Math.round(e.zorder)}${layerClause}:`);
+  out.push(`show expression ${pyString(path)} as ${e.tag}${atClause} zorder ${Math.round(e.zorder)}${layerClause}:`);
   entranceATL(e, project, out, annotations);
   return out;
 }
@@ -432,11 +503,12 @@ function compileHide(e: Extract<StageEvent, { type: 'hide' }>, annotations: bool
 
 function compileBackground(e: Extract<StageEvent, { type: 'background' }>, project: Project, annotations: boolean): string[] {
   const asset = getAsset(project, e.assetId);
+  const presetClause = positionPresetAtClause(asset?.positionPreset);
   const out: string[] = [];
   if (annotations) {
-    out.push(markAnnotation(`show · 切换舞台背景「${asset?.name ?? e.assetId}」→ 作为 stage_bg 放在 master 最底层（zorder -100），不会清除已有立绘`));
+    out.push(markAnnotation(`show · 切换舞台背景「${asset?.name ?? e.assetId}」→ 作为 stage_bg 放在 master 最底层（zorder -100），不会清除已有立绘${presetClause ? `；素材使用 Ren'Py 内建位置预设${presetClause}` : ''}`));
   }
-  const line = `show expression ${pyString(assetPath(asset))} as stage_bg zorder -100`;
+  const line = `show expression ${pyString(assetPath(asset))} as stage_bg${presetClause} zorder -100`;
   out.push(line + (annotations ? inlineAnnotation('show 原生功能：替换背景图像') : ''));
   if (e.transition && e.transition !== 'none') {
     out.push(`with ${transitionExpr(e.transition)}${annotations ? inlineAnnotation(`转场 ${e.transition}`) : ''}`);
@@ -1668,11 +1740,12 @@ function compileStage(stage: Stage, project: Project, isStart: boolean, annotati
     out.push(`    $ renpy.scene("ui")${annotations ? inlineAnnotation('renpy.scene 的 Python 等价用法 · 清空 ui 图层') : ''}`);
   }
   if (bg) {
+    const backgroundPresetClause = positionPresetAtClause(bg.positionPreset);
     if (annotations) {
-      out.push(`    ${markAnnotation(`scene · 清空 master 图层并显示舞台主背景「${bg.name}」`)}`);
+      out.push(`    ${markAnnotation(`scene · 清空 master 图层并显示舞台主背景「${bg.name}」${backgroundPresetClause ? `（素材使用 Ren'Py 内建位置预设${backgroundPresetClause}）` : ''}`)}`);
       out.push('    # 关键词：scene expression ... as stage_bg —— 背景置于 master 图层最底层，之后的立绘以 show 叠加。');
     }
-    out.push(`    scene expression ${pyString(bg.fileName)} as stage_bg${annotations ? inlineAnnotation(`scene 原生功能：${bg.fileName} 作为舞台背景显示在 master 图层` ) : ''}`);
+    out.push(`    scene expression ${pyString(bg.fileName)} as stage_bg${backgroundPresetClause}${annotations ? inlineAnnotation(`scene 原生功能：${bg.fileName} 作为舞台背景显示在 master 图层` ) : ''}`);
     if (stage.transition && stage.transition !== 'none') {
       out.push(`    with ${transitionExpr(stage.transition)}${annotations ? inlineAnnotation(`开场转场 ${stage.transition}`) : ''}`);
     }

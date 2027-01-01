@@ -6,6 +6,9 @@
 
 export type AssetKind = 'background' | 'sprite' | 'ui' | 'bgm' | 'sfx' | 'voice' | 'font';
 
+/** Ren'Py 内建的水平 / 底部对齐位置变换：at left / center / right。 */
+export type PositionPreset = 'left' | 'center' | 'right';
+
 export interface Asset {
   id: string;
   name: string;
@@ -21,6 +24,17 @@ export interface Asset {
   size?: number;
   tags: string[];
   description?: string;
+  /**
+   * 图片素材的默认引擎位置预设：新插入的图片使用 Ren'Py 内建 at left / center / right；
+   * 背景素材则作用于舞台背景的 scene / show。留空 / null 时使用自定义默认位置或旧默认行为。
+   */
+  positionPreset?: PositionPreset | null;
+  /**
+   * 立绘 / UI 图片素材的自定义默认中心点（0–1）。只影响以后新插入的事件；
+   * 已有事件仍保存自己的 x / y。由检查器「设为该素材默认位置」写入。
+   */
+  defaultX?: number;
+  defaultY?: number;
   source: 'demo' | 'upload';
   createdAt: number;
 }
@@ -134,6 +148,11 @@ export interface SpriteEvent extends BaseEvent {
   /** Ren'Py 图像 tag，也是默认的图层替换依据 */
   tag: string;
   layer: 'sprite' | 'ui';
+  /**
+   * 当前事件单独使用的 Ren'Py 内建位置变换。为 null / 缺省时使用下面的 x / y。
+   * 在画布上拖动或修改 X/Y 会清除它，从而只移动当前实例，不改变素材默认。
+   */
+  positionPreset?: PositionPreset | null;
   /** 归一化中心点（0-1），同时写入 xpos/ypos + xanchor/yanchor 0.5 */
   x: number;
   y: number;

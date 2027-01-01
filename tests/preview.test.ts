@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createSeedProject } from '../src/seed';
-import { makeUiSet } from '../src/lib/factories';
+import { createEventForAsset, createEventOfType, makeUiSet } from '../src/lib/factories';
 import {
   getPreviewState,
   nvlLineTiming,
@@ -138,5 +138,73 @@ describe('舞台预览引擎', () => {
     expect(getPreviewState(p, p.stages[1], 0, null, second.id).activeUiSetId).toBe(second.id);
     // 非法 / 缺失基底回退第一套 UI。
     expect(getPreviewState(p, p.stages[1], 0, null, 'missing-set').activeUiSetId).toBe(p.uiSets[0].id);
+  });
+
+  it('素材默认位置用于新事件；显式拖放覆盖默认，单个事件预设可切换', () => {
+    const p = createSeedProject();
+    const stage = p.stages[0];
+    const asset = p.assets.find((a) => a.id === 'sprite-akari-smile')!;
+    asset.defaultX = 0.31;
+    asset.defaultY = 0.44;
+    const created = createEventForAsset(p, stage, asset, 2.0);
+    expect(created.event.type).toBe('sprite');
+    if (created.event.type !== 'sprite') throw new Error('fixture');
+    expect(created.event.x).toBeCloseTo(0.31, 5);
+    expect(created.event.y).toBeCloseTo(0.44, 5);
+    expect(created.event.positionPreset).toBeNull();
+
+    asset.positionPreset = 'left';
+    const preset = createEventForAsset(p, stage, asset, 3.0);
+    expect(preset.event.type).toBe('sprite');
+    if (preset.event.type !== 'sprite') throw new Error('fixture');
+    expect(preset.event.positionPreset).toBe('left');
+
+    const dropped = createEventForAsset(p, stage, asset, 4.0, { x: 0.2, y: 0.3 });
+    expect(dropped.event.type).toBe('sprite');
+    if (dropped.event.type !== 'sprite') throw new Error('fixture');
+    expect(dropped.event.positionPreset).toBeNull();
+    expect(dropped.event.x).toBeCloseTo(0.2, 5);
+    expect(dropped.event.y).toBeCloseTo(0.3, 5);
+
+    // 时间轴「立绘」工具入口同样读取第一个立绘素材的默认位置 / 预设。
+    const toolbarProject = createSeedProject();
+    const firstSprite = toolbarProject.assets.find((a) => a.kind === 'sprite')!;
+    firstSprite.defaultX = 0.37;
+    firstSprite.defaultY = 0.61;
+    const toolbarEvent = createEventOfType(toolbarProject, toolbarProject.stages[0], 'sprite', 2.0).event;
+    expect(toolbarEvent.type).toBe('sprite');
+    if (toolbarEvent.type === 'sprite') {
+      expect(toolbarEvent.x).toBeCloseTo(0.37, 5);
+      expect(toolbarEvent.y).toBeCloseTo(0.61, 5);
+      expect(toolbarEvent.positionPreset).toBeNull();
+    }
+    firstSprite.positionPreset = 'left';
+    const toolbarPreset = createEventOfType(toolbarProject, toolbarProject.stages[0], 'sprite', 2.0).event;
+    expect(toolbarPreset.type === 'sprite' ? toolbarPreset.positionPreset : undefined).toBe('left');
+  });
+
+  it('事件预设按 Ren\'Py 内建 left / center / right 计算预览中心（底部对齐）', () => {
+    const p = createSeedProject();
+    const st = p.stages[1];
+    const sprite = st.events.find((e) => e.type === 'sprite' && e.layer === 'sprite')!;
+    if (sprite.type !== 'sprite') throw new Error('fixture');
+    sprite.entrance = 'none';
+    sprite.scale = 0.5;
+    sprite.positionPreset = 'left';
+    const left = getPreviewState(p, st, 2.0).elements.find((e) => e.event.id === sprite.id)!;
+    expect(left.positionPreset).toBe('left');
+    expect(left.baseX).toBeCloseTo(800 * 0.5 / 2 / 1920, 6);
+    expect(left.baseY).toBeCloseTo(1 - 1200 * 0.5 / 2 / 1080, 6);
+    expect(left.x).toBeCloseTo(left.baseX, 6);
+
+    sprite.positionPreset = 'center';
+    const center = getPreviewState(p, st, 2.0).elements.find((e) => e.event.id === sprite.id)!;
+    expect(center.baseX).toBeCloseTo(0.5, 6);
+    expect(center.baseY).toBeCloseTo(1 - 1200 * 0.5 / 2 / 1080, 6);
+
+    sprite.positionPreset = 'right';
+    const right = getPreviewState(p, st, 2.0).elements.find((e) => e.event.id === sprite.id)!;
+    expect(right.baseX).toBeCloseTo(1 - 800 * 0.5 / 2 / 1920, 6);
+    expect(right.baseY).toBeCloseTo(1 - 1200 * 0.5 / 2 / 1080, 6);
   });
 });

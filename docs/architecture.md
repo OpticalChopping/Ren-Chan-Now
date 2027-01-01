@@ -92,8 +92,8 @@ renpy-stagelab/
 │  │  ├─ StageSidebar.tsx      # 舞台列表 / 素材抽屉（筛选、搜索、HTML5 拖拽）
 │  │  ├─ PreviewStage.tsx      # 预览头部控制、1920×1080 画布、ADV/NVL/Choice、特效、HUD、安全框、舞台 UI 按钮与功能预览
 │  │  ├─ usePreviewAudio.ts    # BGM/SFX 与播放头同步（HTMLAudio）
-│  │  ├─ Timeline.tsx          # 9 轨时间轴、刻度尺、播放头、片段拖动 / 裁剪 / 吸附 / 缩放、右键快捷菜单、UI 切换
-│  │  ├─ Inspector.tsx         # 舞台设置 + 各事件检查器 + 代码预览 + 舞台体检
+│  │  ├─ Timeline.tsx          # 9 轨时间轴（画面按图层分轨）、刻度尺、播放头、片段拖动 / 裁剪 / 吸附 / 缩放、右键快捷菜单、UI 切换
+│  │  ├─ Inspector.tsx         # 舞台设置 + 各事件检查器（素材默认位置 / 引擎预设）+ 代码预览 + 舞台体检
 │  │  ├─ UiEditorView.tsx      # 界面页：功能库、按钮列表、1920×1080 拖拽缩放预览、属性 / 参考面板
 │  │  ├─ FrontendEditorView.tsx # 开场菜单页：开场 Logo、四类菜单编辑器、UI 套件与静态预览
 │  │  ├─ DialogueUiView.tsx    # 对话界面页：ADV / NVL 模式、画布元素 / 快捷按钮、UI 套件、预览与检查器
@@ -101,7 +101,7 @@ renpy-stagelab/
 │  │  ├─ WriterImportDialog.tsx # 导入写作 App 剧稿的预览 / 模式 / 灵感注释选择
 │  │  ├─ ChoiceEditor.tsx      # 分支选项 / 条件 / 目标 / 变量操作
 │  │  ├─ RouteGraph.tsx        # 路线图：SVG 边、节点、端口拖线、自动布局、右侧详情
-│  │  ├─ AssetLibrary.tsx      # 素材库：上传、筛选、网格、详情、插入、删除
+│  │  ├─ AssetLibrary.tsx      # 素材库：上传、筛选、网格、详情、默认摆放预设、插入、删除
 │  │  ├─ VariableManager.tsx   # 变量列表 / 详情 / 可视化 / 引用
 │  │  ├─ ScriptEditorView.tsx  # 脚本页：文件树、工具栏、CodeMirror、信息栏
 │  │  ├─ CodeEditor.tsx        # CodeMirror 6 封装、Ren'Py 高亮、暗/亮两套主题
@@ -118,8 +118,9 @@ renpy-stagelab/
 │  └─ lib/
 │     ├─ compiler.ts           # 舞台 → Ren'Py 脚本（含注释）与有效文件集合
 │     ├─ validator.ts          # 工程体检（结构 / 引用 / 语义警告）
-│     ├─ preview.ts            # 预览状态推导（纯函数）与变量重放、分支条件作用域
-│     ├─ lanes.ts              # 9 轨排布、片段跨度推导、显示总长
+│     ├─ preview.ts            # 预览状态推导（纯函数）、变量重放、原生摆放中心点与分支条件作用域
+│     ├─ lanes.ts              # 9 轨排布、画面图层 / 背景轨道、片段跨度推导、显示总长
+│     ├─ placement.ts          # 素材默认坐标、Ren'Py left/center/right 预设与预览中心 / 夹紧
 │     ├─ expr.ts               # 安全 Python 风格表达式求值
 │     ├─ exporter.ts           # ZIP、导出 README、JSON、下载辅助
 │     ├─ assets.ts             # 文件 → 素材、格式识别、大小校验、尺寸/时长读取
@@ -135,11 +136,11 @@ renpy-stagelab/
 │     ├─ terminal.ts           # 后端探测、流式系统命令、停止、服务端日志
 │     ├─ renpyLink.ts          # Ren'Py 对接客户端与同步计划
 │     └─ storage.ts            # IndexedDB 读写
-├─ tests/                      # 14 个 Vitest 文件 / 111 项 + e2e.mjs + fixtures/（含 e2e 字体夹具与 OFL 许可）
+├─ tests/                      # 14 个 Vitest 文件 / 119 项 + e2e.mjs + fixtures/（含 e2e 字体夹具与 OFL 许可）
 ├─ scripts/                    # serve.mjs（本地启动器 / API）+ 演示素材 / PWA 图标生成器 + export-sample.mjs + check-docs.mjs + check-server-api.mjs + check-renpy-link.mjs + generate-version-graph.mjs + preview-version.mjs
 ├─ logs/                       # 运行期生成：server.log（已 .gitignore）
 ├─ samples/                    # rain-letter-renpy.zip 与解压目录
-└─ screenshots/                # 37 张截图（01–22、25–37；原 APK 截图 23/24 已移除）+ 样例 ZIP
+└─ screenshots/                # 38 张截图（01–22、25–38；原 APK 截图 23/24 已移除）+ 样例 ZIP
 ```
 
 ## 4. 状态管理与数据流
@@ -217,7 +218,7 @@ Ren'Py 的 say 会阻塞等待玩家点击，而 ATL / camera / screen+timer 可
 
 - `activeUiSetId`（默认第一套或传入基底，按时间点重放 `ui_switch`）；
 - `background`（当前 / 上一张背景、转场与进度、是否过渡中）；
-- `elements`（活动立绘 / UI，含插值后的 x/y/scale/opacity、zorder、入场进度；按 zorder 升序）；
+- `elements`（活动立绘 / UI，含插值后的 x/y/scale/opacity、入场动画目标 `baseX/baseY`、`positionPreset`、zorder、入场进度；按 zorder 升序）；`positionPreset` 为 `left/center/right` 时，按 Ren'Py 内建变换（水平对齐 + 底部对齐）与素材像素尺寸 / 缩放换算目标中心点；
 - `dialogue` / `nvl` / `choice`（当前活动事件与已过时间）；
 - `effects`（活动特效与相位）；
 - `bgm` / `sfx[]`；
@@ -233,8 +234,8 @@ Ren'Py 的 say 会阻塞等待玩家点击，而 ATL / camera / screen+timer 可
 - 预览视口用 CSS transform 把 1920×1080 的 `.stage-scaler` 按可用宽高等比缩放；
 - `.stage-camera` 放背景与立绘（master 语义），`.stage-ui-layer` 放 UI（ui 语义）；随后是黑边 / 闪白 / 安全框，再上层是 ADV / NVL / 分支面板；
 - 镜头 camera 效果用 `.stage-camera` 的 CSS `transform`（缩放 / 位移）与 `filter: blur` 叠加；
-- 入场插值由预览状态计算；背景转场用两层背景 + 透明度 / `clip-path` 近似；闪白用全屏层，黑边用上下条高度；
-- 选中的 sprite 会显示选择框与圆形缩放手柄；`ElementLayer` 自动从四个角中选择画面内可见的角（`is-br / is-tr / is-bl / is-tl`），修复高立绘手柄落在画布外无法点击的问题；拖拽用 window 指针事件，`Shift` 吸附 5%；方向键移动（StageWorkspace）；
+- 入场插值由预览状态计算；背景转场用两层背景 + 透明度 / `clip-path` 近似；背景素材的 `positionPreset` 会用素材原始像素尺寸 + 底部对齐近似定位；闪白用全屏层，黑边用上下条高度；
+- 选中的 sprite 会显示选择框与圆形缩放手柄；`ElementLayer` 自动从四个角中选择画面内可见的角（`is-br / is-tr / is-bl / is-tl`），修复高立绘手柄落在画布外无法点击的问题；拖拽用 window 指针事件，`Shift` 吸附 5%；方向键移动（StageWorkspace）；拖动带 `positionPreset` 的事件时从 `baseX/baseY` 起算，并在第一次移动时把该事件的 `positionPreset` 置空（只影响该事件，不触碰素材默认）；
 - 选择面板按满足条件的选项渲染，点击调用 `chooseOption`；
 - Debug HUD 渲染在预览视口**上方**的独立条（`.debug-strip`），包含当前 UI 套件、活动 Cue、接下来 3 条 Cue、变量快照与时间；多套 UI 时预览标题旁还会显示活动 UI 徽标（`.preview-ui-set-badge`）；
 - 安全框：三分线 + 字幕 / 动作安全区（纯 CSS overlay）。
@@ -266,13 +267,15 @@ Ren'Py 的 say 会阻塞等待玩家点击，而 ATL / camera / screen+timer 可
 | UI 按钮 | 只显示当前活动 UI 套件的按钮，按绑定功能的内嵌预览 | 按活动 UI 分发 screen；真实 `Show` / `ShowMenu` / `Jump`，目标需存在于项目 |
 | UI 切换 | 单舞台时间点模拟；分支选项携带当前活动套件，手动切舞台重置为默认 | `default` 状态跨舞台 / 读档 / 回滚持续；screen 重绘时机未实机验证 |
 | 字体 / 角色颜色 | 浏览器 CSS font-family + color；上传字体用 FontFace；缺字回退 | `stage_characters.rpy` 的 `style say_* / nvl_*` 与 `Character(who_font / what_font / what_color)`；还受目标工程 GUI 影响 |
+| 图片预设摆放 | 已上传素材用记录的像素尺寸（未知时回退 800×1200 / 1920×1080）计算中心；旋转 / 翻转缩放围绕 DOM 中心近似 | `at left/center/right` 使用原生变换锚点；实际素材尺寸、目标项目的 `left` 重定义与 `xoffset` 动画外观需实机确认 |
 
 这些近似是为了**导演预检**，不替代 Ren'Py 运行结果。
 
 ## 7. 时间轴（`src/lib/lanes.ts` + `Timeline.tsx`）
 
 - `buildTimelineLanes(project, stage, stageEnd, pps)` 构建 9 条轨道：对话、NVL、画面、UI 切换、演出、BGM、音效、分支、变量。`ui_switch` 作为标记片段，标题标出目标套件名。
-- 每个片段有 `start / end / row / resizable / minDuration / derived / isMarker` 等；`pack()` 按起点贪心分配子行，重叠片段自动换行。
+- 每个片段有 `start / end / row / resizable / minDuration / derived / isMarker / trackId / locked` 等；普通轨道用 `pack()` 按起点贪心分配子行，重叠片段自动换行。
+- **画面轨道是图层化排布**：`buildVisualLane()` 为每个 `layer:tag` 建一条轨道，顺序为 UI 层（zorder 高在上）→ master 层（zorder 高在上）→ 舞台主背景（最底层）；同 zorder 用最近的 show / hide 时间与事件顺序破平。`packExact()` 让首尾相接的背景分段 / hide 标记共享同一层行，只对真正重叠的片段增加子行。主背景是从 0 开始到第一次换背景 / 舞台结束的只读片段（`locked`，合成 id `__stage_background__:<stageId>`，点击在时间轴里调用 `selectEvent(null)` 打开舞台设置）；`background` 事件变成从切换点到下一次切换 / 舞台结束的可编辑条，不再只是 0.25s 标记。`TimelineLane.tracks` 暴露轨道 id / 类型 / zorder / 起始行 / 行数；`Timeline.tsx` 用 `data-track` 标记片段并用 `.tl-layer-guide` 分隔图层行。
 - 立绘 / UI 的 end 推导：找起点更晚的同层同 tag 事件（`sprite` 或 `hide`），取最早者；否则到 `stageEnd`；BGM 播放的 end 推导到下一个 BGM 事件（任意 action）或 `stageEnd`；其余取显式时长。
 - 舞台总长由 `computeStageLength` 给出；时间轴视觉总长由 `timelineDisplayLength` 增加尾部空间。
 - 像素位置 = `TL_LABEL_WIDTH(108) + 秒 × pps`；`pps = timelineZoom`（Store 限 8–80，工具栏滑杆 10–64，默认 24）；`TL_ROW_HEIGHT=25`，`TL_RULER_HEIGHT=28`。
@@ -281,7 +284,7 @@ Ren'Py 的 say 会阻塞等待玩家点击，而 ATL / camera / screen+timer 可
   - 插入按钮 → `insertEvent(kind, playhead)`；
   - 片段体拖动改 `start`（保持 `duration`；按 `snapStep` 取整）；右缘拖动改 `duration`（按轨道的最小值约束）；
   - `checkpoint()` 后 `patchEventTransient`，`pointerup` 时 `commitTransient()`；
-  - 双击片段 → `seek(start)`；单击选中事件（不改变播放头）；
+  - 双击片段 → `seek(start)`；单击选中事件（不改变播放头）；主背景只读片段点击只取消事件选择 / 打开舞台设置；
   - 右键片段 → `buildEventContextMenu(project, event, x, y)`：快速编辑（对白 / NVL）、属性、跳到起点、复制 / 删除；对白 / NVL 追加 `QUICK_EFFECT_PRESETS` 与 SFX 素材列表，`insertPresetEffect` / `insertPresetSfx` 在片段起点插入新事件；
   - 吸附开关（0.1s）、缩放滑杆、适应宽度、自动跟随播放头；
   - 时间轴只在 `activeTab === 'stage'` 时挂载。
@@ -404,8 +407,8 @@ Ren'Py 的 say 会阻塞等待玩家点击，而 ATL / camera / screen+timer 可
 ## 13. 质量保障与测试结构
 
 - `npm run typecheck`：`tsc -b`，strict 模式。
-- `npm test`：Vitest 14 个文件 111 项，覆盖 compiler / validator / preview / expr / lanes / exporter / fonts / ui / frontend / steamAchievements / renpyLink / writerImport / logger / terminal。
-- `npm run e2e`：Playwright 29 步，需本地启动器（`npm run preview`，含终端 API）与 Chrome；第 23 步为开场 / 菜单 / 多套 UI，第 24 步为 Steam 成就编辑器，第 25 步为右键快捷菜单，第 26 步为时间轴 UI 切换，第 27 步为对话界面，第 28 步为字体与排版，第 29 步为写作 App 导入；详细步骤和断言见 [testing-and-acceptance.md](testing-and-acceptance.md)。
+- `npm test`：Vitest 14 个文件 119 项，覆盖 compiler / validator / preview / expr / lanes / exporter / fonts / ui / frontend / steamAchievements / renpyLink / writerImport / logger / terminal。
+- `npm run e2e`：Playwright 30 步，需本地启动器（`npm run preview`，含终端 API）与 Chrome；第 23 步为开场 / 菜单 / 多套 UI，第 24 步为 Steam 成就编辑器，第 25 步为右键快捷菜单，第 26 步为时间轴 UI 切换，第 27 步为对话界面，第 28 步为字体与排版，第 29 步为画面图层与素材摆放，第 30 步为写作 App 导入；详细步骤和断言见 [testing-and-acceptance.md](testing-and-acceptance.md)。
 - `npm run docs:check`：Markdown 相对链接与锚点检查；`npm run check:server`：本地启动器 API 冒烟测试（需先运行 `npm run preview`）；`npm run check:renpy`：Ren'Py 对接隔离自检（需先 `npm run build` + Chrome；fake SDK / fake 工程；输出截图 29–31）。
 - E2E 的 `page.on('pageerror')` 与 `console.error` 会在结束时断言为空（过滤 favicon）；每个步骤截图写到 `screenshots/`。
 - 建议的提交前门槛：`npm run typecheck && npm run build && npm test`；改动 UI / 交互 / 主题 / Tooltip 时再跑 `npm run e2e` 并检查新截图。
@@ -499,8 +502,8 @@ LogDock.runCommand()
 
 ### 15.5 验证
 
-- 单元测试：`logger.test.ts` 5 项、`terminal.test.ts` 3 项；含 UI / 功能 / 按钮 / 开场菜单 / Steam 成就 / Ren'Py 对接 / 写作导入 / 字体排版 / UI 切换 / 对话界面测试后总计 111 项（14 个文件）。
-- E2E 第 21 步（共 29 步）：在真实 Chrome 中捕获 `console.error`、执行 `info` 与 `node -v`、验证退出码与导出日志内容；E2E 必须连接本地启动器。第 22 步覆盖 UI 编辑器与功能按钮，第 23 步覆盖开场菜单（Logo / 四类菜单 / 多套 UI 套件），第 24 步覆盖 Steam 成就编辑器，第 25 步覆盖右键快捷菜单，第 26 步覆盖时间轴 UI 切换，第 27 步覆盖对话界面，第 28 步覆盖字体与排版，第 29 步覆盖写作 App 与 StageLab 导入。
+- 单元测试：`logger.test.ts` 5 项、`terminal.test.ts` 3 项；含 UI / 功能 / 按钮 / 开场菜单 / Steam 成就 / Ren'Py 对接 / 写作导入 / 字体排版 / UI 切换 / 对话界面测试后总计 119 项（14 个文件）。
+- E2E 第 21 步（共 30 步）：在真实 Chrome 中捕获 `console.error`、执行 `info` 与 `node -v`、验证退出码与导出日志内容；E2E 必须连接本地启动器。第 22 步覆盖 UI 编辑器与功能按钮，第 23 步覆盖开场菜单（Logo / 四类菜单 / 多套 UI 套件），第 24 步覆盖 Steam 成就编辑器，第 25 步覆盖右键快捷菜单，第 26 步覆盖时间轴 UI 切换，第 27 步覆盖对话界面，第 28 步覆盖字体与排版，第 29 步覆盖画面图层与素材摆放，第 30 步覆盖写作 App 与 StageLab 导入。
 - 启动器 API 额外用 `npm run check:server` 验证：无令牌 401、跨站 Origin 403、并发 409、`node -v` 流式输出、`stop` 终止进程树、`/api/server-logs` 可读、`/api/session` 字段。
 - `StageLab.bat --no-open --port 4181` 已实测可自动找到 Node、启动服务并响应 `/api/session`。
 - 未验证：macOS / Linux 上的浏览器自动打开、Windows 以外的 shell 行为、超长 / 超大量输出的真实压力、恶意本地进程 / 非浏览器客户端威胁模型。
@@ -579,8 +582,8 @@ applyWriterImport(plan)：替换 project、重置历史、选中首舞台、切�
 
 ### 17.4 验证与边界
 
-- 单元测试：`tests/writerImport.test.ts` 6 项（另在 E2E 第 29 步做端到端校验）；总计 14 文件 / 111 项、E2E 29 步。
-- E2E 第 29 步：430×900 手机视口下 `/writer/` 新建项目 → 手稿（2 场）→ 已保存统计 → 格式帮助 → 灵感 → 下载 `.stagewriter.json` → StageLab 工程菜单导入 → 模式切换 → 新建工程（2 舞台、首舞台 4 事件）→ 检查 `writer_notes.rpy`；截图 19–22。该步骤会替换工程，因此排在整个 E2E 最后（Steam 成就为第 24 步，右键快捷菜单 / 时间轴 UI 切换 / 对话界面 / 字体与排版为第 25 / 26 / 27 / 28 步）。
+- 单元测试：`tests/writerImport.test.ts` 6 项（另在 E2E 第 30 步做端到端校验）；总计 14 文件 / 119 项、E2E 30 步。
+- E2E 第 30 步：430×900 手机视口下 `/writer/` 新建项目 → 手稿（2 场）→ 已保存统计 → 格式帮助 → 灵感 → 下载 `.stagewriter.json` → StageLab 工程菜单导入 → 模式切换 → 新建工程（2 舞台、首舞台 4 事件）→ 检查 `writer_notes.rpy`；截图 19–22。该步骤会替换工程，因此排在整个 E2E 最后（Steam 成就为第 24 步，右键快捷菜单 / 时间轴 UI 切换 / 对话界面 / 字体与排版 / 画面图层与素材摆放为第 25 / 26 / 27 / 28 / 29 步）。
 - 手动 / 临时脚本验证：service worker 安装后 `context.setOffline(true)` 刷新仍能打开首页；`serve.mjs --lan --port 4190` 与 `Writer.bat --no-open --port 4191` 的静态 / manifest / API 403 行为；使用 `samples/writer-demo.stagewriter.json` 导出的干净示例。
 - APK：已移除，不再构建 / 签名 / 验证 / 分发；不再运行 APK 构建或 mock 原生模式测试（历史见 §18 与 CHANGELOG）。
 - 边界：写作 PWA 数据不在 StageLab 工程 JSON 中，二者分别存储；导入会替换当前工程并清空历史（new / append 都重置）；写作格式不含 NVL / 变量 / 条件 / 素材；`writer_notes.rpy` 中的便签只是注释，编辑时不被解析；Ren'Py Lint / 实机与 Android 真机上的 PWA 安装 / 离线未验证。
@@ -633,13 +636,13 @@ applyWriterImport(plan)：替换 project、重置历史、选中首舞台、切�
 - **命名与辅助函数**：`src/lib/dialogueUi.ts` 提供 `DIALOGUE_QUICK_ACTIONS` / 标签、`dialogueQuickActionExpression`、`dialogueScreenName`、`dialogueDispatcherName`、`dialogueTransformName`、`dialoguePanelSvgAssetPath`、`dialogueButtonSvgAssetPath`、`dialoguePanelSvg`、`dialogueButtonSvg`、`dialoguePanelFrameBorder` / `dialogueButtonFrameBorder`、几何 clamp、`dialoguePanelRect` 与 `hexToRgba` 等；`buttonSvg*` 仍与舞台 / 菜单按钮共用。
 - **生成与资源**：`generateDialogueUi` 追加到 `stage_frontend.rpy`；`screen say` / `screen nvl` 覆盖原生入口，`quick_menu` 为空 screen，屏幕内容按 UI 套件分开并由活动 `stagelab_active_ui_set` 分发（单套直连）。`getGeneratedFrontendAssets` 只为没有图片背景的面板生成 SVG，以及所有快捷按钮 idle / hover。
 - **校验**：`validator.ts` 新增 `dialogue-panel-*` / `dialogue-button-*` / `dialogue-nvl-spacing` 检查；演示工程默认数据仍 0 error / 0 warning。
-- **测试**：`tests/compiler.test.ts` 新增对话 / NVL 生成与资源测试，`tests/frontend.test.ts` 新增旧工程补齐测试，`tests/validator.test.ts` 新增对话界面校验测试；当前 14 文件 / 111 项。E2E 第 27 步覆盖页面编辑、启用开关与生成文本；第 28 / 29 步为字体排版 / 写作导入。
+- **测试**：`tests/compiler.test.ts` 新增对话 / NVL 生成与资源测试，`tests/frontend.test.ts` 新增旧工程补齐测试，`tests/validator.test.ts` 新增对话界面校验测试；当前 14 文件 / 119 项。E2E 第 27 步覆盖页面编辑、启用开关与生成文本；第 28 / 29 步为字体排版 / 画面图层与素材摆放，第 30 步为写作导入。
 - **边界**：真实 Ren'Py 对 `say` / `nvl` 覆盖、`use` + displayable id、`style_prefix` / 目标 `gui.rpy` 加载顺序、`quick_menu` 空 screen、9-slice 与 NVL `items` 的行为**未验证**；`history` / `save` / `load` / `preferences` 仍依赖目标工程 screen。详见 [ui-editor-guide.md](ui-editor-guide.md#10-对话与-nvl-界面页)。
 
 ### 19.5 验证、边界与文档
 
-- 单元测试：`tests/frontend.test.ts` 9 项（默认套件与开场、`stage_frontend.rpy` 生成内容与 `key "game_menu"` 关闭键、hard pause / 无淡入淡出 / 空开场、多套 UI 活动分发 / 备用条件与舞台按钮命名、时间轴 UI 切换优先于备用条件与默认初始化、菜单动作 Hide / ShowMenu / 自定义 / 从暂停菜单打开设置的 `[Hide, Show]` 组合、三种菜单入口功能、条件与菜单按钮校验、旧工程对话 / NVL 配置补齐）；`tests/exporter.test.ts` 7 项；当前合计 14 个文件 / 111 项。
-- E2E 第 23 步（共 29 步）：打开「开场菜单」→ 添加第 2 个 Logo（标题 `STARLIGHT`、1.8s、关闭允许跳过）→ 检查 `hard=True` 提示与 screen 2 → 编辑开始菜单标题为「雨停之后 · 序」、添加「制作人员」按钮绑定 `custom_screen` 目标 `my_credits` → 检查暂停 / 设置菜单默认内容 → 新建 DLC 套件「夜篇 DLC」、备用条件 `route_akari`、独立开始菜单标题「夜篇 · 开始」→ 脚本页检查 `stage_frontend.rpy`（`label splashscreen`、`stagelab_splash_logo_2`、`main_menu`、`stagelab_menu_pause`、`use stagelab_menu_main_set_2`、`if route_akari:`、`use stagelab_menu_pause_set_2`）；截图 `25-frontend-logo.png`、`26-frontend-main-menu.png`、`27-frontend-ui-sets.png`、`28-frontend-generated-script.png`。测试后第 24 步成就编辑器、第 25 步右键快捷菜单、第 26 步时间轴 UI 切换、第 27 步对话界面、第 28 步字体与排版与第 29 步写作导入继续（写作导入最终替换工程）。
+- 单元测试：`tests/frontend.test.ts` 10 项（默认套件与开场、`stage_frontend.rpy` 生成内容与 `key "game_menu"` 关闭键、hard pause / 无淡入淡出 / 空开场、多套 UI 活动分发 / 备用条件与舞台按钮命名、时间轴 UI 切换优先于备用条件与默认初始化、菜单动作 Hide / ShowMenu / 自定义 / 从暂停菜单打开设置的 `[Hide, Show]` 组合、三种菜单入口功能、条件与菜单按钮校验、旧工程对话 / NVL 配置补齐、素材摆放字段清洗）；`tests/exporter.test.ts` 7 项；当前合计 14 个文件 / 119 项。
+- E2E 第 23 步（共 30 步）：打开「开场菜单」→ 添加第 2 个 Logo（标题 `STARLIGHT`、1.8s、关闭允许跳过）→ 检查 `hard=True` 提示与 screen 2 → 编辑开始菜单标题为「雨停之后 · 序」、添加「制作人员」按钮绑定 `custom_screen` 目标 `my_credits` → 检查暂停 / 设置菜单默认内容 → 新建 DLC 套件「夜篇 DLC」、备用条件 `route_akari`、独立开始菜单标题「夜篇 · 开始」→ 脚本页检查 `stage_frontend.rpy`（`label splashscreen`、`stagelab_splash_logo_2`、`main_menu`、`stagelab_menu_pause`、`use stagelab_menu_main_set_2`、`if route_akari:`、`use stagelab_menu_pause_set_2`）；截图 `25-frontend-logo.png`、`26-frontend-main-menu.png`、`27-frontend-ui-sets.png`、`28-frontend-generated-script.png`。测试后第 24 步成就编辑器、第 25 步右键快捷菜单、第 26 步时间轴 UI 切换、第 27 步对话界面、第 28 步字体与排版、第 29 步画面图层与素材摆放与第 30 步写作导入继续（写作导入最终替换工程）。
 - 已知边界：没有 Ren'Py SDK，`stage_frontend.rpy` 的 `label splashscreen` / `renpy.pause(..., hard=True)` / `Preference(...)` / `main_menu` 覆盖 / modal 叠层、zorder 与 `key "game_menu"` 键位 / 浮层切换顺序 / 多套 UI 备用条件与活动 UI 分发 / 菜单 SVG 9-slice 均未实机验证；不生成用来打开菜单的按键（Esc / 右键只在浮层显示时关闭浮层）；菜单浮层不自动暂停 BGM / 音效；多套 UI 备用条件依赖已声明变量（未声明变量在 StageLab 校验中为 falsy，但 Ren'Py 运行时可能报错）；「舞台」页预览按活动 UI 过滤舞台按钮，但不渲染真实菜单；编辑器菜单预览始终画出全部按钮。详见 [menus-and-splash-guide.md](menus-and-splash-guide.md)。
 
 ## 20. 本机 Ren'Py SDK 开发对接
@@ -662,7 +665,7 @@ RenpyLinkDialog.tsx ──► src/lib/renpyLink.ts ──► fetch('/api/renpy/*
 
 - `src/lib/renpyLink.ts`：类型 + `renpyRequest`（等待本地后端、带 token、401 重试一次）；`buildRenpySyncPlan`（纯函数）、`uploadRenpySyncPlan`（begin → 逐文件 → finish）、`blobToBase64`、`formatBytes`、`makeSyncBatchId`，以及 `getRenpyLinkStatus` / `saveRenpyLinkConfig` / `browseRenpyFolders` / `runRenpyLint` / `launchRenpyGame` / `openRenpyFolder` 的直接封装。
 - `ModalShell.tsx` 是从原 `ModalHost` 抽出的共享壳（标题 / eyebrow / 关闭 / Esc / 遮罩 / footer），仅重构，不改变既有弹窗行为。
-- 测试与自检：`tests/renpyLink.test.ts` 5 项只测纯函数（同步计划 / 保护 / 不安全路径 / 注释开关 / 工具函数）；API 与 UI 的集成由独立脚本 `scripts/check-renpy-link.mjs`（`npm run check:renpy`）完成。它不依赖宿主机配置：临时目录里创建 fake SDK（Windows 为复制并改名的 Node 可执行文件 + `fake.js` 代理；POSIX 为 fake `renpy.sh`）、fake 工程（sentinel 核心文件）与临时 `STAGELAB_CONFIG_DIR`，在随机端口启动 `serve.mjs`（`STAGELAB_QUIET=1`），不触碰 `~/.stagelab`；然后执行 API 断言与 Playwright 浏览器断言（1600×1000）并写出截图 29–31。脚本不加入 29 步 E2E，避免依赖真实 SDK 配置。
+- 测试与自检：`tests/renpyLink.test.ts` 5 项只测纯函数（同步计划 / 保护 / 不安全路径 / 注释开关 / 工具函数）；API 与 UI 的集成由独立脚本 `scripts/check-renpy-link.mjs`（`npm run check:renpy`）完成。它不依赖宿主机配置：临时目录里创建 fake SDK（Windows 为复制并改名的 Node 可执行文件 + `fake.js` 代理；POSIX 为 fake `renpy.sh`）、fake 工程（sentinel 核心文件）与临时 `STAGELAB_CONFIG_DIR`，在随机端口启动 `serve.mjs`（`STAGELAB_QUIET=1`），不触碰 `~/.stagelab`；然后执行 API 断言与 Playwright 浏览器断言（1600×1000）并写出截图 29–31。脚本不加入 30 步 E2E，避免依赖真实 SDK 配置。
 
 ### 20.2 配置与检测
 
@@ -689,7 +692,7 @@ RenpyLinkDialog.tsx ──► src/lib/renpyLink.ts ──► fetch('/api/renpy/*
 
 - 所有 `/api/renpy/*` 与既有 API 一样要求 `X-StageLab-Token` 并做同源 / Sec-Fetch-Site 检查；仅在 `RENPY_LINK_ENABLED = STAGELAB_DISABLE_RENPY !== '1' && TERMINAL_ENABLED` 时启用（`TERMINAL_ENABLED = STAGELAB_DISABLE_TERMINAL !== '1' && !LAN_MODE`）；禁用或 LAN 时返回 403。接口不接受任意命令 / 任意路径：`sync/file` 只写已配置工程的 `game/` + 扩展名白名单；`open-folder` / `lint` / `launch` 只使用配置中检测到的 SDK 可执行文件与固定参数；`browse` 只读目录列表，不返回文件内容。
 - 配置与报告写入配置目录（默认 `~/.stagelab`，`STAGELAB_CONFIG_DIR` 可改）；`check:renpy` 使用临时配置目录避免污染真实配置。LAN 模式全部 `/api/*` 403，因此局域网 / 手机无法使用对接。
-- 验证：`tests/renpyLink.test.ts` 5 项 + `tests/fonts.test.ts` / `tests/frontend.test.ts` 等共 **14 个文件 / 111 项**；`npm run check:renpy` 的 API 与 UI 两段在 fake SDK / fake 工程上通过（输出截图 29–31）；E2E 共 29 步，其中不含该弹窗（仍为 78 文件同步计划，清单 / README 不在同步范围）。
+- 验证：`tests/renpyLink.test.ts` 5 项 + `tests/fonts.test.ts` / `tests/frontend.test.ts` 等共 **14 个文件 / 119 项**；`npm run check:renpy` 的 API 与 UI 两段在 fake SDK / fake 工程上通过（输出截图 29–31）；E2E 共 30 步，其中不含该弹窗（仍为 78 文件同步计划，清单 / README 不在同步范围）。
 - 边界：真实 Ren'Py SDK 未安装，`lint <report> --error-code` 退出码 / 报告行为、Windows `renpy.exe` 控制台捕获、`renpy.sh` 权限、`run` 启动真实游戏窗口均未实机验证（按 [renpy-sdk-integration-guide.md](renpy-sdk-integration-guide.md) 第 6 节验收）；没有文件监视 / 热重载、没有自动清理旧文件 / 旧备份、没有同步回滚（只能手动从 `.stagelab-backup/` 恢复）；配置全局、`script.rpy` 会被覆盖；`.stagelab-backup/` 在 `game/` 外，不会被 Ren'Py 加载或再次同步；已启动游戏不由服务端管理；fake SDK 仅证明协议 / 流程 / UI 行为，不代表真实 Ren'Py CLI 已验证。
 
 ## 21. Steam 成就编辑器与 Steamworks 清单
@@ -716,8 +719,8 @@ RenpyLinkDialog.tsx ──► src/lib/renpyLink.ts ──► fetch('/api/renpy/*
 
 ### 21.4 验证与边界
 
-- `tests/steamAchievements.test.ts` 14 项：API 名称推导 / 校验 / 唯一命名、收集与稀有 / 图标、App ID 与就绪度、图标规格、清单字段、`stage_ui.rpy` 生成（App ID、注册 / 解锁 / 同步 / 图标 / 稀有、关闭注释仍生成代码）、校验器新代码与图标警告、演示工程仍干净、ZIP 清单 / README、空白工程不导出清单。单元测试共 **14 个文件 / 111 项**。
-- E2E 第 24 步（共 29 步）：App ID `480`、把「雨停之后」设为稀有、上传 512×512 图标并断言推荐提示、图标素材 `ui/icon-512.png`、新增 / 编辑 / 复制 / 删除成就、初始变量预览、成就墙与 Steamworks 清单、下载 `screenshots/e2e-steam-achievements.json` 校验 appId / 5 个成就 / `ACH_AFTER_RAIN` rare / icon / condition、检查 `stage_ui.rpy` 的 `define config.steam_appid = 480` / `"rare": True, "icon": "ui/icon-512.png"` / register / grant / sync / `start_interact_callbacks`。截图 `32-achievements-editor.png`、`33-achievements-steamworks.png` 是 E2E 状态（App ID 480、2 个稀有、第 21 个素材、512 推荐提示）；当前共 37 张截图（01–22、25–37；23/24 原 APK 截图已移除）；第 25 步为右键快捷菜单，第 26 步为时间轴 UI 切换，第 27 步为对话界面，第 28 步为字体与排版，墨稿写作 PWA 为第 29 步。
+- `tests/steamAchievements.test.ts` 14 项：API 名称推导 / 校验 / 唯一命名、收集与稀有 / 图标、App ID 与就绪度、图标规格、清单字段、`stage_ui.rpy` 生成（App ID、注册 / 解锁 / 同步 / 图标 / 稀有、关闭注释仍生成代码）、校验器新代码与图标警告、演示工程仍干净、ZIP 清单 / README、空白工程不导出清单。单元测试共 **14 个文件 / 119 项**。
+- E2E 第 24 步（共 30 步）：App ID `480`、把「雨停之后」设为稀有、上传 512×512 图标并断言推荐提示、图标素材 `ui/icon-512.png`、新增 / 编辑 / 复制 / 删除成就、初始变量预览、成就墙与 Steamworks 清单、下载 `screenshots/e2e-steam-achievements.json` 校验 appId / 5 个成就 / `ACH_AFTER_RAIN` rare / icon / condition、检查 `stage_ui.rpy` 的 `define config.steam_appid = 480` / `"rare": True, "icon": "ui/icon-512.png"` / register / grant / sync / `start_interact_callbacks`。截图 `32-achievements-editor.png`、`33-achievements-steamworks.png` 是 E2E 状态（App ID 480、2 个稀有、第 21 个素材、512 推荐提示）；当前共 38 张截图（01–22、25–38；23/24 原 APK 截图已移除）；第 25 步为右键快捷菜单，第 26 步为时间轴 UI 切换，第 27 步为对话界面，第 28 步为字体与排版，第 29 步为画面图层与素材摆放，墨稿写作 PWA 为第 30 步。
 - 边界：**真实 Ren'Py SDK / Steam 客户端 / Steamworks 后台均未验证**；`achievement.*`、`config.steam_appid`、`config.start_interact_callbacks` 与 Steam Support 自动同步按 Ren'Py 8.x 约定生成，不能由单测 / E2E 证明；StageLab 不调用 Steamworks 管理 API、不保存凭据、不创建 / 上传 Steamworks 成就与图标；`rare` 只是 StageLab / 清单标记，Steam 稀有展示由 Valve 按全球解锁率判定；条件只在 interaction 开始时求值，一次 interaction 内的临时变化可能未观察，解锁后本地 persistent 不撤销；API 名称发布后不可修改；清单不是官方导入格式；App ID 与 `options.rpy` 的 `config.steam_appid` 只能保留一处；没有成就且无 App ID 的工程不导出清单；直接同步不写清单 / README；图标上传不做格式强制，只给规格提示；E2E 的 App ID `480` 仅作数值示例，不表示拥有 / 接入该应用。
 
 ## 22. 右键快捷菜单、快速编辑与预制剪辑动作
@@ -783,7 +786,7 @@ RenpyLinkDialog.tsx ──► src/lib/renpyLink.ts ──► fetch('/api/renpy/*
 
 ### 23.5 验证与边界
 
-- 单测：`tests/fonts.test.ts` 8 项覆盖字体识别、默认值归一化、CSS 字体族、ADV / NVL `style` 生成、角色 `what_color / who_font / what_font`、旁白 `Character(None, …)`、关闭注释、缺失 / 非法字体回退与体检警告、字体 ZIP / README；单元测试共 **14 个文件 / 111 项**。
+- 单测：`tests/fonts.test.ts` 8 项覆盖字体识别、默认值归一化、CSS 字体族、ADV / NVL `style` 生成、角色 `what_color / who_font / what_font`、旁白 `Character(None, …)`、关闭注释、缺失 / 非法字体回退与体检警告、字体 ZIP / README；单元测试共 **14 个文件 / 119 项**。
 - E2E 第 27 步：上传 `tests/fixtures/e2e-adv-sans.otf`（Noto Sans SC 子集）与 `e2e-nvl-serif.otf`（Noto Serif SC 子集；均按 SIL OFL 1.1，许可在 `tests/fixtures/OFL-NotoCJK.txt`），确认选项出现在 ADV / NVL / 角色下拉，`document.fonts.check` 通过，ADV 与 NVL 的 computed font-family 不同；为 `akari` 覆盖字体并设置台词色 `#ffd166`，验证预览 computed style 与 `stage_characters.rpy` 生成文本（`style say_dialogue` / `style nvl_dialogue` / `font "fonts/…"` / `who_font` / `what_color`）；截图 `35-typography.png`。
 - 边界：真实 Ren'Py 的字体加载、CJK 字形覆盖、`Character(who_font=…)` 与目标工程自定义 `style say_* / nvl_*` 的继承优先级未验证；NVL 的窗口标题 / 页码等 screen 级样式仍由目标工程 `gui.rpy` / `screens.rpy` 控制。浏览器预览的 FontFace 回退不能代表 Ren'Py 最终显示。
 
@@ -811,8 +814,36 @@ RenpyLinkDialog.tsx ──► src/lib/renpyLink.ts ──► fetch('/api/renpy/*
 
 ### 24.4 验证与边界
 
-- 单测：`tests/compiler.test.ts`（1 项：UI 切换赋值 / 同时刻顺序 / 单套工程无状态变量）、`tests/frontend.test.ts`（1 项：无需条件的套件活动分发 / 菜单分发 / label start 唯一初始化）、`tests/preview.test.ts`（2 项：默认 + 切换点 + 基底）、`tests/lanes.test.ts`（1 项：UI 切换标记）、`tests/validator.test.ts`（1 项：缺失目标 / 无备用条件不告警）；当前共 **14 个文件 / 111 项**。
-- E2E 第 26 步：在已有两套 UI 的工程中，预览从默认 UI 开始；3.2s 插入切换点（目标夜篇 DLC）后活动 UI 徽标与 `stage-button` 数量变化；4.0s / 7.5s 持续保持；2.5s 尚未切换；5.0s 插入切回默认 UI 的点后 8.0s 保持；Inspector 与截图 `36-ui-switch.png`；剪贴板读取 `stage_ui.rpy` / `stage_frontend.rpy` / `script.rpy` 断言活动 UI 分发、备用条件与两个切换赋值。第 27 / 28 / 29 步为对话界面 / 字体排版 / 写作导入。
+- 单测：`tests/compiler.test.ts`（1 项：UI 切换赋值 / 同时刻顺序 / 单套工程无状态变量）、`tests/frontend.test.ts`（1 项：无需条件的套件活动分发 / 菜单分发 / label start 唯一初始化）、`tests/preview.test.ts`（2 项：默认 + 切换点 + 基底）、`tests/lanes.test.ts`（1 项：UI 切换标记）、`tests/validator.test.ts`（1 项：缺失目标 / 无备用条件不告警）；当前共 **14 个文件 / 119 项**。
+- E2E 第 26 步：在已有两套 UI 的工程中，预览从默认 UI 开始；3.2s 插入切换点（目标夜篇 DLC）后活动 UI 徽标与 `stage-button` 数量变化；4.0s / 7.5s 持续保持；2.5s 尚未切换；5.0s 插入切回默认 UI 的点后 8.0s 保持；Inspector 与截图 `36-ui-switch.png`；剪贴板读取 `stage_ui.rpy` / `stage_frontend.rpy` / `script.rpy` 断言活动 UI 分发、备用条件与两个切换赋值。第 27 / 28 / 29 步为对话界面 / 字体排版 / 画面图层与素材摆放，第 30 步为写作导入。
 - 边界：没有 Ren'Py SDK，`default stagelab_active_ui_set` 在 screen 条件中重绘、存档 / 回滚 / 返回主菜单行为、跨舞台状态与 `main_menu` 场景未实机验证；预览仅模拟单舞台时间轴，手动切舞台会重置；E2E 只检查编辑器预览、Inspector 与生成文本。
+
+## 25. 画面图层时间轴、素材默认位置与 Ren'Py 位置预设（2027-01-02）
+
+### 25.1 数据与导入兼容
+
+- `Asset` 新增可选字段：`positionPreset?: 'left' | 'center' | 'right' | null`（新插入的图片 / 舞台背景采用的 Ren'Py 内建位置）、`defaultX?: number` / `defaultY?: number`（立绘 / UI 的默认中心点，SVG / 图片自然坐标归一化到 0–1）。`SpriteEvent` 新增 `positionPreset?: 'left' | 'center' | 'right' | null`（仅此事件使用预设；与素材默认解耦）。
+- `schemaVersion` 仍为 `1`。`sanitizeImportedProject()`（`src/store.ts`）清洗非法预设为 `null`、夹紧默认坐标到 `[-0.2, 1.2]`；未带新字段的旧事件 / 素材按原 `x / y` / 类型默认行为处理。`src/lib/placement.ts` 是共享纯函数层：预设归一化、默认坐标夹紧、新事件落点、原生预设中心点与摘要文本。
+
+### 25.2 画面轨道分层与背景条
+
+- `src/lib/lanes.ts` 的 `buildVisualLane()` 替代原先把所有视觉事件混合 `pack()` 的做法：对每个 `layer:tag` 建独立轨道；轨道顺序为先 UI 层、再 master 层，各自 zorder 降序，最后舞台主背景（zorder 视为 -100）；同 zorder 按最近 show / hide 时间、事件顺序破平。`packExact()` 允许相邻（首尾相接）的背景分段与 hide 标记共享行，只对真实重叠加子行。
+- 主背景的起始条是只读合成 `BackgroundEvent`（id `__stage_background__:<stageId>`，`locked: true`），长度到第一次换背景或舞台结束；点击在 `Timeline.tsx` 中取消事件选择，Inspector 显示舞台设置。真正的 `background` 事件变成从切换点到下一次切换 / 舞台结束的可编辑条；两段都在同一背景轨道，仍可通过检查器修改转场。
+- `TimelineLane.tracks` 提供 `id / kind / label / zorder / row / rows`，`TimelineClip.trackId` / `locked` 为数据和 E2E 钩子；Timeline 用 `data-track` 与 `.tl-layer-guide` 显示图层分隔。画面轨道标题及 `hint` 说明「UI 层 → master 立绘（zorder）→ 舞台主背景（最底层）」。
+- 该排序与 Ren'Py 实际：UI 用独立图层（始终高于 master）；master 内 zorder 越大越靠前；stage_bg 在最底。因为按 tag 固定轨道、按最近 show 取 zorder，某 tag 中途修改 zorder 时只能展示近似固定轨道；同一 tag 的替换 / hide 仍用原推导跨度。
+
+### 25.3 默认位置、预设编译与预览
+
+- 新事件落点（`createEventForAsset` / `createEventOfType`）走 `resolveAssetCreationPlacement()`：素材 `positionPreset` 优先写入事件预设；否则有自定义 `defaultX/Y` 就用它；否则沿用原有立绘 / UI 默认坐标。显式拖放到画布（`pos.x` / `pos.y`）绕过默认位置并把事件设为自定义；从素材库插入、抽屉双击与时间轴工具按钮不传显式坐标，因此遵守默认。
+- 素材库「默认摆放（新插入）」写素材级 `positionPreset`（自定义 / 左 / 中 / 右）；立绘 / UI 素材的当前默认坐标由事件的检查器「设为该素材默认位置」写入（预设事件写回素材预设，自定义事件写回 `defaultX/Y` 并清空素材预设）。该动作只影响以后插入，不修改当前 / 已有事件。检查器可逐事件切换 `positionPreset`，改 X/Y 或画布拖动会清除事件预设；在画布上缩放不改变事件预设。
+- `compiler.ts`：`SpriteEvent.positionPreset` 输出 `show expression ... as tag at left|center|right zorder N [onlayer ui]:`；`entranceATL()` 在预设分支不再写 `xanchor/yanchor/xpos/ypos`，只写缩放 / 透明度 / 旋转与滑入的 `xoffset/yoffset`，位置由原生 at 变换继承。素材 `positionPreset` 对背景写入 `scene expression ... as stage_bg at ...` 与 `show expression ... as stage_bg at ... zorder -100`。无预设路径保持旧输出。
+- `preview.ts` 的 `PreviewElement` 新增 `baseX/baseY/positionPreset`；原生预设用素材像素尺寸（未知回退 800×1200）与事件缩放计算中心点，`left/center/right` 对应 xpos+xanchor 0 / 0.5 / 1，yalign 1（底部对齐）。预览拖拽从 `baseX/baseY` 起算，并在第一帧移动时清除事件预设；背景预览对带预设的背景按原始尺寸与底部对齐近似定位。
+- 该功能不改变任何默认生成文件；未选择预设 / 默认位置的种子工程输出与旧版一致（示例 ZIP 不需重生成）。
+
+### 25.4 验证与边界
+
+- 单元测试新增 8 项：`tests/compiler.test.ts`（立绘 at left/right + 滑入动画、背景 stage_bg at center）、`tests/lanes.test.ts`（画面图层顺序 / 同 zorder 最近顺序 / 主背景只读条与换背景分段）、`tests/preview.test.ts`（默认坐标应用 / 显式拖放覆盖、left/center/right 底部对齐几何）、`tests/frontend.test.ts`（导入清洗与坐标夹紧）。当前合计 **14 个文件 / 119 项**。
+- E2E 第 29 步（在字体排版之后、写作导入之前）在首舞台验证画面轨道顺序、设为默认位置后单独拖动不改变默认、素材库插入使用默认、切换 `at left` 后插入并读取 `script.rpy` 的 `at left`；截图 `38-sprite-layers-default-placement.png`。第 30 步仍为墨稿写作导入并最后替换工程。
+- **边界**：没有真实 Ren'Py 8.x 实机确认 `at left/center/right` + 内联 ATL 的叠放 / 缩放 / 旋转 / 翻转外观（及目标项目重新定义 `left/center/right` 的影响）；背景用自定义模式仍是全屏，默认坐标只面向立绘 / UI；主背景条不是事件，不能像事件那样直接拖拽（在舞台设置修改）；`hide` 标记与同层片段共享行是视觉分组，密集重叠时仍可能增加子行；预览对预设的几何是近似，不替代 Ren'Py 运行结果。
 
 更完整的「已知边界」见 [../README.md](../README.md#已知边界与后续方向) 与 [faq-troubleshooting.md](faq-troubleshooting.md)。

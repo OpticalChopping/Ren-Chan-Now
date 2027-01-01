@@ -339,7 +339,11 @@ export function Timeline() {
 
           {lanes.map((lane) => (
             <div className="tl-row tl-lane-row" key={lane.id} style={{ height: lane.height }}>
-              <div className={clsx('tl-label', `tl-label-${lane.tone}`)} style={{ width: TL_LABEL_WIDTH }}>
+              <div
+                className={clsx('tl-label', `tl-label-${lane.tone}`)}
+                style={{ width: TL_LABEL_WIDTH }}
+                title={lane.hint}
+              >
                 <span className="tl-label-icon">{LANE_ICONS[lane.id]}</span>
                 <span className="tl-label-text">{lane.label}</span>
               </div>
@@ -348,6 +352,17 @@ export function Timeline() {
                 style={{ width: contentLaneWidth, height: lane.height }}
                 onPointerDown={seekFromPointer}
               >
+                {lane.tracks && lane.tracks.length > 1 && (
+                  <div className="tl-layer-guides" aria-hidden="true">
+                    {lane.tracks.slice(1).map((track) => (
+                      <span
+                        key={track.id}
+                        className="tl-layer-guide"
+                        style={{ top: 5 + track.row * TL_ROW_HEIGHT - 2 }}
+                      />
+                    ))}
+                  </div>
+                )}
                 {lane.clips.map((clip) => {
                   const left = clip.start * pps;
                   const width = Math.max(clip.minPx, (clip.end - clip.start) * pps);
@@ -356,7 +371,7 @@ export function Timeline() {
                   return (
                     <div
                       key={clip.key}
-                      className={clsx('tl-clip', clip.kind, selected && 'is-selected', clip.isMarker && 'is-marker')}
+                      className={clsx('tl-clip', clip.kind, selected && 'is-selected', clip.isMarker && 'is-marker', clip.locked && 'is-locked')}
                       style={{
                         left,
                         top: 5 + clip.row * TL_ROW_HEIGHT,
@@ -365,8 +380,27 @@ export function Timeline() {
                       }}
                       title={clip.title || clip.label}
                       data-event-id={clip.event.id}
-                      onPointerDown={(e) => startClipDrag(e, clip)}
-                      onContextMenu={(e) => handleClipContextMenu(e, clip)}
+                      data-track={clip.trackId}
+                      onPointerDown={(e) => {
+                        if (!clip.locked) {
+                          startClipDrag(e, clip);
+                          return;
+                        }
+                        e.stopPropagation();
+                        if (e.button !== 0) return;
+                        pause();
+                        selectEvent(null);
+                      }}
+                      onContextMenu={(e) => {
+                        if (!clip.locked) {
+                          handleClipContextMenu(e, clip);
+                          return;
+                        }
+                        e.preventDefault();
+                        e.stopPropagation();
+                        pause();
+                        selectEvent(null);
+                      }}
                       onDoubleClick={(e) => {
                         e.stopPropagation();
                         handleDoubleClick(clip);

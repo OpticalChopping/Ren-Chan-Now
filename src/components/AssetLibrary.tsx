@@ -24,7 +24,13 @@ import { KIND_LABEL } from '../types';
 import { createAssetFromFile, isImageKind } from '../lib/assets';
 import { resolveAssetUrl } from '../lib/exporter';
 import { fontFamilyForId } from '../lib/fonts';
-import { Field, Select, TextArea, TextInput } from './common';
+import { Field, Segmented, Select, TextArea, TextInput } from './common';
+import {
+  ASSET_PLACEMENT_OPTIONS,
+  assetDefaultPlacementSummary,
+  normalizePositionPreset,
+  supportsCustomAssetDefault,
+} from '../lib/placement';
 
 const ORDERED_KINDS: AssetKind[] = ['background', 'sprite', 'ui', 'bgm', 'sfx', 'voice', 'font'];
 
@@ -188,6 +194,7 @@ export function AssetLibrary() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const selected = project.assets.find((a) => a.id === selectedAssetId) ?? null;
+  const selectedPreset = selected ? normalizePositionPreset(selected.positionPreset) : null;
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: project.assets.length };
@@ -484,13 +491,46 @@ export function AssetLibrary() {
                 placeholder="给素材写一条备注…"
               />
             </Field>
+            {isImageKind(selected.kind) && (
+              <>
+                <Field
+                  label="默认摆放（新插入）"
+                  hint={
+                    selected.kind === 'background'
+                      ? "选择左 / 中 / 右后，舞台背景的 scene / show 会使用 Ren'Py 内建 at left / center / right；自定义模式保持全屏。"
+                      : "选择左 / 中 / 右后，新插入的该立绘 / UI 会直接使用 Ren'Py 内建变换；已有事件不受影响。自定义模式使用「设为该素材默认位置」保存的中心点。"
+                  }
+                >
+                  <Segmented
+                    size="sm"
+                    value={selectedPreset ?? 'custom'}
+                    options={ASSET_PLACEMENT_OPTIONS}
+                    onChange={(value) =>
+                      updateAsset(
+                        selected.id,
+                        { positionPreset: value === 'custom' ? null : (value as 'left' | 'center' | 'right') },
+                        { mergeKey: `asset:${selected.id}:placement` },
+                      )
+                    }
+                  />
+                </Field>
+                <div className="field-hint field-hint-block">
+                  当前默认：{assetDefaultPlacementSummary(selected)}
+                  {selectedPreset
+                    ? '。'
+                    : supportsCustomAssetDefault(selected)
+                      ? '。在画布上拖动该素材的立绘 / UI 后，可在检查器点「设为该素材默认位置」。'
+                      : '。'}
+                </div>
+              </>
+            )}
             <div className="asset-detail-tip">
               {selected.kind === 'font'
                 ? '字体素材不会插入时间轴：点击「打开字体与排版」，为 ADV 常规舞台与 NVL 全屏文字页分别选择字体，或为单个角色指定独立字体与台词颜色。'
                 : selected.kind === 'background'
-                ? '在舞台编辑中拖入背景素材，会直接替换当前舞台的主背景；也可以通过「背景」事件在舞台中途换背景。'
+                ? '在舞台编辑中拖入背景素材，会直接替换当前舞台的主背景；也可以通过「背景」事件在舞台中途换背景。默认摆放选择左 / 中 / 右时，生成的 scene / show 会追加 Ren\'Py 内建 at 变换。'
                 : selected.kind === 'sprite' || selected.kind === 'ui'
-                  ? '点击「插入当前舞台」会在播放头处生成叠加事件；随后可在预览画布上拖动位置、拖动选中框角上的圆点缩放。'
+                  ? '点击「插入当前舞台」会在播放头处生成叠加事件，并使用这里的默认摆放或已保存的默认位置；随后可在预览画布上单独拖动位置、拖动选中框角上的圆点缩放，不会改写素材默认。'
                   : '点击「插入当前舞台」会在播放头处生成音频事件（BGM 或音效）；可回到时间轴调整淡入淡出与音量。'}
             </div>
             <div className="asset-detail-actions">
